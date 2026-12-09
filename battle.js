@@ -18,11 +18,14 @@ export const cards=[
  ['独眼巨人','碎岩投掷','每 1.7 秒投石，溅射周围 1.5 格内的敌兵。',5,305,44,3.1,.95],
  ['阿喀琉斯','不屈战意','生命低于一半时，攻击间隔缩短至 0.6 秒。',4,265,30,1.15,1.5],
  ['斯巴达卫队','双盾合阵','两名盾卫同行，各自抵消一次敌兵的远程普攻。',4,118,17,1.05,1.22,2],
- ['冥河斥候','渡魂疾行','低费快步近战，对生命低于一半的敌兵造成双倍伤害。',2,85,18,1,2.1]
-].map(([name,title,desc,cost,hp,dmg,range,speed,count=1],id)=>({id,name,title,desc,cost,hp,dmg,range,speed,count}));
-export const marks=Array.from('矛羽弩翼霆風岳盾騎戍龍膽箭刃陣月岩踵衛魂');
-export const isHan=id=>[0,1,2,5,8,10,11,12,13,14].includes(id);
-export const startsUnlocked=id=>id<8||id===10||id===15;
+ ['冥河斥候','渡魂疾行','低费快步近战，对生命低于一半的敌兵造成双倍伤害。',2,85,18,1,2.1],
+ ['连弩台','固定建筑','持续 30 秒，射程 4.2 格，每 0.65 秒发射一箭。',3,245,21,4.2,0],
+ ['霹雳炮台','固定建筑','持续 28 秒，每 2 秒开炮，弹着点周围 1.5 格内的敌兵受到半额伤害。',5,310,55,4,0],
+ ['烽火台','支援建筑','持续 24 秒，周围 2.8 格内友军攻击间隔缩短 25%，同类效果不叠加。',2,170,0,2.8,0]
+].map(([name,title,desc,cost,hp,dmg,range,speed,count=1],id)=>({id,name,title,desc,cost,hp,dmg,range,speed,count,stationary:speed===0}));
+export const marks=Array.from('矛羽弩翼霆風岳盾騎戍龍膽箭刃陣月岩踵衛魂弦砲烽');
+export const isHan=id=>[0,1,2,5,8,10,11,12,13,14,20,21,22].includes(id);
+export const startsUnlocked=id=>id<8||id===10||id===15||id>=20;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const nearest=(a,targets)=>targets.reduce((pick,b)=>!pick||distance(a,b)<distance(a,pick)?b:pick,null);
 export const arenas=[
@@ -57,6 +60,10 @@ function walkable(g,p){
 export function valid(g,side,id,p){
  if(id===4)return chain(g,side,p).length>0;
  if(id===5)return Math.abs(p.x-lane(g,p.x))<=1.22&&Math.abs(p.z)<=1.65;
+ const fixed=cards[id].stationary;
+ if(fixed&&(p.z*side<2.1||Math.abs(p.x)>5.92||Math.abs(p.z)>9))return false;
+ if(g.units.some(u=>u.hp&&(fixed||u.stationary)&&distance(u,p)<(fixed&&u.stationary?1.12:.9)))return false;
+ if(fixed&&g.buildings.some(b=>b.hp&&Math.abs(p.x-b.x)<(b.core?2.1:1.2)&&Math.abs(p.z-b.z)<(b.core?1.5:1.2)))return false;
  return p.z*side>=1.65&&Array.from({length:cards[id].count},(_,i)=>({x:p.x+(cards[id].count===2?(i-.5)*.54:0),z:p.z})).every(q=>walkable(g,q));
 }
 const point=u=>({x:u.x,z:u.z});
@@ -74,7 +81,7 @@ export function play(g,side,slot,p){
  team.energy-=c.cost;team.hand[slot]=team.queue.shift();team.queue.push(id);
  if(id===4){let last={x:p.x-.5,z:p.z-1};chain(g,side,p).forEach((u,i)=>{strike(g,null,u,'bolt',Math.round([95,65,45][i]*factor),last,i*.09);last=point(u)})}
  else if(id===5){const x=lane(g,p.x);g.winds=g.winds.filter(w=>w.side!==side||w.x!==x);g.winds.push({x,z:0,side,left:6*factor})}
- else for(let i=0;i<c.count;i++){const x=p.x+(c.count===2?(i-.5)*.54:0);g.units.push({...c,x,z:p.z,side,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,lane:lane(g,p.x),used:false,shield:id===7||id===18,haste:0,facing:{x:0,z:-side}})}
+ else for(let i=0;i<c.count;i++){const x=p.x+(c.count===2?(i-.5)*.54:0);g.units.push({...c,x,z:p.z,side,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,life:({20:30,21:28,22:24})[id],lane:lane(g,p.x),used:false,shield:id===7||id===18,haste:0,facing:{x:0,z:-side}})}
  return true;
 }
 export function downwind(g,u){return (u.id===2||u.id===7)&&g.winds.some(w=>w.side===u.side&&distance(u,w)<=3)}
@@ -82,10 +89,11 @@ function slide(g,u,dx,dz){
  for(const [x,z] of [[dx,dz],[dx,0],[0,dz]])if((x||z)&&walkable(g,{x:u.x+x,z:u.z+z})){u.x+=x;u.z+=z;return true}return false;
 }
 function attack(g,u,target,enemies){
- const intervals={12:1.6,13:.55,16:1.7};
+ const intervals={12:1.6,13:.55,16:1.7,20:.65,21:2};
  u.cd=u.id===17&&u.hp<u.max/2?.6:intervals[u.id]||1;
+ if(!u.building&&!u.stationary&&g.units.some(v=>v.id===22&&v.side===u.side&&v.hp>0&&distance(v,u)<=v.range))u.cd*=.75;
  const firstCharge=u.id===11&&!u.used;
- const siege=u.id===14&&target.building;
+ const siege=u.id===14&&(target.building||target.stationary);
  const execute=u.id===19&&!target.building&&target.hp<target.max/2;
  const power=(firstCharge||siege||execute)?2*u.dmg:u.dmg;
  const kind=u.range>2?'shot':'hit';
@@ -93,7 +101,7 @@ function attack(g,u,target,enemies){
  strike(g,u,target,kind,power,point(u),0);
  if(firstCharge)u.used=true;
  if(u.id===15&&!target.building&&!blocked)target.slow=1.5;
- const radius=u.id===10?1.3:u.id===16?1.5:0;
+ const radius=u.id===10?1.3:(u.id===16||u.id===21)?1.5:0;
  if(radius){
   for(const other of enemies)if(other!==target&&distance(other,target)<=radius){
    strike(g,u,other,kind,Math.round(u.dmg*.5),point(u),0);
@@ -101,24 +109,29 @@ function attack(g,u,target,enemies){
  }
 }
 function act(g,u,dt){
+ if(u.stationary){
+  u.life-=dt;if(u.life<=0){u.hp=0;return}
+  if(u.id===22)return;
+ }
  u.cd-=dt;const enemies=g.units.filter(v=>v.hp>0&&v.side!==u.side);
  if(!u.building){
  u.slow=Math.max(0,(u.slow||0)-dt);
  u.haste=Math.max(0,u.haste-dt);
  if(u.push){let n=Math.min(u.push.left,dt*5);slide(g,u,u.push.x*n,u.push.z*n);u.push.left-=n;if(u.push.left<.001)u.push=null;return}
  if(u.id===0&&!u.used){
- const hits=enemies.filter(v=>{let d=distance(u,v);return d<=2&&((v.x-u.x)*u.facing.x+(v.z-u.z)*u.facing.z)>=d*.5});
+ const hits=enemies.filter(v=>{let d=distance(u,v);return !v.stationary&&d<=2&&((v.x-u.x)*u.facing.x+(v.z-u.z)*u.facing.z)>=d*.5});
  if(hits.length){u.used=true;g.events.push({kind:'roar',to:point(u)});for(const v of hits){const d=distance(u,v)||1;v.push={x:(v.x-u.x)/d,z:(v.z-u.z)/d,left:v.id===6?.6:1.2}}}
  }
  }
- const targets=u.building?enemies:enemies.concat(g.buildings.filter(v=>v.side!==u.side&&v.hp>0));
+ const targets=(u.building||u.stationary)?enemies:enemies.concat(g.buildings.filter(v=>v.side!==u.side&&v.hp>0));
  const wind=downwind(g,u);
  const enemy=nearest(u,targets.filter(v=>distance(u,v)<=u.range+(v.building?(v.core?1.45:.66):0)+(wind&&(v.z-u.z)*u.side<0?1:0)));
  if(enemy){
+ if(u.stationary)u.facing={x:enemy.x-u.x,z:enemy.z-u.z};
  if(u.cd<=0)attack(g,u,enemy,enemies);
  return;
  }
- if(u.building)return;
+ if(u.building||u.stationary)return;
  let dest;
  if(u.z*u.side>=-1.6){const aligned=Math.abs(u.x-u.lane)<.12;dest={x:u.lane,z:u.side*(aligned||u.z*u.side<1.58?-1.75:1.7)}}
  else dest=nearest(u,targets.filter(v=>v.building));
