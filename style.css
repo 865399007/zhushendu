@@ -135,3 +135,10 @@ button.carried { position:fixed; z-index:5; pointer-events:none; transform:trans
 #cards em,.carried em{z-index:1}
 #cards .active{border-color:#ffe2a1;box-shadow:0 0 0 1px #ffe2a1}
 @media (orientation:landscape) and (max-height:590px){#cards button,button.carried{height:clamp(58px,19dvh,80px)}}
+
+.battle-modes{min-height:100%;display:grid;align-content:center;gap:12px;width:min(100%,440px);margin:auto}
+#panel .battle-modes button{min-height:76px;text-align:left;padding:12px 18px}
+.battle-modes b{font: bold 22px KaiTi,serif}.battle-modes small{margin-top:4px}
+#panel .campaign-mode{background:linear-gradient(110deg,#345c50,#243c38);border-color:#b39661;color:#ffe1a3}
+.campaign-heading{display:flex;align-items:center;gap:12px;color:#f0d39a;margin-bottom:6px}
+@media (orientation:landscape) and (max-height:590px){#panel:has(.campaign-heading){padding-block:3px}.campaign-heading{margin-bottom:2px}#panel .campaign-heading button{min-height:30px}}
