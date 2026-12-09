@@ -96,3 +96,9 @@ button.carried { position:fixed; z-index:5; pointer-events:none; transform:trans
 .deck-confirm{text-align:center;margin-top:auto}.deck-confirm button{min-width:45%;background:#715835;color:#fff0c8}
 @media (max-height:650px){.opening-slot{aspect-ratio:auto;height:clamp(54px,12dvh,78px)}}
 @media (orientation:landscape) and (max-height:590px){.deck-editor{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:4px}.deck-editor>strong:first-child{grid-column:1;grid-row:1}.opening-slots{grid-column:1;grid-row:2;align-content:start}.opening-slot{height:clamp(42px,16dvh,88px)}.deck-editor>small{grid-column:1;grid-row:3}.deck-editor>strong:nth-of-type(2){grid-column:2;grid-row:1}.owned-rail{grid-column:2;grid-row:2}.deck-confirm{grid-column:2;grid-row:3}.collection-head:has(+.deck-editor) h2{display:none}}
+.opening-slot:has(.slot-actions){z-index:3;outline:2px solid #e9c782}
+.slot-actions{position:absolute;top:100%;inset-inline:0;display:grid;gap:3px;padding:3px;border-radius:5px;background:#253d3b;box-shadow:0 3px 9px #102222aa}
+.slot-actions.above{top:auto;bottom:100%}
+.opening-slot .slot-actions button{height:auto;min-height:36px;padding:3px;background:#365b59;color:#fff}
+.opening-slot .slot-actions button:last-child{background:#89443b}
+.rail-empty{grid-column:1/-1}

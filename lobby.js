@@ -34,13 +34,13 @@ function prepareOpening(){
 }
 function deckEditor(){
  if(!opening)prepareOpening();
- const owned=cards.filter(c=>profile.levels[c.id]);
+ const owned=cards.filter(c=>profile.levels[c.id]&&!opening.includes(c.id));
  const slots=opening.map((id,i)=>'<div class="opening-slot" data-slot="'+i+'">'+
-  (id===null?button('＋','fill-'+i):cardFace(id,'remove-'+i))+'</div>').join('');
+  (id===null?button('＋','fill-'+i):cardFace(id,'slot-'+i))+'</div>').join('');
  const changed=opening.some((id,i)=>id!==profile.deck[i]);
  return '<section class="deck-editor"><strong>出战卡组 · 8 张</strong><div class="opening-slots">'+slots+'</div>'+
- '<small>点上方卡牌取下；下方滑动浏览，长按拖入空槽。</small><strong>我的牌库</strong>'+
- '<div class="owned-rail">'+owned.map(c=>cardFace(c.id,'owned-'+c.id,opening.includes(c.id))).join('')+'</div>'+
+ '<small>点上阵卡牌查看信息或移除。长按下方卡牌可拖入空槽。</small><strong>我的牌库</strong>'+
+ '<div class="owned-rail">'+(owned.length?owned.map(c=>cardFace(c.id,'owned-'+c.id)).join(''):'<small class="rail-empty">已拥有的卡牌均已上阵</small>')+'</div>'+
  '<div class="deck-confirm">'+button('确认卡组','confirmdeck',!changed||opening.includes(null))+'</div></section>';
 }
 function placeOpening(id,index){
@@ -95,11 +95,11 @@ function collection(){
  '<small>'+(tab==='收藏'?'已获得 '+p.levels.filter(Boolean).length+' / '+cards.length:'均费 '+(p.deck.reduce((a,id)=>a+cards[id].cost,0)/8).toFixed(1))+'</small></div></div>'+
  (tab==='出战'?deckEditor():'<div class="card-wall" aria-label="全部收藏">'+ids.map(id=>cardFace(id)).join('')+'</div>');
 }
-function showCardDialog(){
+function showCardDialog(infoOnly=false){
  const c=cards[focus],lv=profile.levels[focus],box=$('#card-dialog');
  box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p>'+c.desc+'</p><small>'+
  (lv?'等级 '+lv+'　碎片 '+profile.copies[focus]+' / '+(2*lv):'花费 10 玉璧招募')+'</small>'+
- (editing?'<p>选择要交换的出战位</p><div class="deck-slots">'+profile.deck.map((id,i)=>button((i+1)+' '+cards[id].name,'swap-'+i)).join('')+'</div>'+button('取消','cancel'):
+ (infoOnly?'':editing?'<p>选择要交换的出战位</p><div class="deck-slots">'+profile.deck.map((id,i)=>button((i+1)+' '+cards[id].name,'swap-'+i)).join('')+'</div>'+button('取消','cancel'):
  '<div class="row">'+(lv?button('升级 · '+(lv*20)+' 钱','upgrade',lv>=10||profile.copies[focus]<lv*2||profile.coins<lv*20):button('招募','recruit',profile.jade<10))+
  (lv?button(profile.deck.includes(focus)?'调整顺序':'换入卡组','edit'):'')+'</div>');
  if(!box.open)box.showModal();
@@ -152,6 +152,8 @@ export function initLobby(start,art){
  previewMap();
  $('#tabs').innerHTML=['集市','兵符','对战','军团'].map(s=>button(s,'page-'+s)).join('');
  $('#lobby').onclick=async e=>{
+ const active=$('.slot-actions');
+ if(active&&!active.parentElement.contains(e.target)&&!dialog.contains(e.target))active.remove();
  const action=e.target.closest('button')?.dataset.act;if(!action||busy)return;
  busy=true;msg('');
  try{
@@ -163,6 +165,15 @@ export function initLobby(start,art){
  else if(type==='tile'){focus=n;editing=false;detailOpen=true;wallOffset=$('.card-wall').scrollTop;showCardDialog();return}
  else if(type==='closecard'){$('#card-dialog').close();return}
  else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'收藏';editing=false;detailOpen=false;wallOffset=0;opening=null}
+ else if(type==='slot'){
+  const slot=e.target.closest('[data-slot]');
+  if(slot.querySelector('.slot-actions')){active.remove();return}
+  slot.insertAdjacentHTML('beforeend','<div class="slot-actions">'+button('信息','inspect-'+n)+button('移除','remove-'+n)+'</div>');
+  const menu=slot.lastElementChild;
+  if(menu.getBoundingClientRect().bottom>$('#panel').getBoundingClientRect().bottom)menu.classList.add('above');
+  return;
+ }
+ else if(type==='inspect'){focus=opening[n];showCardDialog(true);return}
  else if(type==='remove'){opening[n]=null;picked=null}
  else if(type==='owned'){if(opening.includes(n)){msg('这张牌已在上方卡槽');return}picked=n;msg(opening.includes(null)?'点一个空槽放入 '+cards[n].name:'先点上方卡牌腾出空槽')}
  else if(type==='fill'){if(picked!==null)placeOpening(picked,n);else msg('从下方牌库选择或拖入一张牌');return}
