@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=450820f29eec';
-import * as T from './three.module.js?v=450820f29eec';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=5b962594159f';
+import * as T from './three.module.js?v=5b962594159f';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -65,7 +65,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid} from './battle.js?v=450820f29eec';
+import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid} from './battle.js?v=5b962594159f';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -209,6 +209,28 @@ sliders.effects.onchange=()=>sound('preview','triangle',480,240,.12,.17);
 for(const button of document.querySelectorAll('.settings-open')){
  button.onclick=()=>{unlockAudio();$('#audio-settings').showModal()};
 }
+$('#refresh-assets').onclick=async e=>{
+ const button=e.currentTarget,status=$('#cache-status');
+ button.disabled=true;status.textContent='正在重新加载资源…';
+ try{
+  const root=new URL('./',location.href).href;
+  const urls=new Set(performance.getEntriesByType('resource').map(entry=>entry.name)
+   .filter(url=>url.startsWith(root)&&/\.(js|css|webp)(\?|$)/.test(url)));
+  urls.add(new URL('portraits.webp',root).href);
+  if(window.caches){
+   for(const name of await caches.keys()){
+    const cache=await caches.open(name);
+    for(const req of await cache.keys())if(req.url.startsWith(root))await cache.delete(req);
+   }
+  }
+  await Promise.all([...urls].map(async url=>{
+   const response=await fetch(url,{cache:'reload'});
+   if(!response.ok)throw Error();
+   await response.arrayBuffer();
+  }));
+  const page=new URL(location.href);page.searchParams.set('v',Date.now());location.replace(page.href);
+ }catch{status.textContent='资源刷新失败，请检查网络后重试';button.disabled=false}
+};
 const melody=[62,69,74,0,72,69,67,0,65,69,67,62,60,0,57,0];
 let musicStep=0,nextNote=0;
 function playMusic(){

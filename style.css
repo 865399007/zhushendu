@@ -197,3 +197,7 @@ button:focus-visible{outline-color:#884a27}
 #audio-settings input{display:block;width:100%;height:34px;margin:0 0 8px;accent-color:var(--red)}
 #audio-settings form{text-align:right}
 #audio-settings button{padding:9px 18px;background:var(--red);color:var(--ivory)}
+
+#audio-settings form{display:inline-block;float:right}
+#audio-settings #refresh-assets{background:var(--paper);color:var(--ink)}
+#cache-status:empty{display:none}
