@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=5b962594159f';
-import * as T from './three.module.js?v=5b962594159f';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=8e5a37ffd7ed';
+import * as T from './three.module.js?v=8e5a37ffd7ed';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -65,7 +65,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid} from './battle.js?v=5b962594159f';
+import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid} from './battle.js?v=8e5a37ffd7ed';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -381,7 +381,11 @@ function sync(dt){
  const alive=new Set([...game.buildings,...game.units].filter(u=>u.hp));
  for(const [u,v] of pieces)if(!alive.has(u)){if(v.pending||v.reaction)alive.add(u);else{scene.remove(v.root);pieces.delete(u)}}
  for(const u of alive){
- const v=pieces.get(u)||piece(u);v.root.position.set(u.x,0,u.z);v.bar.scale.x=v.w*v.hp/u.max;pose(v,u,dt);
+ const v=pieces.get(u)||piece(u);v.root.position.set(u.x,0,u.z);
+  const ratio=Math.max(0,Math.min(1,v.hp/u.max));
+  v.bar.scale.x=v.w*ratio;
+  v.bar.position.x=-v.w*(1-ratio)/2;
+  pose(v,u,dt);
  if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){v.body.rotation.y=Math.atan2(u.facing.x,u.facing.z);if(v.body.userData.shield)v.body.userData.shield.visible=u.shield;
  v.body.position.y=u.haste>0?.09*Math.abs(Math.sin(game.time*21)):0}
  }
