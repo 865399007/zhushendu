@@ -123,6 +123,6 @@ button.carried { position:fixed; z-index:5; pointer-events:none; transform:trans
 .reserve-card:nth-child(4n)>.portrait-card{transform-origin:right center}
 .reserve-card .slot-actions{position:fixed;inset:auto;box-sizing:border-box;z-index:5}
 #panel .reserve-card .slot-actions button{min-height:36px;padding:3px;background:#365b59;color:white}
-#panel .reserve-card [data-act^="equip-"]{background:#386746}
+#panel .reserve-card .slot-actions [data-act^="equip-"]{background:#f59b38;color:#33200d;border-color:#ffc57c}
 
 #panel .exchange-card{position:fixed;pointer-events:none;z-index:11;transform-origin:top left;opacity:1}
