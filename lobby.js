@@ -39,7 +39,7 @@ function deckEditor(){
   (id===null?button('＋','fill-'+i):cardFace(id,'slot-'+i))+'</div>').join('');
  const changed=opening.some((id,i)=>id!==profile.deck[i]);
  return '<section class="deck-editor"><div class="opening-slots">'+slots+'</div>'+
- '<small>点上阵卡牌查看信息或下阵。长按下方卡牌，拖到卡槽即可上阵或替换。</small><strong>我的牌库</strong>'+
+ '<div class="book-banner library-banner"><h2>我的牌库</h2></div>'+
  '<div class="owned-rail">'+(owned.length?owned.map(c=>'<div class="reserve-card">'+cardFace(c.id,'owned-'+c.id)+'</div>').join(''):'<small class="rail-empty">已拥有的卡牌均已上阵</small>')+'</div>'+
  '<div class="deck-confirm">'+button('确认卡组','confirmdeck',!changed||opening.includes(null))+'</div></section>';
 }
