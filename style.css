@@ -23,7 +23,9 @@ h2 { font-size: 30px; margin: 0 }#desc { margin: 7px 0 12px; line-height: 1.55 }
 #start { min-height: 44px; padding: 5px 22px; background: #e7cd92; color: #182b28; font-weight: bold }
 .controls { grid-area: controls; min-width: 0; background: #102527; border-top: 1px solid #667667; padding: 6px 8px 8px }
 .energy { display: flex; align-items: center; gap: 8px; color: #8fe6d1 }.energy meter { flex: 1; min-width: 0; height: 12px }.energy #next { color: #e7ca91; font-size: 12px }
-.info { padding: 5px 0 2px }.info strong { color: #f3deaf; font-size: 13px }.info p { display: inline; margin: 0 0 0 6px; color: #c3d1c6; font-size: 12px }
+.info { display: grid; flex: none; padding: 5px 0 2px; overflow-wrap: anywhere }
+.info > div { grid-area: 1 / 1 }
+.info .size-guide { visibility: hidden; pointer-events: none }.info strong { color: #f3deaf; font-size: 13px }.info p { display: inline; margin: 0 0 0 6px; color: #c3d1c6; font-size: 12px }
 #hint { font-size: 12px; color: #a4d5c7; margin: 2px 0 5px }
 #cards { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px }
 #cards button, button.carried { min-height: 60px; padding: 4px 1px; position: relative; color: #f4dfb8; font: bold 14px serif; border-color: #86745a }

@@ -284,6 +284,13 @@ function sync(dt){
  preview();
 }
 const glyph=['矛','羽','弩','翼','霆','風','岳','盾','騎','戍'];
+// Reserve the tallest description at the current width and font size.
+for(const card of cards){
+ const guide=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('p');
+ guide.className='size-guide';guide.setAttribute('aria-hidden','true');
+ name.textContent=card.name+' · '+card.title;detail.textContent=card.desc;
+ guide.append(name,detail);$('.info').append(guide);
+}
 function hand(){
  const team=game.teams[1];$('#cards').replaceChildren();team.hand.forEach((id,i)=>{
  const c=cards[id],b=document.createElement('button');b.className=(id<3||id===5?'han':'greek')+(i===slot?' active':'');
