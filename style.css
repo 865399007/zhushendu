@@ -79,3 +79,8 @@ button.carried { position:fixed; z-index:5; pointer-events:none; transform:trans
 .card-caption b{font:bold clamp(12px,3.3vw,17px) KaiTi,serif}.card-caption small{font-size:10px!important;color:#e4d7b8!important}
 #card-dialog{width:min(360px,92vw);max-height:85dvh;overflow:auto;box-sizing:border-box;padding:14px;color:#e8e1ca;background:#203d39;border:1px solid #b19768;border-radius:10px}
 #card-dialog::backdrop{background:#071719a8}#card-dialog header{padding:0 0 7px}#card-dialog header b{font-size:16px}#card-dialog button{min-height:42px;padding:5px 10px}#card-dialog .deck-slots{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin-bottom:8px}
+#panel:has(> .arena-art){display:flex;flex-direction:column}
+#panel:has(> .arena-art)>*{flex:none}
+#panel>.arena-art{margin-block-start:auto}
+#panel>.actions{margin-block-end:auto}
+#panel:has(> .arena-art)+#notice:empty{min-height:0}
