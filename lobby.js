@@ -1,4 +1,4 @@
-import {arenas,cards,marks} from './battle.js?v=5bd64c1ec14f';
+import {arenas,cards,marks} from './battle.js?v=6dc81041d4f2';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -8,7 +8,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=5bd64c1ec14f';
+import {localRequest as sendRequest} from './local-campaign.js?v=6dc81041d4f2';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -142,9 +142,13 @@ function mapArrow(step,label){
  const index=(mapIndex+step+arenas.length)%arenas.length;
  return '<button class="map-arrow '+(step<0?'prev':'next')+'" data-act="map-'+index+'" aria-label="'+label+'"></button>';
 }
+let campaignOpen=false;
 function home(){
+ if(!campaignOpen)return '<section class="battle-modes">'+title('选择战斗模式')+
+  '<button class="campaign-mode" data-act="campaign"><b>单人战役</b><small>选择战场，与 AI 交战</small></button>'+
+  '<button disabled><b>排位</b><small>暂未开放</small></button></section>';
  const p=profile,tier=Math.floor(p.trophies/100);
- return '<div class="arena-art">'+mapArrow(-1,'上一张地图')+mapArrow(1,'下一张地图')+'<div><small>战区 · 第 '+(tier+1)+' 阶</small><h2>'+arenas[mapIndex].name+'</h2></div></div><article><div class="row"><b>'+esc(p.name)+'</b><span>战功 '+p.trophies+'</span></div><progress max="100" value="'+(p.trophies%100)+'"></progress><small>距下一阶 '+(100-p.trophies%100)+' 战功　·　胜场 '+p.wins+'</small></article><div class="row actions">'+button('开启战利箱 ×'+p.chests,'chest',!p.chests)+button('出征 · 对战 AI','begin')+'</div>';
+ return '<div class="campaign-heading">'+button('‹ 模式选择','modes')+'<strong>单人战役</strong></div><div class="arena-art">'+mapArrow(-1,'上一张地图')+mapArrow(1,'下一张地图')+'<div><small>战区 · 第 '+(tier+1)+' 阶</small><h2>'+arenas[mapIndex].name+'</h2></div></div><article><div class="row"><b>'+esc(p.name)+'</b><span>战功 '+p.trophies+'</span></div><progress max="100" value="'+(p.trophies%100)+'"></progress><small>距下一阶 '+(100-p.trophies%100)+' 战功　·　胜场 '+p.wins+'</small></article><div class="row actions">'+button('开启战利箱 ×'+p.chests,'chest',!p.chests)+button('出征 · 对战 AI','begin')+'</div>';
 }
 function shop(){
  const p=profile;
@@ -159,7 +163,7 @@ function social(){
  else content='<label>军团名称<input id="guild-name" maxlength="12" value="'+esc(search)+'" placeholder="输入名称搜索或创建"></label><div class="row">'+button('搜索','search')+button('创建军团','create')+'</div>'+p.guilds.filter(g=>g.name.includes(search)).map(g=>'<div class="entry"><b>'+esc(g.name)+'</b><small>'+g.members.length+' 人</small>'+button('加入','join-'+g.id)+'</div>').join('')+(p.guilds.some(g=>g.name.includes(search))?'':'<p>暂无符合条件的军团。</p>');
  }else if(socialTab==='好友')content='<label>守将编号<input id="friend-id" maxlength="8" placeholder="输入好友的八位编号"></label>'+button('添加好友','friend')+players(p.friends);
  else content=players(p.ranking);
- return title('军团会馆')+'<p>本机存档 · 跨设备社交请使用服务端版。</p>'+'<div class="entry"><b>'+esc(p.name)+'</b><small>编号 '+p.id+'</small>'+button('改名','rename')+'</div>'+button('快速出征 · AI','begin')+'<div class="row">'+['军团','好友','排行'].map(v=>button(v,'social-'+v,v===socialTab)).join('')+'</div>'+content;
+ return title('军团会馆')+'<p>本机存档 · 跨设备社交请使用服务端版。</p>'+'<div class="entry"><b>'+esc(p.name)+'</b><small>编号 '+p.id+'</small>'+button('改名','rename')+'</div>'+button('单人战役 · 快速出征','begin')+'<div class="row">'+['军团','好友','排行'].map(v=>button(v,'social-'+v,v===socialTab)).join('')+'</div>'+content;
 }
 function draw(){
  if(!profile)return;
@@ -191,10 +195,11 @@ export function initLobby(start,art){
  busy=true;msg('');
  try{
  const [type,arg]=action.split('-'),n=Number(arg);
- if(type==='page'){page=arg;opening=null;editing=false;wallOffset=0;await request('state')}
+ if(type==='page'){page=arg;campaignOpen=false;opening=null;editing=false;wallOffset=0;await request('state')}
  else if(type==='retry')await request('state');
+ else if(type==='campaign'||type==='modes')campaignOpen=type==='campaign';
  else if(type==='map'){mapIndex=n;localStorage.setItem('crossing.arena',arenas[n].name);previewMap()}
- else if(type==='begin'){const r=await request('begin');match=r.match;$('#lobby').hidden=true;launch();return}
+ else if(type==='begin'){const r=await request('begin');match=r.match;campaignOpen=true;$('#lobby').hidden=true;launch();return}
  else if(type==='tile'){focus=n;editing=false;detailOpen=true;wallOffset=$('.card-wall').scrollTop;showCardDialog();return}
  else if(type==='closecard'){$('#card-dialog').close();return}
  else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'收藏';editing=false;detailOpen=false;wallOffset=0;opening=null}
