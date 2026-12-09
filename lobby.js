@@ -165,7 +165,7 @@ function shop(){
  }).join('');
  return '<section class="market"><div class="chest-stall">'+title('军需宝箱')+
   '<div class="market-chest" aria-hidden="true"><i></i></div><small>随机卡牌碎片 · 首次获得即解锁</small><div class="draw-buttons">'+
-  button('单抽<small>'+single+' 铜钱</small>','draw-1',p.coins<single)+button('十连抽<small>'+ten+' 铜钱</small>','draw-10',p.coins<ten)+'</div></div>'+
+  button('单抽<small>'+single+' 玉璧</small>','draw-1',p.jade<single)+button('十连抽<small>'+ten+' 玉璧</small>','draw-10',p.jade<ten)+'</div></div>'+
   '<div class="daily-stall"><div class="market-heading"><h3>每日卡牌</h3><small id="refresh-clock">北京时间零点刷新</small></div><div class="market-goods">'+goods+'</div>'+
   button('刷新 · '+refresh+' 玉璧','refresh',p.jade<refresh)+'</div>'+
   rechargeSection('玉璧',[80,500,1200,2500,6500,14000])+rechargeSection('铜钱',[500,2500,10000])+'</section>';

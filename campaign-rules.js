@@ -45,8 +45,8 @@ function act(db,p,a,token){
  case 'draw':{
   if(![1,10].includes(a.count))fail('抽取次数无效');
   const price=a.count===1?prices.single:prices.ten;
-  if(p.coins<price)fail('铜钱不足');
-  p.coins-=price;
+  if(p.jade<price)fail('玉璧不足');
+  p.jade-=price;
   const rewards=new Map();
   for(let i=0;i<a.count;i++){
    const id=Math.floor(Math.random()*cards.length);
