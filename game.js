@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=dbeef26bf162';
-import * as T from './three.module.js?v=dbeef26bf162';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=704f1a78df5e';
+import * as T from './three.module.js?v=704f1a78df5e';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -65,7 +65,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,marks,isHan,chain,downwind,play,step,valid} from './battle.js?v=dbeef26bf162';
+import {arenas,lane,battle,cards,marks,isHan,chain,downwind,play,step,valid} from './battle.js?v=704f1a78df5e';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);

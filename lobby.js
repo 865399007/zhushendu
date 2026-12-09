@@ -1,4 +1,4 @@
-import {arenas,cards,marks} from './battle.js?v=dbeef26bf162';
+import {arenas,cards,marks} from './battle.js?v=704f1a78df5e';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -8,7 +8,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=dbeef26bf162';
+import {localRequest as sendRequest} from './local-campaign.js?v=704f1a78df5e';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -38,7 +38,7 @@ function deckEditor(){
  const slots=opening.map((id,i)=>'<div class="opening-slot" data-slot="'+i+'">'+
   (id===null?button('＋','fill-'+i):cardFace(id,'slot-'+i))+'</div>').join('');
  const changed=opening.some((id,i)=>id!==profile.deck[i]);
- return '<section class="deck-editor"><strong>出战卡组 · 8 张</strong><div class="opening-slots">'+slots+'</div>'+
+ return '<section class="deck-editor"><div class="opening-slots">'+slots+'</div>'+
  '<small>点上阵卡牌查看信息或移除。长按下方卡牌可拖入空槽。</small><strong>我的牌库</strong>'+
  '<div class="owned-rail">'+(owned.length?owned.map(c=>cardFace(c.id,'owned-'+c.id)).join(''):'<small class="rail-empty">已拥有的卡牌均已上阵</small>')+'</div>'+
  '<div class="deck-confirm">'+button('确认卡组','confirmdeck',!changed||opening.includes(null))+'</div></section>';
@@ -90,10 +90,15 @@ function bindDeckDrag(rail){
  rail.onpointerup=e=>finish(e,true);rail.onpointercancel=rail.onlostpointercapture=e=>finish(e,false);
 }
 function collection(){
- const p=profile,c=cards[focus],lv=p.levels[focus],ids=tab==='出战'?p.deck:cards.map(c=>c.id);
- return '<div class="collection-head">'+title('兵符册')+'<div class="row">'+button('出战卡组','decktab',tab==='出战')+button('全部收藏','alltab',tab==='收藏')+
- '<small>'+(tab==='收藏'?'已获得 '+p.levels.filter(Boolean).length+' / '+cards.length:'均费 '+(p.deck.reduce((a,id)=>a+cards[id].cost,0)/8).toFixed(1))+'</small></div></div>'+
- (tab==='出战'?deckEditor():'<div class="card-wall" aria-label="全部收藏">'+ids.map(id=>cardFace(id)).join('')+'</div>');
+ const deckTab=tab==='出战',p=profile;
+ if(deckTab&&!opening)prepareOpening();
+ const filled=deckTab?opening.filter(id=>id!==null):[];
+ const count=deckTab?(filled.length?'均费 '+(filled.reduce((sum,id)=>sum+cards[id].cost,0)/filled.length).toFixed(1):'均费 —'):
+  '已获得 '+p.levels.filter(Boolean).length+' / '+cards.length;
+ return '<div class="collection-head"><nav class="book-tabs" aria-label="兵符册">'+
+  button('卡组','decktab',deckTab)+button('收藏','alltab',!deckTab)+'</nav>'+
+  '<div class="book-banner"><i aria-hidden="true">符</i><h2>'+(deckTab?'出战卡组':'全部收藏')+'</h2><small>'+count+'</small></div></div>'+
+  (deckTab?deckEditor():'<div class="card-wall" aria-label="全部收藏">'+cards.map(c=>cardFace(c.id)).join('')+'</div>');
 }
 function showCardDialog(infoOnly=false){
  const c=cards[focus],lv=profile.levels[focus],box=$('#card-dialog');
