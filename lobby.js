@@ -1,4 +1,4 @@
-import {arenas,cards,marks} from './battle.js?v=073a4d1f9457';
+import {arenas,cards,marks} from './battle.js?v=28a109a4ca9e';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -8,7 +8,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=073a4d1f9457';
+import {localRequest as sendRequest} from './local-campaign.js?v=28a109a4ca9e';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -39,7 +39,7 @@ function deckEditor(){
   (id===null?button('＋','fill-'+i):cardFace(id,'slot-'+i))+'</div>').join('');
  const changed=opening.some((id,i)=>id!==profile.deck[i]);
  return '<section class="deck-editor"><div class="opening-slots">'+slots+'</div>'+
- '<small>点上阵卡牌查看信息或下阵。长按下方卡牌，拖到卡槽即可上阵或替换。</small><strong>我的牌库</strong>'+
+ '<div class="book-banner library-banner"><h2>我的牌库</h2></div>'+
  '<div class="owned-rail">'+(owned.length?owned.map(c=>'<div class="reserve-card">'+cardFace(c.id,'owned-'+c.id)+'</div>').join(''):'<small class="rail-empty">已拥有的卡牌均已上阵</small>')+'</div>'+
  '<div class="deck-confirm">'+button('确认卡组','confirmdeck',!changed||opening.includes(null))+'</div></section>';
 }
