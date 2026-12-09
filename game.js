@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=1d57a635345e';
-import * as T from './three.module.js?v=1d57a635345e';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=d7527efc6c9f';
+import * as T from './three.module.js?v=d7527efc6c9f';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -65,7 +65,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid} from './battle.js?v=1d57a635345e';
+import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid} from './battle.js?v=d7527efc6c9f';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -335,7 +335,22 @@ function hand(){
  b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="background-position:'+artPosition+'"></span><em>'+c.cost+'</em><span class="hand-caption"><b>'+c.name+'</b><sub>'+c.title+'</sub></span>';b.title=c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
  const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=c.name+' · '+c.title;$('#next').textContent='下张　'+cards[team.queue[0]].name;$('#deploy-error').textContent='';preview();
 }
-function ui(){let n=Math.ceil(game.time);$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');$('#value').textContent=Math.floor(game.teams[1].energy)+'/10';$('#meter').value=game.teams[1].energy}
+const energyMeter=$('#meter');
+const energyCells=Array.from({length:10},()=>energyMeter.appendChild(document.createElement('span')));
+let shownEnergy=-1;
+function showEnergy(value){
+ const percent=Math.max(0,Math.min(1000,Math.floor(value*100)));
+ if(percent===shownEnergy)return;
+ shownEnergy=percent;
+ const points=Math.floor(percent/100);
+ $('#value').textContent=points+'/10';
+ energyMeter.setAttribute('aria-valuenow',String(points));
+ energyCells.forEach((cell,index)=>{
+  const fill=Math.min(100,Math.max(0,percent-index*100))+'%';
+  if(cell.style.getPropertyValue('--fill')!==fill)cell.style.setProperty('--fill',fill);
+ });
+}
+function ui(){let n=Math.ceil(game.time);$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy(game.teams[1].energy)}
 let chosenArena=arenas[0];
 function reset(){cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=battle(roster(),chosenArena);scene.add(terrain(chosenArena));bridgeZones.forEach((o,i)=>o.position.x=(i?1:-1)*chosenArena.bridge);slot=0;aim=null;sync(0);hand();ui()}
 function overlay(title,text,button){cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
