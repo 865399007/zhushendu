@@ -8,8 +8,21 @@ export const cards=[
  ['阿特拉斯','负岳前行','高生命重装，受到的击退距离减半。',5,480,44,1.2,.9],
  ['投矛卫','雅典娜之盾','持盾远射。盾牌挡下首次来自敌兵的远程普攻。',3,155,25,3.4,1.3],
  ['虎豹骑','疾驰突袭','快速近卫，适合从空桥切入。',4,215,34,1,2.1],
- ['青铜卫','重盾长枪','重装步兵，擅长在桥头承伤。',4,360,29,1.35,1.05]
+ ['青铜卫','重盾长枪','重装步兵，擅长在桥头承伤。',4,360,29,1.35,1.05],
+ ['关羽','青龙横扫','挥刀时对目标周围 1.3 格内其他敌兵造成半额伤害。',5,310,47,1.25,1.35],
+ ['赵云','龙胆先登','首次攻击造成双倍伤害，适合抢桥。',4,220,32,1.2,1.85],
+ ['黄忠','百步穿杨','射程 4.5 格，每 1.6 秒射出一支重箭。',4,110,48,4.5,1.15],
+ ['甘宁','锦帆夜袭','双刀近卫，每 0.55 秒攻击一次。',3,150,18,1,1.85],
+ ['陷阵营','铁甲破城','重甲攻坚，对箭塔和城池造成双倍伤害。',4,290,25,1.15,1.12],
+ ['阿耳忒弥斯','月弓狩猎','月箭令敌兵减速 35%，持续 1.5 秒。',4,125,23,3.55,1.5],
+ ['独眼巨人','碎岩投掷','每 1.7 秒投石，溅射周围 1.5 格内的敌兵。',5,305,44,3.1,.95],
+ ['阿喀琉斯','不屈战意','生命低于一半时，攻击间隔缩短至 0.6 秒。',4,265,30,1.15,1.5],
+ ['斯巴达卫队','双盾合阵','两名盾卫同行，各自抵消一次敌兵的远程普攻。',4,118,17,1.05,1.22,2],
+ ['冥河斥候','渡魂疾行','低费快步近战，对生命低于一半的敌兵造成双倍伤害。',2,85,18,1,2.1]
 ].map(([name,title,desc,cost,hp,dmg,range,speed,count=1],id)=>({id,name,title,desc,cost,hp,dmg,range,speed,count}));
+export const marks=Array.from('矛羽弩翼霆風岳盾騎戍龍膽箭刃陣月岩踵衛魂');
+export const isHan=id=>[0,1,2,5,8,10,11,12,13,14].includes(id);
+export const startsUnlocked=id=>id<8||id===10||id===15;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const nearest=(a,targets)=>targets.reduce((pick,b)=>!pick||distance(a,b)<distance(a,pick)?b:pick,null);
 export const arenas=[
@@ -20,12 +33,14 @@ export const arenas=[
 export const lane=(g,x)=>x<0?-g.arena.bridge:g.arena.bridge;
 const deck=(order=[0,1,2,3,4,5,6,7],levels=[])=>({energy:6,hand:order.slice(0,4),queue:order.slice(4),levels});
 export function battle(profile,arena=arenas[0]){
+ const rival=arena===arenas[1]?[11,19,12,8,4,14,18,3]:
+  arena===arenas[2]?[10,13,15,1,4,16,17,5]:undefined;
  const buildings=[];
  for(const side of [1,-1])for(const x of [0,-arena.tower,arena.tower]){
  const core=x===0,hp=core?1450:820;
  buildings.push({side,x,z:side*(core?8:arena.depth),core,building:true,hp,max:hp,range:4.1,dmg:35,cd:0});
  }
- return {arena,buildings,units:[],winds:[],events:[],teams:{1:deck(profile?.deck,profile?.levels),'-1':deck()},time:120,ai:1,result:null};
+ return {arena,buildings,units:[],winds:[],events:[],teams:{1:deck(profile?.deck,profile?.levels),'-1':deck(rival)},time:120,ai:1,result:null};
 }
 export function chain(g,side,p){
  const pool=g.units.filter(u=>u.hp>0&&u.side!==side),first=nearest(p,pool);
@@ -59,16 +74,36 @@ export function play(g,side,slot,p){
  team.energy-=c.cost;team.hand[slot]=team.queue.shift();team.queue.push(id);
  if(id===4){let last={x:p.x-.5,z:p.z-1};chain(g,side,p).forEach((u,i)=>{strike(g,null,u,'bolt',Math.round([95,65,45][i]*factor),last,i*.09);last=point(u)})}
  else if(id===5){const x=lane(g,p.x);g.winds=g.winds.filter(w=>w.side!==side||w.x!==x);g.winds.push({x,z:0,side,left:6*factor})}
- else for(let i=0;i<c.count;i++){const x=p.x+(c.count===2?(i-.5)*.54:0);g.units.push({...c,x,z:p.z,side,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,lane:lane(g,p.x),used:false,shield:id===7,haste:0,facing:{x:0,z:-side}})}
+ else for(let i=0;i<c.count;i++){const x=p.x+(c.count===2?(i-.5)*.54:0);g.units.push({...c,x,z:p.z,side,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,lane:lane(g,p.x),used:false,shield:id===7||id===18,haste:0,facing:{x:0,z:-side}})}
  return true;
 }
 export function downwind(g,u){return (u.id===2||u.id===7)&&g.winds.some(w=>w.side===u.side&&distance(u,w)<=3)}
 function slide(g,u,dx,dz){
  for(const [x,z] of [[dx,dz],[dx,0],[0,dz]])if((x||z)&&walkable(g,{x:u.x+x,z:u.z+z})){u.x+=x;u.z+=z;return true}return false;
 }
+function attack(g,u,target,enemies){
+ const intervals={12:1.6,13:.55,16:1.7};
+ u.cd=u.id===17&&u.hp<u.max/2?.6:intervals[u.id]||1;
+ const firstCharge=u.id===11&&!u.used;
+ const siege=u.id===14&&target.building;
+ const execute=u.id===19&&!target.building&&target.hp<target.max/2;
+ const power=(firstCharge||siege||execute)?2*u.dmg:u.dmg;
+ const kind=u.range>2?'shot':'hit';
+ const blocked=target.shield&&kind==='shot'&&!u.building;
+ strike(g,u,target,kind,power,point(u),0);
+ if(firstCharge)u.used=true;
+ if(u.id===15&&!target.building&&!blocked)target.slow=1.5;
+ const radius=u.id===10?1.3:u.id===16?1.5:0;
+ if(radius){
+  for(const other of enemies)if(other!==target&&distance(other,target)<=radius){
+   strike(g,u,other,kind,Math.round(u.dmg*.5),point(u),0);
+  }
+ }
+}
 function act(g,u,dt){
  u.cd-=dt;const enemies=g.units.filter(v=>v.hp>0&&v.side!==u.side);
  if(!u.building){
+ u.slow=Math.max(0,(u.slow||0)-dt);
  u.haste=Math.max(0,u.haste-dt);
  if(u.push){let n=Math.min(u.push.left,dt*5);slide(g,u,u.push.x*n,u.push.z*n);u.push.left-=n;if(u.push.left<.001)u.push=null;return}
  if(u.id===0&&!u.used){
@@ -80,15 +115,15 @@ function act(g,u,dt){
  const wind=downwind(g,u);
  const enemy=nearest(u,targets.filter(v=>distance(u,v)<=u.range+(v.building?(v.core?1.45:.66):0)+(wind&&(v.z-u.z)*u.side<0?1:0)));
  if(enemy){
- if(u.cd<=0){u.cd=1;const ranged=u.range>2;
- strike(g,u,enemy,ranged?'shot':'hit',u.dmg,point(u),0)}return;
+ if(u.cd<=0)attack(g,u,enemy,enemies);
+ return;
  }
  if(u.building)return;
  let dest;
  if(u.z*u.side>=-1.6){const aligned=Math.abs(u.x-u.lane)<.12;dest={x:u.lane,z:u.side*(aligned||u.z*u.side<1.58?-1.75:1.7)}}
  else dest=nearest(u,targets.filter(v=>v.building));
  if(!dest)return;
- const d=distance(u,dest)||1,k=Math.min(d,u.speed*(u.haste>0?1.35:1)*dt)/d,dx=(dest.x-u.x)*k,dz=(dest.z-u.z)*k;
+ const d=distance(u,dest)||1,k=Math.min(d,u.speed*(u.haste>0?1.35:1)*(u.slow>0?.65:1)*dt)/d,dx=(dest.x-u.x)*k,dz=(dest.z-u.z)*k;
  const old=u.z;
  if(!slide(g,u,dx,dz)){const direction=u.x>=dest.x?1:-1;slide(g,u,direction*u.speed*dt,0)}
  if(dx||dz){const n=Math.hypot(dx,dz);u.facing={x:dx/n,z:dz/n}}
@@ -103,12 +138,12 @@ function decide(g){
  const right=g.arena.bridge,left=-right;
  const defended=urgent?lane(g,threat.x):pressure(left)>pressure(right)?left:right;
  const deploy=(x,z=-3.8)=>({x,z});
- if(urgent){for(const id of [0,1,6,2,7,3])if(use(id,deploy(defended,-g.arena.depth-.95)))return;if(use(4,threat))return}
- for(const u of allies){if(u.z>0&&u.range<2){for(const id of [2,7])if(use(id,deploy(u.lane),2))return}
+ if(urgent){for(const id of t.hand.filter(id=>cards[id].hp))if(use(id,deploy(defended,-g.arena.depth-.95)))return;if(use(4,threat))return}
+ for(const u of allies){if(u.z>0&&u.range<2){for(const id of t.hand.filter(id=>cards[id].range>2))if(use(id,deploy(u.lane),2))return}
  if(u.range>2&&Math.abs(u.z)<2.8&&foes.some(v=>distance(u,v)<4.4)&&!downwind(g,u)&&use(5,deploy(u.lane,0),2))return}
  if(pressure(defended)>=2&&!pressure(-defended)&&use(3,deploy(-defended),2))return;
  const x=foes.length?defended:(Math.floor(g.time/9)%2?right:left);
- for(const id of [6,0,1,3,7,2])if(use(id,deploy(x),2))return;
+ for(const id of [...new Set([6,0,1,3,7,2,...t.hand.filter(id=>cards[id].hp)])])if(use(id,deploy(x),2))return;
 }
 export function step(g,dt){
  if(g.result)return;

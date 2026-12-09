@@ -65,7 +65,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,chain,downwind,play,step,valid} from './battle.js';
+import {arenas,lane,battle,cards,marks,isHan,chain,downwind,play,step,valid} from './battle.js';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -109,7 +109,18 @@ function soldier(u,p){
  m('round',u.id>=3?gold:0x354752,0,1.09,0,.47,.19,.46);
  if(u.id===6){m('ball',0x626e71,0,1.48,-.12,1.35,1.02,1);for(const x of [-.4,.4])m('ball',0xc8a27a,x,.86,0,.32,.7,.36)}
  else if(u.id===3){for(const x of [-.24,.24])m('cone',0xffe6a3,x,.26,-.12,.31,.52,.21).rotation.z=-x*2}
- else if(u.id===2){m('box',0x75472e,0,.6,.33,.8,.11,.14);m('box',gold,0,.6,.36,.11,.11,.64)}
+ else if(u.id===12||u.id===15){
+  const bow=u.id===15?0xbedef1:0xba9152;
+  for(const sign of [-1,1])m('box',bow,sign*.23,.66,.29,.12,.12,.59).rotation.y=sign*.74;
+  m('box',gold,0,.68,.33,.06,.06,.69);
+  m('cone',bow,0,1.27,-.11,.22,.46,.18);
+ }else if(u.id===16){
+  body.scale.setScalar(1.18);m('ball',0x697779,.32,.94,.18,.59,.56,.58);
+  m('ball',gold,0,.97,.22,.19,.15,.1);
+ }else if(u.id===13||u.id===19){
+  for(const sign of [-1,1])m('gem',u.id===19?0x87bfae:0xe9d6a5,sign*.33,.62,.13,.16,.66,.15).rotation.z=-sign*.38;
+  if(u.id===19)m('cone',0x384652,0,1.1,0,.62,.51,.64);
+ }else if(u.id===2){m('box',0x75472e,0,.6,.33,.8,.11,.14);m('box',gold,0,.6,.36,.11,.11,.64)}
  else{m('box',0x6a4832,.35,.82,0,.08,1.4,.08);m('gem',0xdce9da,.35,1.6,0,.22,.46,.17);
  if(u.id===1)m('cone',0xffedc9,0,1.31,-.12,.19,.45,.16);
  if(u.id===0)m('cone',0x282e2d,0,.8,.15,.4,.32,.33);
@@ -118,8 +129,12 @@ function soldier(u,p){
   m('ball',0x945d3e,0,.68,.39,.39,.61,.59);
   for(const x of [-.23,.23])for(const z of [-.4,.22])m('box',0x49382f,x,.13,z,.16,.34,.17);
  }
+ if(u.id===10){m('gem',0x93d1ae,.47,1.49,0,.45,.65,.14).rotation.z=-.42;m('cone',0x212e2b,0,.75,.19,.35,.47,.23)}
+ if(u.id===11)m('cone',0xa3d7ee,0,1.29,-.13,.19,.59,.19).rotation.x=-.35;
+ if(u.id===14)m('box',0x676758,-.31,.61,.18,.55,.92,.19);
+ if(u.id===17){m('cone',0xc87e50,0,1.24,0,.22,.41,.42);m('round',gold,-.31,.64,.18,.61,.15,.61).rotation.x=Math.PI/2}
  if(u.id===9)m('box',0xb3945b,-.29,.62,.2,.39,.82,.16);
- if(u.id===7)body.userData.shield=m('round',gold,-.29,.6,.14,.56,.14,.56);if(body.userData.shield)body.userData.shield.rotation.x=Math.PI/2}
+ if(u.id===7||u.id===18)body.userData.shield=m('round',gold,-.29,.6,.14,.56,.14,.56);if(body.userData.shield)body.userData.shield.rotation.x=Math.PI/2}
  return body;
 }
 function piece(u){
@@ -283,7 +298,7 @@ function sync(dt){
  for(const z of [-1,0,1])for(const sign of [-1,1])mesh('box',tint(w.side),sign*.17,0,z,.08,.07,.51,p).rotation.y=sign*w.side*.7;windViews.set(w,p)}
  preview();
 }
-const glyph=['矛','羽','弩','翼','霆','風','岳','盾','騎','戍'];
+
 // Reserve the tallest description at the current width and font size.
 for(const card of cards){
  const guide=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('p');
@@ -293,8 +308,8 @@ for(const card of cards){
 }
 function hand(){
  const team=game.teams[1];$('#cards').replaceChildren();team.hand.forEach((id,i)=>{
- const c=cards[id],b=document.createElement('button');b.className=(id<3||id===5?'han':'greek')+(i===slot?' active':'');
- b.innerHTML='<em>'+c.cost+'</em><i>'+glyph[id]+'</i><b>'+c.name+'</b><sub>'+c.title+'</sub>';b.title=c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
+ const c=cards[id],b=document.createElement('button');b.className=(isHan(id)?'han':'greek')+(i===slot?' active':'');
+ b.innerHTML='<em>'+c.cost+'</em><i>'+marks[id]+'</i><b>'+c.name+'</b><sub>'+c.title+'</sub>';b.title=c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
  const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=c.name+' · '+c.title;$('#next').textContent='下张　'+cards[team.queue[0]].name;$('#hint').textContent=c.id===4?'点选敌兵 · 连锁雷霆':c.id===5?'点选桥面 · 借东风':'点选己岸空地 · '+c.name;preview();
 }
 function ui(){let n=Math.ceil(game.time);$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');$('#value').textContent=Math.floor(game.teams[1].energy)+'/10';$('#meter').value=game.teams[1].energy}
