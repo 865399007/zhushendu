@@ -1,4 +1,4 @@
-import {arenas,cards,marks} from './battle.js';
+import {arenas,cards} from './battle.js';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('crossing.identity');
@@ -150,9 +150,25 @@ function home(){
  const p=profile,tier=Math.floor(p.trophies/100);
  return '<div class="campaign-heading">'+button('‹ 模式选择','modes')+'<strong>单人战役</strong></div><div class="arena-art">'+mapArrow(-1,'上一张地图')+mapArrow(1,'下一张地图')+'<div><small>战区 · 第 '+(tier+1)+' 阶</small><h2>'+arenas[mapIndex].name+'</h2></div></div><article><div class="row"><b>'+esc(p.name)+'</b><span>战功 '+p.trophies+'</span></div><progress max="100" value="'+(p.trophies%100)+'"></progress><small>距下一阶 '+(100-p.trophies%100)+' 战功　·　胜场 '+p.wins+'</small></article><div class="row actions">'+button('开启战利箱 ×'+p.chests,'chest',!p.chests)+button('出征 · 对战 AI','begin')+'</div>';
 }
+function rechargeSection(currency,amounts){
+ const jade=currency==='玉璧';
+ return '<section class="recharge"><h3>'+currency+'充值</h3><div class="recharge-packs">'+
+  amounts.map(amount=>'<button disabled><i class="'+(jade?'jade-disc':'coin-disc')+'" aria-hidden="true"></i><b>'+amount.toLocaleString('zh-CN')+' '+currency+'</b><small>暂未开放</small></button>').join('')+'</div></section>';
+}
 function shop(){
- const p=profile;
- return title('渡口集市')+'<p>每日零点换货 · 北京时间 <span id="refresh-clock"></span></p><div class="wares">'+p.offers.map((o,i)=>'<article><i>'+(i?marks[o.id]:'璧')+'</i><b>'+(i?cards[o.id].name+'碎片':'军需玉璧')+' ×'+o.count+'</b><small>'+(i&&!p.levels[o.id]?'首次获取可解锁此牌':'每日限领一份')+'</small>'+button(p.bought.includes(i)?'已领取':o.price?o.price+' 铜钱':'免费领取','buy-'+i,p.bought.includes(i)||p.coins<o.price)+'</article>').join('')+'</div>';
+ const p=profile,{single,ten,refresh}=p.prices;
+ const goods=p.offers.map((o,i)=>{
+  const sold=p.bought.includes(i);
+  const position=(o.id%6)*20+'% '+(Math.floor(o.id/6)*100/3)+'%';
+  return '<article><div class="market-portrait"><span class="card-paint" style="background-position:'+position+'"></span></div><b>'+cards[o.id].name+'</b><small>碎片 ×'+o.count+'</small>'+
+   button(sold?'已购买':o.price+' 铜钱','buy-'+i,sold||p.coins<o.price)+'</article>';
+ }).join('');
+ return '<section class="market"><div class="chest-stall">'+title('军需宝箱')+
+  '<div class="market-chest" aria-hidden="true"><i></i></div><small>随机卡牌碎片 · 首次获得即解锁</small><div class="draw-buttons">'+
+  button('单抽<small>'+single+' 铜钱</small>','draw-1',p.coins<single)+button('十连抽<small>'+ten+' 铜钱</small>','draw-10',p.coins<ten)+'</div></div>'+
+  '<div class="daily-stall"><div class="market-heading"><h3>每日卡牌</h3><small id="refresh-clock">北京时间零点刷新</small></div><div class="market-goods">'+goods+'</div>'+
+  button('刷新 · '+refresh+' 玉璧','refresh',p.jade<refresh)+'</div>'+
+  rechargeSection('玉璧',[80,500,1200,2500,6500,14000])+rechargeSection('铜钱',[500,2500,10000])+'</section>';
 }
 function social(){
  const p=profile,g=p.guilds.find(g=>g.id===p.guild);
@@ -232,7 +248,12 @@ export function initLobby(start,art){
  else if(type==='swap'){const order=[...profile.deck],old=order.indexOf(focus);if(old>=0)order[old]=order[n];order[n]=focus;await request('deck',{deck:order});editing=false;detailOpen=false;$('#card-dialog').close();wallOffset=0;opening=null;tab='出战'}
  else if(type==='upgrade'||type==='recruit'){await request(type,{id:focus});msg(type==='upgrade'?'升级成功':'新兵符已入册')}
  else if(type==='chest')msg((await request('chest')).message);
- else if(type==='buy'){await request('buy',{id:n,day:profile.day});msg('物资已收入行囊')}
+ else if(type==='buy'||type==='refresh'){
+  try{await request(type,{id:n,day:profile.day,round:profile.round})}
+  catch(err){await request('state');draw();throw err}
+  msg(type==='buy'?'卡牌碎片已收入牌库':'已换上三张新牌');
+ }
+ else if(type==='draw'){msg('抽取获得：'+(await request('draw',{count:n})).message)}
  else if(type==='social'){socialTab=arg;await request('state')}
  else if(type==='search'){search=$('#guild-name').value.trim();await request('state')}
  else if(type==='create')await request('guildCreate',{name:$('#guild-name').value});
