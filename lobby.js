@@ -39,12 +39,12 @@ function deckEditor(){
   (id===null?button('＋','fill-'+i):cardFace(id,'slot-'+i))+'</div>').join('');
  const changed=opening.some((id,i)=>id!==profile.deck[i]);
  return '<section class="deck-editor"><div class="opening-slots">'+slots+'</div>'+
- '<small>点上阵卡牌查看信息或移除。长按下方卡牌可拖入空槽。</small><strong>我的牌库</strong>'+
+ '<small>点上阵卡牌查看信息或移除。长按下方卡牌，拖到卡槽即可上阵或替换。</small><strong>我的牌库</strong>'+
  '<div class="owned-rail">'+(owned.length?owned.map(c=>cardFace(c.id,'owned-'+c.id)).join(''):'<small class="rail-empty">已拥有的卡牌均已上阵</small>')+'</div>'+
  '<div class="deck-confirm">'+button('确认卡组','confirmdeck',!changed||opening.includes(null))+'</div></section>';
 }
 function placeOpening(id,index){
- if(!Number.isInteger(index)||opening[index]!==null||!profile.levels[id]||opening.includes(id))return;
+ if(!Number.isInteger(index)||index<0||index>=opening.length||!profile.levels[id]||opening.includes(id))return;
  opening[index]=id;picked=null;draw();
 }
 function bindDeckDrag(rail){
@@ -74,7 +74,7 @@ function bindDeckDrag(rail){
   }
   if(!drag.ghost)return;
   drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
-  const slot=target(e);for(const node of document.querySelectorAll('.opening-slot'))node.classList.toggle('drop-ready',node===slot&&opening[Number(node.dataset.slot)]===null);
+  const slot=target(e);for(const node of document.querySelectorAll('.opening-slot'))node.classList.toggle('drop-ready',node===slot);
  };
  function finish(e,commit){
   if(!drag||drag.pointer!==e.pointerId)return;
@@ -180,7 +180,7 @@ export function initLobby(start,art){
  }
  else if(type==='inspect'){focus=opening[n];showCardDialog(true);return}
  else if(type==='remove'){opening[n]=null;picked=null}
- else if(type==='owned'){if(opening.includes(n)){msg('这张牌已在上方卡槽');return}picked=n;msg(opening.includes(null)?'点一个空槽放入 '+cards[n].name:'先点上方卡牌腾出空槽')}
+ else if(type==='owned'){if(opening.includes(n)){msg('这张牌已在上方卡槽');return}picked=n;msg(opening.includes(null)?'点一个空槽放入 '+cards[n].name:'长按下方卡牌，拖到要替换的位置')}
  else if(type==='fill'){if(picked!==null)placeOpening(picked,n);else msg('从下方牌库选择或拖入一张牌');return}
  else if(type==='confirmdeck'){
   if(!opening||opening.includes(null))return;
