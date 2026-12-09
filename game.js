@@ -193,9 +193,57 @@ let audioContext,output,freeze=0,shake=0,accentCooldown=0,numberIndex=0;
 const lastTone=new Map(),numbers=[],worldPoint=new T.Vector3();
 const numberLayer=document.createElement('div');
 numberLayer.className='damage-layer';numberLayer.setAttribute('aria-hidden','true');field.append(numberLayer);
+const sliders={effects:$('#effects-volume'),music:$('#music-volume')};
+const channels={};
+for(const [name,slider] of Object.entries(sliders)){
+ const saved=localStorage.getItem('crossing.volume.'+name);
+ slider.value=saved??(name==='effects'?80:35);
+ function display(){slider.previousElementSibling.querySelector('output').value=slider.value+'%'}
+ display();
+ slider.oninput=()=>{
+  display();localStorage.setItem('crossing.volume.'+name,slider.value);
+  if(channels[name])channels[name].gain.setTargetAtTime(slider.value/100,audioContext.currentTime,.015);
+ };
+}
+sliders.effects.onchange=()=>sound('preview','triangle',480,240,.12,.17);
+for(const button of document.querySelectorAll('.settings-open')){
+ button.onclick=()=>{unlockAudio();$('#audio-settings').showModal()};
+}
+const melody=[62,69,74,0,72,69,67,0,65,69,67,62,60,0,57,0];
+let musicStep=0,nextNote=0;
+function playMusic(){
+ if(audioContext.state!=='running'||document.hidden||Number(sliders.music.value)===0)return;
+ const now=audioContext.currentTime;
+ if(nextNote<now)nextNote=now+.02;
+ while(nextNote<now+.22){
+  const note=melody[musicStep++%melody.length];
+  if(note){
+   const voice=audioContext.createOscillator(),envelope=audioContext.createGain();
+   voice.type='triangle';voice.frequency.value=440*2**((note-69)/12);
+   envelope.gain.setValueAtTime(.0001,nextNote);
+   envelope.gain.exponentialRampToValueAtTime(.115,nextNote+.025);
+   envelope.gain.exponentialRampToValueAtTime(.0001,nextNote+1.05);
+   voice.connect(envelope);envelope.connect(channels.music);
+   voice.start(nextNote);voice.stop(nextNote+1.06);
+   voice.onended=()=>{voice.disconnect();envelope.disconnect()};
+  }
+  nextNote+=.48;
+ }
+}
+document.addEventListener('visibilitychange',()=>{
+ if(!audioContext)return;
+ if(document.hidden)audioContext.suspend().catch(()=>{});
+ else unlockAudio();
+});
+document.addEventListener('click',unlockAudio,{once:true});
 function unlockAudio(){
  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
- if(!audioContext){audioContext=new Audio();output=audioContext.createDynamicsCompressor();output.connect(audioContext.destination)}
+ if(!audioContext){audioContext=new Audio();output=audioContext.createDynamicsCompressor();output.connect(audioContext.destination);
+  for(const [name,slider] of Object.entries(sliders)){
+   const gain=audioContext.createGain();gain.gain.value=slider.value/100;gain.connect(output);channels[name]=gain;
+  }
+  setInterval(playMusic,120);
+ }
  if(audioContext.state==='suspended')audioContext.resume().catch(()=>{});
 }
 function sound(key,type,start,end,length,volume){
@@ -206,7 +254,7 @@ function sound(key,type,start,end,length,volume){
  const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
  oscillator.type=type;oscillator.frequency.setValueAtTime(start,now);oscillator.frequency.exponentialRampToValueAtTime(end,now+length);
  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(volume,now+.004);gain.gain.exponentialRampToValueAtTime(.0001,now+length);
- oscillator.connect(gain);gain.connect(output);oscillator.start(now);oscillator.stop(now+length);
+ oscillator.connect(gain);gain.connect(channels.effects);oscillator.start(now);oscillator.stop(now+length);
  oscillator.onended=()=>{oscillator.disconnect();gain.disconnect()};
 }
 function showNumber(e){

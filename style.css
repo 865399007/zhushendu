@@ -186,3 +186,14 @@ button:focus-visible{outline-color:#884a27}
 .recharge-packs .jade-disc::after{border-radius:50%;border-color:#659074}
 .market-jade{display:grid;place-items:center;background:radial-gradient(ellipse,#fff5c9,#dae7d2)}
 .market-jade i{width:55%;aspect-ratio:1;border:2px solid #64997a;border-radius:50%;background:radial-gradient(circle,transparent 0 16%,#507c62 17% 20%,#acd8ac 21%,#75b292 48%,#418265 70%);box-shadow:0 3px 4px #724c2929}
+
+#lobby>header{padding-block:3px}
+#lobby>header #wallet{margin-left:auto}
+.settings-open{width:44px;height:44px;background:transparent;color:inherit;font-size:23px;border:0}
+#audio-settings{width:min(330px,90vw);border:1px solid var(--gold);border-radius:10px;padding:20px;background:var(--ivory);color:var(--ink)}
+#audio-settings::backdrop{background:#45271e80}
+#audio-settings h2{font-size:22px;margin-bottom:12px}
+#audio-settings label{display:flex;justify-content:space-between;font-weight:bold}
+#audio-settings input{display:block;width:100%;height:34px;margin:0 0 8px;accent-color:var(--red)}
+#audio-settings form{text-align:right}
+#audio-settings button{padding:9px 18px;background:var(--red);color:var(--ivory)}

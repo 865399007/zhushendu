@@ -17,14 +17,22 @@
   </header>
   <div id="field">
     <div id="deploy-error" role="status"></div>
-    <div id="overlay"><h2>诸神渡</h2><p id="desc">两岸各据一城，双塔镇守渡口。<br>把兵牌拖到己岸空地，松手部署。</p><button id="start">开始对战</button><button id="home" hidden>返回军营</button></div>
+    <div id="overlay"><h2>诸神渡</h2><p id="desc">两岸各据一城，双塔镇守渡口。<br>把兵牌拖到己岸空地，松手部署。</p><button id="start">开始对战</button><button id="home" hidden>返回军营</button><button class="settings-open" aria-label="设置">⚙</button></div>
   </div>
   <section class="controls" aria-label="出牌区">
     <div class="info"><div><strong id="selected"></strong><p id="detail"></p></div></div>
     <div id="cards" aria-label="手牌"></div>
     <div class="energy"><b>星能 <span id="value"></span></b><div id="meter" role="meter" aria-label="星能" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div><span id="next"></span></div>
   </section>
-<section id="lobby" aria-label="军营大厅"><header><b>三国异闻 · 诸神渡</b><span id="wallet"></span></header><div id="panel"></div><div id="notice" role="status"></div><nav id="tabs" aria-label="军营导航"></nav></section>
+<section id="lobby" aria-label="军营大厅"><header><b>三国异闻 · 诸神渡</b><span id="wallet"></span><button class="settings-open" aria-label="设置" title="设置">⚙</button></header><div id="panel"></div><div id="notice" role="status"></div><nav id="tabs" aria-label="军营导航"></nav></section>
+<dialog id="audio-settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">声音设置</h2>
+  <label for="effects-volume">音效 <output for="effects-volume"></output></label>
+  <input id="effects-volume" type="range" min="0" max="100">
+  <label for="music-volume">背景音乐 <output for="music-volume"></output></label>
+  <input id="music-volume" type="range" min="0" max="100">
+  <form method="dialog"><button>完成</button></form>
+</dialog>
 </main>
 <script type="module" src="game.js"></script>
 </body></html>
