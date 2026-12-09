@@ -20,12 +20,17 @@ const button=(text,action,disabled=false)=>'<button data-act="'+action+'" '+(dis
 function msg(s){$('#notice').textContent=s}
 function title(s){return '<h2>'+s+'</h2>'}
 function tiles(ids){return '<div class="tile-grid">'+ids.map((id,i)=>'<button class="tile '+(focus===id?'chosen ':'')+(profile.levels[id]?'':'locked')+'" data-act="tile-'+id+'"><small>'+cards[id].cost+' 星能</small><i>'+marks[id]+'</i><b>'+cards[id].name+'</b><small>'+(profile.levels[id]?'Lv.'+profile.levels[id]:'待招募')+'</small></button>').join('')+'</div>'}
-let shelf=0;
+let catalogOpen=true,catalogOffset=0;
+function catalog(){
+ const rows=cards.map(c=>{
+  const level=profile.levels[c.id];
+  return '<button class="catalog-card" data-act="tile-'+c.id+'" aria-pressed="'+(focus===c.id)+'"><i>'+marks[c.id]+'</i><b>'+c.name+'</b><small>'+c.cost+' 星能</small><small>'+(level?'Lv.'+level:'待招募')+'</small></button>';
+ }).join('');
+ return '<details id="catalog" '+(catalogOpen?'open':'')+'><summary>'+cards[focus].name+'<small>共 '+cards.length+' 张</small></summary><div class="catalog-list" aria-label="全部兵符">'+rows+'</div></details>';
+}
 function collection(){
  const p=profile,c=cards[focus],lv=p.levels[focus];
- const list=tab==='出战'?p.deck:cards.slice(shelf*8,shelf*8+8).map(c=>c.id);
- const pager=tab==='收藏'?'<div class="row">'+button('上一页','prevShelf',shelf===0)+'<span>'+ (shelf+1)+' / '+Math.ceil(cards.length/8)+' · 共 '+cards.length+' 张</span>'+button('下一页','nextShelf',(shelf+1)*8>=cards.length)+'</div>':'';
- return title('兵符册')+'<div class="row">'+button('出战卡组','decktab',tab==='出战')+button('全部收藏','alltab',tab==='收藏')+'<small>均费 '+(p.deck.reduce((a,id)=>a+cards[id].cost,0)/8).toFixed(1)+'</small></div>'+tiles(list)+pager+
+ return title('兵符册')+'<div class="row">'+button('出战卡组','decktab',tab==='出战')+button('全部收藏','alltab',tab==='收藏')+'<small>均费 '+(p.deck.reduce((a,id)=>a+cards[id].cost,0)/8).toFixed(1)+'</small></div>'+(tab==='出战'?tiles(p.deck):catalog())+
  '<article><b>'+c.name+' · '+c.title+'</b><p>'+c.desc+'</p><small>'+(lv?'碎片 '+p.copies[focus]+' / '+(2*lv)+'　升级提升属性 8%':'花费 10 玉璧招募')+'</small><div class="row">'+
  (lv?button('升级 · '+(lv*20)+' 钱','upgrade',lv>=10||p.copies[focus]<lv*2||p.coins<lv*20):button('招募','recruit',p.jade<10))+
  (lv?button(p.deck.includes(focus)?'调整顺序':'换入卡组','edit'): '')+'</div></article>'+
@@ -59,6 +64,17 @@ function draw(){
  if(!profile)return;
  $('#wallet').textContent='铜钱 '+profile.coins+'　玉璧 '+profile.jade;
  $('#panel').innerHTML=page==='对战'?home():page==='兵符'?collection():page==='集市'?shop():social();
+ const menu=$('#catalog');
+ if(menu){
+  const list=menu.querySelector('.catalog-list');
+  if(menu.open)list.scrollTop=catalogOffset;
+  menu.ontoggle=()=>{
+   if(!menu.isConnected)return;
+   catalogOpen=menu.open;
+   if(menu.open)list.scrollTop=catalogOffset;
+  };
+  list.onscroll=()=>{if(menu.open)catalogOffset=list.scrollTop};
+ }
  for(const b of $('#tabs').children)b.setAttribute('aria-current',String(b.textContent===page));
 }
 export function openLobby(){page='对战';$('#lobby').hidden=false;draw()}
@@ -76,9 +92,8 @@ export function initLobby(start,art){
  else if(type==='retry')await request('state');
  else if(type==='map'){mapIndex=n;localStorage.setItem('crossing.arena',arenas[n].name);previewMap()}
  else if(type==='begin'){const r=await request('begin');match=r.match;$('#lobby').hidden=true;launch();return}
- else if(type==='prevShelf'||type==='nextShelf'){shelf+=type==='nextShelf'?1:-1;focus=shelf*8;editing=false}
- else if(type==='tile'){focus=n;editing=false}
- else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'收藏';editing=false;focus=tab==='出战'?profile.deck[0]:shelf*8}
+ else if(type==='tile'){focus=n;editing=false;if(tab==='收藏'){catalogOffset=$('.catalog-list').scrollTop;catalogOpen=false}}
+ else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'收藏';editing=false;focus=profile.deck[0];catalogOpen=true;catalogOffset=0}
  else if(type==='edit'||type==='cancel')editing=type==='edit';
  else if(type==='swap'){const order=[...profile.deck],old=order.indexOf(focus);if(old>=0)order[old]=order[n];order[n]=focus;await request('deck',{deck:order});editing=false;tab='出战'}
  else if(type==='upgrade'||type==='recruit'){await request(type,{id:focus});msg(type==='upgrade'?'升级成功':'新兵符已入册')}
