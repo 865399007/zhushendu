@@ -104,8 +104,11 @@ button.carried { position:fixed; z-index:5; pointer-events:none; transform:trans
 .deck-confirm{text-align:center;margin-top:auto}.deck-confirm button{min-width:45%;background:#715835;color:#fff0c8}
 @media (max-height:650px){.opening-slot{aspect-ratio:auto;height:clamp(54px,12dvh,78px)}}
 @media (orientation:landscape) and (max-height:590px){.deck-editor{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto;gap:4px}.opening-slots{grid-column:1;grid-row:1/3;align-content:start}.opening-slot{height:clamp(42px,16dvh,88px)}.deck-editor>small{grid-column:1;grid-row:3}.deck-editor>strong{grid-column:2;grid-row:1}.owned-rail{grid-column:2;grid-row:2}.deck-confirm{grid-column:2;grid-row:3}.book-banner{min-height:30px}}
-.opening-slot:has(.slot-actions){z-index:3;outline:2px solid #e9c782}
-.slot-actions{position:absolute;top:100%;inset-inline:0;display:grid;gap:3px;padding:3px;border-radius:5px;background:#253d3b;box-shadow:0 3px 9px #102222aa}
+.opening-slot:has(.slot-actions){z-index:3;transform:translateY(-3px) scale(1.13);transform-origin:center top;background:#315956;box-shadow:0 0 0 3px #d8b576,0 6px 12px #0e2225aa;transition:transform .14s ease-out}
+.opening-slot:nth-child(4n+1):has(.slot-actions){transform-origin:left top}
+.opening-slot:nth-child(4n):has(.slot-actions){transform-origin:right top}
+@media(prefers-reduced-motion:reduce){.opening-slot:has(.slot-actions){transition:none}}
+.slot-actions{position:absolute;top:100%;inset-inline:0;display:grid;gap:3px;padding:3px;border-radius:5px;background:#315956;box-shadow:0 0 0 3px #d8b576,0 5px 10px #102222aa}
 .slot-actions.above{top:auto;bottom:100%}
 .opening-slot .slot-actions button{height:auto;min-height:36px;padding:3px;background:#365b59;color:#fff}
 .opening-slot .slot-actions button:last-child{background:#89443b}
