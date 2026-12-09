@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=b12733528ec9';
-import * as T from './three.module.js?v=b12733528ec9';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=cea1b0623267';
+import * as T from './three.module.js?v=cea1b0623267';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -65,7 +65,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,marks,isHan,chain,downwind,play,step,valid} from './battle.js?v=b12733528ec9';
+import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid} from './battle.js?v=cea1b0623267';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -331,7 +331,8 @@ for(const card of cards){
 function hand(){
  const team=game.teams[1];$('#cards').replaceChildren();team.hand.forEach((id,i)=>{
  const c=cards[id],b=document.createElement('button');b.className=(isHan(id)?'han':'greek')+(i===slot?' active':'');
- b.innerHTML='<em>'+c.cost+'</em><i>'+marks[id]+'</i><b>'+c.name+'</b><sub>'+c.title+'</sub>';b.title=c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
+ const artPosition=(id%6)*20+'% '+(Math.floor(id/6)*100/3)+'%';
+ b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="background-position:'+artPosition+'"></span><em>'+c.cost+'</em><span class="hand-caption"><b>'+c.name+'</b><sub>'+c.title+'</sub></span>';b.title=c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
  const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=c.name+' · '+c.title;$('#next').textContent='下张　'+cards[team.queue[0]].name;$('#hint').textContent=c.id===4?'点选敌兵 · 连锁雷霆':c.id===5?'点选桥面 · 借东风':'点选己岸空地 · '+c.name;preview();
 }
 function ui(){let n=Math.ceil(game.time);$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');$('#value').textContent=Math.floor(game.teams[1].energy)+'/10';$('#meter').value=game.teams[1].energy}
