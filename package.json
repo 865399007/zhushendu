@@ -1,0 +1,22 @@
+{
+  "name": "hszz",
+  "version": "1.0.0",
+  "description": "三国与希腊神话题材的三维双桥战术对抗",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node mobile-server.js 127.0.0.1",
+    "mobile": "node mobile-server.js",
+    "build:pages": "node build-pages.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "three": "^0.169.0"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.48.2"
+  }
+}

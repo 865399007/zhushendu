@@ -1,0 +1,126 @@
+export const cards=[
+ ['张飞','丈八蛇矛','怒吼击退前方敌兵，首次接敌触发。',4,300,32,1,1.4],
+ ['白毦兵','白羽双卫','双人近战，可拦截敌军或支援另一座桥。',2,75,14,1,1.6,2],
+ ['连弩营','双人连弩','双人远射。与前排同行，在东风中向敌岸射击可增加射程。',3,65,15,3.2,1.35,2],
+ ['赫尔墨斯','飞翼疾行','首次过桥时，周围友军移动加快 35%，持续 3 秒。',3,125,20,1,2.2],
+ ['宙斯','连锁雷霆','选择敌兵，依次造成 95、65、45 伤害，跳跃距离 2.2 格。',4],
+ ['诸葛亮','借东风','选一座桥。6 秒内桥心 3 格内友方远程兵向敌岸射击时射程 +1。',3],
+ ['阿特拉斯','负岳前行','高生命重装，受到的击退距离减半。',5,480,44,1.2,.9],
+ ['投矛卫','雅典娜之盾','持盾远射。盾牌挡下首次来自敌兵的远程普攻。',3,155,25,3.4,1.3],
+ ['虎豹骑','疾驰突袭','快速近卫，适合从空桥切入。',4,215,34,1,2.1],
+ ['青铜卫','重盾长枪','重装步兵，擅长在桥头承伤。',4,360,29,1.35,1.05]
+].map(([name,title,desc,cost,hp,dmg,range,speed,count=1],id)=>({id,name,title,desc,cost,hp,dmg,range,speed,count}));
+export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const nearest=(a,targets)=>targets.reduce((pick,b)=>!pick||distance(a,b)<distance(a,pick)?b:pick,null);
+export const arenas=[
+ {name:'赤壁江渡',bridge:3,tower:3,depth:5.7,tip:'木桥正对箭塔，适合前排掩护弩手推进。'},
+ {name:'玉门沙关',bridge:4.7,tower:3.7,depth:6.3,tip:'双桥分居外翼，换路支援距离较长。'},
+ {name:'霜柱神殿',bridge:1.9,tower:3.7,depth:5.3,tip:'双桥靠近中轴，远程兵更容易支援邻桥。'}
+];
+export const lane=(g,x)=>x<0?-g.arena.bridge:g.arena.bridge;
+const deck=(order=[0,1,2,3,4,5,6,7],levels=[])=>({energy:6,hand:order.slice(0,4),queue:order.slice(4),levels});
+export function battle(profile,arena=arenas[0]){
+ const buildings=[];
+ for(const side of [1,-1])for(const x of [0,-arena.tower,arena.tower]){
+ const core=x===0,hp=core?1450:820;
+ buildings.push({side,x,z:side*(core?8:arena.depth),core,building:true,hp,max:hp,range:4.1,dmg:35,cd:0});
+ }
+ return {arena,buildings,units:[],winds:[],events:[],teams:{1:deck(profile?.deck,profile?.levels),'-1':deck()},time:120,ai:1,result:null};
+}
+export function chain(g,side,p){
+ const pool=g.units.filter(u=>u.hp>0&&u.side!==side),first=nearest(p,pool);
+ if(!first||distance(p,first)>.86)return [];
+ const hits=[first];
+ while(hits.length<3){const last=hits.at(-1),next=nearest(last,pool.filter(u=>!hits.includes(u)&&distance(last,u)<=2.2));if(!next)break;hits.push(next)}
+ return hits;
+}
+function walkable(g,p){
+ if(Math.abs(p.x)>6.38||Math.abs(p.z)>9.42)return false;
+ if(Math.abs(p.z)<1.55&&Math.abs(p.x-lane(g,p.x))>.88)return false;
+ return !g.buildings.some(b=>b.hp>0&&Math.abs(b.x-p.x)<(b.core?1.55:.63)&&Math.abs(b.z-p.z)<(b.core?.98:.63));
+}
+export function valid(g,side,id,p){
+ if(id===4)return chain(g,side,p).length>0;
+ if(id===5)return Math.abs(p.x-lane(g,p.x))<=1.22&&Math.abs(p.z)<=1.65;
+ return p.z*side>=1.65&&Array.from({length:cards[id].count},(_,i)=>({x:p.x+(cards[id].count===2?(i-.5)*.54:0),z:p.z})).every(q=>walkable(g,q));
+}
+const point=u=>({x:u.x,z:u.z});
+function strike(g,source,target,kind,power,from,delay){
+ const blocked=target.shield && kind==='shot' && !source.building;
+ const damage=blocked?0:Math.min(power,target.hp);
+ if(blocked)target.shield=false;
+ target.hp-=damage;
+ g.events.push({kind,source,target,from,to:point(target),side:-target.side,delay,damage,hp:target.hp,blocked});
+}
+export function play(g,side,slot,p){
+ const team=g.teams[side],id=team.hand[slot],c=cards[id];
+ if(g.result||!c||team.energy<c.cost||!valid(g,side,id,p))return false;
+ const factor=1+((team.levels[id]||1)-1)*.08;
+ team.energy-=c.cost;team.hand[slot]=team.queue.shift();team.queue.push(id);
+ if(id===4){let last={x:p.x-.5,z:p.z-1};chain(g,side,p).forEach((u,i)=>{strike(g,null,u,'bolt',Math.round([95,65,45][i]*factor),last,i*.09);last=point(u)})}
+ else if(id===5){const x=lane(g,p.x);g.winds=g.winds.filter(w=>w.side!==side||w.x!==x);g.winds.push({x,z:0,side,left:6*factor})}
+ else for(let i=0;i<c.count;i++){const x=p.x+(c.count===2?(i-.5)*.54:0);g.units.push({...c,x,z:p.z,side,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,lane:lane(g,p.x),used:false,shield:id===7,haste:0,facing:{x:0,z:-side}})}
+ return true;
+}
+export function downwind(g,u){return (u.id===2||u.id===7)&&g.winds.some(w=>w.side===u.side&&distance(u,w)<=3)}
+function slide(g,u,dx,dz){
+ for(const [x,z] of [[dx,dz],[dx,0],[0,dz]])if((x||z)&&walkable(g,{x:u.x+x,z:u.z+z})){u.x+=x;u.z+=z;return true}return false;
+}
+function act(g,u,dt){
+ u.cd-=dt;const enemies=g.units.filter(v=>v.hp>0&&v.side!==u.side);
+ if(!u.building){
+ u.haste=Math.max(0,u.haste-dt);
+ if(u.push){let n=Math.min(u.push.left,dt*5);slide(g,u,u.push.x*n,u.push.z*n);u.push.left-=n;if(u.push.left<.001)u.push=null;return}
+ if(u.id===0&&!u.used){
+ const hits=enemies.filter(v=>{let d=distance(u,v);return d<=2&&((v.x-u.x)*u.facing.x+(v.z-u.z)*u.facing.z)>=d*.5});
+ if(hits.length){u.used=true;g.events.push({kind:'roar',to:point(u)});for(const v of hits){const d=distance(u,v)||1;v.push={x:(v.x-u.x)/d,z:(v.z-u.z)/d,left:v.id===6?.6:1.2}}}
+ }
+ }
+ const targets=u.building?enemies:enemies.concat(g.buildings.filter(v=>v.side!==u.side&&v.hp>0));
+ const wind=downwind(g,u);
+ const enemy=nearest(u,targets.filter(v=>distance(u,v)<=u.range+(v.building?(v.core?1.45:.66):0)+(wind&&(v.z-u.z)*u.side<0?1:0)));
+ if(enemy){
+ if(u.cd<=0){u.cd=1;const ranged=u.range>2;
+ strike(g,u,enemy,ranged?'shot':'hit',u.dmg,point(u),0)}return;
+ }
+ if(u.building)return;
+ let dest;
+ if(u.z*u.side>=-1.6){const aligned=Math.abs(u.x-u.lane)<.12;dest={x:u.lane,z:u.side*(aligned||u.z*u.side<1.58?-1.75:1.7)}}
+ else dest=nearest(u,targets.filter(v=>v.building));
+ if(!dest)return;
+ const d=distance(u,dest)||1,k=Math.min(d,u.speed*(u.haste>0?1.35:1)*dt)/d,dx=(dest.x-u.x)*k,dz=(dest.z-u.z)*k;
+ const old=u.z;
+ if(!slide(g,u,dx,dz)){const direction=u.x>=dest.x?1:-1;slide(g,u,direction*u.speed*dt,0)}
+ if(dx||dz){const n=Math.hypot(dx,dz);u.facing={x:dx/n,z:dz/n}}
+ if(u.id===3&&!u.used&&old*u.side>=0&&u.z*u.side<0){u.used=true;for(const v of g.units)if(v.hp&&v.side===u.side&&distance(u,v)<=2.5)v.haste=3;g.events.push({kind:'haste',to:point(u)})}
+}
+function decide(g){
+ const s=-1,t=g.teams[s],foes=g.units.filter(u=>u.side===1&&u.hp),allies=g.units.filter(u=>u.side===s&&u.hp),city=g.buildings.find(b=>b.core&&b.side===s);
+ const threat=nearest(city,foes),urgent=threat&&distance(city,threat)<=4.1;
+ function use(id,p,reserve=0){const slot=t.hand.indexOf(id);return slot>=0&&t.energy>=cards[id].cost+reserve&&play(g,s,slot,p)}
+ for(const u of foes){if(chain(g,s,u).filter((v,i)=>v.hp<=[95,65,45][i]).length>=2&&use(4,u))return}
+ const pressure=x=>foes.filter(u=>u.lane===x).length;
+ const right=g.arena.bridge,left=-right;
+ const defended=urgent?lane(g,threat.x):pressure(left)>pressure(right)?left:right;
+ const deploy=(x,z=-3.8)=>({x,z});
+ if(urgent){for(const id of [0,1,6,2,7,3])if(use(id,deploy(defended,-g.arena.depth-.95)))return;if(use(4,threat))return}
+ for(const u of allies){if(u.z>0&&u.range<2){for(const id of [2,7])if(use(id,deploy(u.lane),2))return}
+ if(u.range>2&&Math.abs(u.z)<2.8&&foes.some(v=>distance(u,v)<4.4)&&!downwind(g,u)&&use(5,deploy(u.lane,0),2))return}
+ if(pressure(defended)>=2&&!pressure(-defended)&&use(3,deploy(-defended),2))return;
+ const x=foes.length?defended:(Math.floor(g.time/9)%2?right:left);
+ for(const id of [6,0,1,3,7,2])if(use(id,deploy(x),2))return;
+}
+export function step(g,dt){
+ if(g.result)return;
+ g.time=Math.max(0,g.time-dt);for(const t of Object.values(g.teams))t.energy=Math.min(10,t.energy+dt*.74);
+ g.ai-=dt;if(g.ai<=0){decide(g);g.ai+=1}
+ for(const w of g.winds)w.left-=dt;g.winds=g.winds.filter(w=>w.left>0);
+ for(const u of [...g.buildings,...g.units])if(u.hp>0)act(g,u,dt);
+ g.units=g.units.filter(u=>u.hp>0);
+ const dead=g.buildings.filter(b=>b.core&&!b.hp);
+ if(dead.length||g.time<=0){
+ const total=s=>g.buildings.filter(b=>b.side===s).reduce((sum,b)=>sum+b.hp,0);
+ const own=total(1),foe=total(-1);
+ g.result={own,foe,winner:dead.length===2?0:dead.length?-dead[0].side:Math.sign(own-foe),reason:dead.length?'城池陷落':'时间到'};
+ }
+}

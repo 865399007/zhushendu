@@ -1,0 +1,11 @@
+import {mkdir,readFile,writeFile,copyFile} from 'node:fs/promises';
+const dir=new URL('./dist/',import.meta.url);
+await mkdir(dir,{recursive:true});
+for(const f of ['index.html','battle.js','style.css','campaign-rules.js','local-campaign.js'])await copyFile(f,new URL(f,dir));
+await copyFile('node_modules/three/build/three.module.js',new URL('three.module.js',dir));
+await copyFile('node_modules/three/LICENSE',new URL('THREE-LICENSE.txt',dir));
+const game=(await readFile('game.js','utf8')).replace('./node_modules/three/build/three.module.js','./three.module.js');
+await writeFile(new URL('game.js',dir),game);
+const lobby=(await readFile('lobby.js','utf8')).replace("const sendRequest=remoteRequest;","import {localRequest as sendRequest} from './local-campaign.js';").replaceAll("'crossing.identity'","'zhushendu.identity'").replace("const reply=await sendRequest(action,data);","const reply=await sendRequest(action,data,secret);").replace("title('军团会馆')","title('军团会馆')+'<p>本机存档 · 跨设备社交请使用服务端版。</p>'");
+await writeFile(new URL('lobby.js',dir),lobby);
+await writeFile(new URL('.nojekyll',dir),'');
