@@ -7,7 +7,7 @@ const address = process.argv[2] || Object.values(networkInterfaces()).flat()
   .find(n => n.family === 'IPv4' && !n.internal && /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address))?.address;
 if (!address) throw new Error('未找到局域网地址，请指定电脑的局域网 IPv4 地址。');
 const files = new Map([
-  ['/', 'index.html'], ['/index.html', 'index.html'], ['/style.css', 'style.css'],
+  ['/', 'index.html'], ['/index.html', 'index.html'], ['/style.css', 'style.css'], ['/portraits.webp','portraits.webp'],
   ['/lobby.js','lobby.js'], ['/game.js', 'game.js'], ['/battle.js', 'battle.js'],
   ['/node_modules/three/build/three.module.js', 'node_modules/three/build/three.module.js']
 ]);
@@ -17,7 +17,7 @@ const serve=async (req, res) => {
   if (!file || !['GET','HEAD'].includes(req.method)) {res.writeHead(404).end(); return}
   try {
     const body = await readFile(new URL(file, import.meta.url));
-    const type = file.endsWith('.html') ? 'text/html' : file.endsWith('.css') ? 'text/css' : 'text/javascript';
+    const type = file.endsWith('.webp') ? 'image/webp' : file.endsWith('.html') ? 'text/html' : file.endsWith('.css') ? 'text/css' : 'text/javascript';
     res.writeHead(200, {'Content-Type': type + '; charset=utf-8','Cache-Control':'no-cache'});
     res.end(req.method === 'HEAD' ? undefined : body);
   } catch {res.writeHead(404).end()}

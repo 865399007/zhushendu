@@ -1,6 +1,6 @@
 import {arenas,cards,marks} from './battle.js';
 const $=s=>document.querySelector(s);
-let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
+let profile,page='对战',focus=0,editing=false,tab='收藏',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('crossing.identity');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function remoteRequest(action,data){
@@ -19,22 +19,29 @@ export async function reward(winner){return (await request('finish',{winner,matc
 const button=(text,action,disabled=false)=>'<button data-act="'+action+'" '+(disabled?'disabled':'')+'>'+text+'</button>';
 function msg(s){$('#notice').textContent=s}
 function title(s){return '<h2>'+s+'</h2>'}
-function tiles(ids){return '<div class="tile-grid">'+ids.map((id,i)=>'<button class="tile '+(focus===id?'chosen ':'')+(profile.levels[id]?'':'locked')+'" data-act="tile-'+id+'"><small>'+cards[id].cost+' 星能</small><i>'+marks[id]+'</i><b>'+cards[id].name+'</b><small>'+(profile.levels[id]?'Lv.'+profile.levels[id]:'待招募')+'</small></button>').join('')+'</div>'}
-let catalogOpen=true,catalogOffset=0;
-function catalog(){
- const rows=cards.map(c=>{
-  const level=profile.levels[c.id];
-  return '<button class="catalog-card" data-act="tile-'+c.id+'" aria-pressed="'+(focus===c.id)+'"><i>'+marks[c.id]+'</i><b>'+c.name+'</b><small>'+c.cost+' 星能</small><small>'+(level?'Lv.'+level:'待招募')+'</small></button>';
- }).join('');
- return '<details id="catalog" '+(catalogOpen?'open':'')+'><summary>'+cards[focus].name+'<small>共 '+cards.length+' 张</small></summary><div class="catalog-list" aria-label="全部兵符">'+rows+'</div></details>';
+let detailOpen=false,wallOffset=0;
+function cardFace(id){
+ const c=cards[id],level=profile.levels[id];
+ const position=(id%6)*20+'% '+(Math.floor(id/6)*100/3)+'%';
+ return '<button class="portrait-card'+(level?'':' unowned')+'" data-act="tile-'+id+'">'+
+  '<span class="card-paint" style="background-position:'+position+'"></span>'+
+  '<span class="card-cost" aria-label="'+c.cost+' 星能">'+c.cost+'</span>'+
+  '<span class="card-caption"><b>'+c.name+'</b><small>'+(level?'等级 '+level:'待招募')+'</small></span></button>';
 }
 function collection(){
- const p=profile,c=cards[focus],lv=p.levels[focus];
- return title('兵符册')+'<div class="row">'+button('出战卡组','decktab',tab==='出战')+button('全部收藏','alltab',tab==='收藏')+'<small>均费 '+(p.deck.reduce((a,id)=>a+cards[id].cost,0)/8).toFixed(1)+'</small></div>'+(tab==='出战'?tiles(p.deck):catalog())+
- '<article><b>'+c.name+' · '+c.title+'</b><p>'+c.desc+'</p><small>'+(lv?'碎片 '+p.copies[focus]+' / '+(2*lv)+'　升级提升属性 8%':'花费 10 玉璧招募')+'</small><div class="row">'+
- (lv?button('升级 · '+(lv*20)+' 钱','upgrade',lv>=10||p.copies[focus]<lv*2||p.coins<lv*20):button('招募','recruit',p.jade<10))+
- (lv?button(p.deck.includes(focus)?'调整顺序':'换入卡组','edit'): '')+'</div></article>'+
- (editing?'<div class="pick"><b>选择要交换的出战位</b><div>'+p.deck.map((id,i)=>button((i+1)+' '+cards[id].name,'swap-'+i)).join('')+'</div>'+button('取消','cancel')+'</div>':'');
+ const p=profile,c=cards[focus],lv=p.levels[focus],ids=tab==='出战'?p.deck:cards.map(c=>c.id);
+ return '<div class="collection-head">'+title('兵符册')+'<div class="row">'+button('出战卡组','decktab',tab==='出战')+button('全部收藏','alltab',tab==='收藏')+
+ '<small>'+(tab==='收藏'?'已获得 '+p.levels.filter(Boolean).length+' / '+cards.length:'均费 '+(p.deck.reduce((a,id)=>a+cards[id].cost,0)/8).toFixed(1))+'</small></div></div>'+
+ '<div class="card-wall" aria-label="'+(tab==='收藏'?'全部收藏':'出战卡组')+'">'+ids.map(cardFace).join('')+'</div>';
+}
+function showCardDialog(){
+ const c=cards[focus],lv=profile.levels[focus],box=$('#card-dialog');
+ box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p>'+c.desc+'</p><small>'+
+ (lv?'等级 '+lv+'　碎片 '+profile.copies[focus]+' / '+(2*lv):'花费 10 玉璧招募')+'</small>'+
+ (editing?'<p>选择要交换的出战位</p><div class="deck-slots">'+profile.deck.map((id,i)=>button((i+1)+' '+cards[id].name,'swap-'+i)).join('')+'</div>'+button('取消','cancel'):
+ '<div class="row">'+(lv?button('升级 · '+(lv*20)+' 钱','upgrade',lv>=10||profile.copies[focus]<lv*2||profile.coins<lv*20):button('招募','recruit',profile.jade<10))+
+ (lv?button(profile.deck.includes(focus)?'调整顺序':'换入卡组','edit'):'')+'</div>');
+ if(!box.open)box.showModal();
 }
 let mapIndex=Math.max(0,arenas.findIndex(a=>a.name===localStorage.getItem('crossing.arena')));
 function mapArrow(step,label){
@@ -64,22 +71,21 @@ function draw(){
  if(!profile)return;
  $('#wallet').textContent='铜钱 '+profile.coins+'　玉璧 '+profile.jade;
  $('#panel').innerHTML=page==='对战'?home():page==='兵符'?collection():page==='集市'?shop():social();
- const menu=$('#catalog');
- if(menu){
-  const list=menu.querySelector('.catalog-list');
-  if(menu.open)list.scrollTop=catalogOffset;
-  menu.ontoggle=()=>{
-   if(!menu.isConnected)return;
-   catalogOpen=menu.open;
-   if(menu.open)list.scrollTop=catalogOffset;
-  };
-  list.onscroll=()=>{if(menu.open)catalogOffset=list.scrollTop};
+ const wall=$('.card-wall');
+ if(wall){
+  wall.scrollTop=wallOffset;
+  wall.onscroll=()=>{if(wall.isConnected)wallOffset=wall.scrollTop};
+  if(detailOpen)showCardDialog();
  }
  for(const b of $('#tabs').children)b.setAttribute('aria-current',String(b.textContent===page));
 }
 export function openLobby(){page='对战';$('#lobby').hidden=false;draw()}
 export function initLobby(start,art){
  launch=start;
+ const dialog=document.createElement('dialog');dialog.id='card-dialog';dialog.setAttribute('aria-label','兵符详情');$('#lobby').append(dialog);
+ dialog.onclose=()=>{detailOpen=false;editing=false;$('.card-wall [data-act="tile-'+focus+'"]')?.focus({preventScroll:true})};
+ dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};
+
  function previewMap(){const image=art(arenas[mapIndex]);$('#lobby').style.setProperty('--arena','url('+image+')')}
  previewMap();
  $('#tabs').innerHTML=['集市','兵符','对战','军团'].map(s=>button(s,'page-'+s)).join('');
@@ -88,14 +94,15 @@ export function initLobby(start,art){
  busy=true;msg('');
  try{
  const [type,arg]=action.split('-'),n=Number(arg);
- if(type==='page'){page=arg;editing=false;await request('state')}
+ if(type==='page'){page=arg;editing=false;wallOffset=0;await request('state')}
  else if(type==='retry')await request('state');
  else if(type==='map'){mapIndex=n;localStorage.setItem('crossing.arena',arenas[n].name);previewMap()}
  else if(type==='begin'){const r=await request('begin');match=r.match;$('#lobby').hidden=true;launch();return}
- else if(type==='tile'){focus=n;editing=false;if(tab==='收藏'){catalogOffset=$('.catalog-list').scrollTop;catalogOpen=false}}
- else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'收藏';editing=false;focus=profile.deck[0];catalogOpen=true;catalogOffset=0}
+ else if(type==='tile'){focus=n;editing=false;detailOpen=true;wallOffset=$('.card-wall').scrollTop;showCardDialog();return}
+ else if(type==='closecard'){$('#card-dialog').close();return}
+ else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'收藏';editing=false;detailOpen=false;wallOffset=0}
  else if(type==='edit'||type==='cancel')editing=type==='edit';
- else if(type==='swap'){const order=[...profile.deck],old=order.indexOf(focus);if(old>=0)order[old]=order[n];order[n]=focus;await request('deck',{deck:order});editing=false;tab='出战'}
+ else if(type==='swap'){const order=[...profile.deck],old=order.indexOf(focus);if(old>=0)order[old]=order[n];order[n]=focus;await request('deck',{deck:order});editing=false;detailOpen=false;$('#card-dialog').close();wallOffset=0;tab='出战'}
  else if(type==='upgrade'||type==='recruit'){await request(type,{id:focus});msg(type==='upgrade'?'升级成功':'新兵符已入册')}
  else if(type==='chest')msg((await request('chest')).message);
  else if(type==='buy'){await request('buy',{id:n,day:profile.day});msg('物资已收入行囊')}
