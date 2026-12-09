@@ -1,4 +1,4 @@
-import {arenas,cards,marks} from './battle.js?v=5a156290f314';
+import {arenas,cards,marks} from './battle.js?v=073a4d1f9457';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -8,7 +8,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=5a156290f314';
+import {localRequest as sendRequest} from './local-campaign.js?v=073a4d1f9457';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -39,19 +39,47 @@ function deckEditor(){
   (id===null?button('＋','fill-'+i):cardFace(id,'slot-'+i))+'</div>').join('');
  const changed=opening.some((id,i)=>id!==profile.deck[i]);
  return '<section class="deck-editor"><div class="opening-slots">'+slots+'</div>'+
- '<small>点上阵卡牌查看信息或移除。长按下方卡牌，拖到卡槽即可上阵或替换。</small><strong>我的牌库</strong>'+
- '<div class="owned-rail">'+(owned.length?owned.map(c=>cardFace(c.id,'owned-'+c.id)).join(''):'<small class="rail-empty">已拥有的卡牌均已上阵</small>')+'</div>'+
+ '<small>点上阵卡牌查看信息或下阵。长按下方卡牌，拖到卡槽即可上阵或替换。</small><strong>我的牌库</strong>'+
+ '<div class="owned-rail">'+(owned.length?owned.map(c=>'<div class="reserve-card">'+cardFace(c.id,'owned-'+c.id)+'</div>').join(''):'<small class="rail-empty">已拥有的卡牌均已上阵</small>')+'</div>'+
  '<div class="deck-confirm">'+button('确认卡组','confirmdeck',!changed||opening.includes(null))+'</div></section>';
 }
-function placeOpening(id,index){
+function flyCard(card,from,to,landing){
+ if(!card||!from||!to)return;
+ const copy=card.cloneNode(true);
+ copy.removeAttribute('data-act');copy.setAttribute('aria-hidden','true');copy.disabled=true;
+ copy.className='portrait-card exchange-card';
+ Object.assign(copy.style,{left:to.left+'px',top:to.top+'px',width:to.width+'px',height:to.height+'px'});
+ $('#panel').append(copy);
+ if(landing)landing.style.visibility='hidden';
+ const dx=from.left-to.left,dy=from.top-to.top;
+ const animation=copy.animate([
+  {transform:'translate('+dx+'px,'+dy+'px) scale('+from.width/to.width+','+from.height/to.height+')'},
+  {transform:'translate('+dx*.52+'px,'+(dy*.52-12)+'px) rotate(3deg)',offset:.42},
+  {transform:'none'}
+ ],{duration:320,easing:'ease-out'});
+ animation.finished.finally(()=>{copy.remove();if(landing)landing.style.visibility=''});
+}
+function placeOpening(id,index,release){
  if(!Number.isInteger(index)||index<0||index>=opening.length||!profile.levels[id]||opening.includes(id))return;
+ const old=opening[index],slot='[data-slot="'+index+'"]';
+ const outgoing=$(slot+' .portrait-card'),start=outgoing?.getBoundingClientRect();
  opening[index]=id;picked=null;draw();
+ if(!release||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const arrival=$(slot+' .portrait-card');
+ const reserve=$('[data-act="owned-'+old+'"]');
+ if(reserve){
+  const rail=$('.owned-rail'),r=reserve.getBoundingClientRect(),bounds=rail.getBoundingClientRect();
+  if(r.top<bounds.top||r.bottom>bounds.bottom)rail.scrollTop+=r.top-bounds.top;
+  flyCard(outgoing,start,reserve.getBoundingClientRect(),reserve);
+ }
+ flyCard(arrival,release,arrival.getBoundingClientRect(),arrival);
 }
 function bindDeckDrag(rail){
- rail.scrollTop=libraryY;rail.onscroll=()=>{if(rail.isConnected)libraryY=rail.scrollTop};
+ rail.scrollTop=libraryY;rail.onscroll=()=>{if(rail.isConnected){libraryY=rail.scrollTop;rail.querySelector(".slot-actions")?.remove()}};
  let drag;
  function lift(){
   if(!drag||!rail.isConnected||opening.includes(drag.id))return;
+  $('.slot-actions')?.remove();
   const ghost=drag.card.cloneNode(true),r=drag.card.getBoundingClientRect();
   ghost.removeAttribute('data-act');ghost.classList.add('draft-ghost');ghost.setAttribute('aria-hidden','true');
   Object.assign(ghost.style,{width:r.width+'px',height:r.height+'px',left:drag.x+'px',top:drag.y+'px'});
@@ -80,11 +108,11 @@ function bindDeckDrag(rail){
   if(!drag||drag.pointer!==e.pointerId)return;
   const {id,ghost,timer}=drag;clearTimeout(timer);drag=null;
   if(!ghost)return;
-  const slot=target(e);ghost.remove();$('.drop-ready')?.classList.remove('drop-ready');
+  const slot=target(e),release=ghost.getBoundingClientRect();ghost.remove();$('.drop-ready')?.classList.remove('drop-ready');
   function blockClick(ev){ev.stopPropagation();rail.removeEventListener('click',blockClick,true)}
   rail.addEventListener('click',blockClick,true);
   setTimeout(()=>rail.removeEventListener('click',blockClick,true),350);
-  if(commit&&slot)placeOpening(id,Number(slot.dataset.slot));
+  if(commit&&slot)placeOpening(id,Number(slot.dataset.slot),release);
  }
  rail.oncontextmenu=e=>e.preventDefault();
  rail.onpointerup=e=>finish(e,true);rail.onpointercancel=rail.onlostpointercapture=e=>finish(e,false);
@@ -170,17 +198,26 @@ export function initLobby(start,art){
  else if(type==='tile'){focus=n;editing=false;detailOpen=true;wallOffset=$('.card-wall').scrollTop;showCardDialog();return}
  else if(type==='closecard'){$('#card-dialog').close();return}
  else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'收藏';editing=false;detailOpen=false;wallOffset=0;opening=null}
- else if(type==='slot'){
-  const slot=e.target.closest('[data-slot]');
-  if(slot.querySelector('.slot-actions')){active.remove();return}
-  slot.insertAdjacentHTML('beforeend','<div class="slot-actions">'+button('信息','inspect-'+n)+button('移除','remove-'+n)+'</div>');
-  const menu=slot.lastElementChild;
-  if(menu.getBoundingClientRect().bottom>$('#panel').getBoundingClientRect().bottom)menu.classList.add('above');
+ else if(type==='slot'||type==='owned'){
+  const reserve=type==='owned';
+  if(!reserve&&picked!==null){placeOpening(picked,n);return}
+  picked=null;$('.draft-picked')?.classList.remove('draft-picked');
+  const card=e.target.closest('button'),holder=card.parentElement;
+  if(holder.querySelector('.slot-actions')){active.remove();return}
+  const id=reserve?n:opening[n];
+  holder.insertAdjacentHTML('beforeend','<div class="slot-actions">'+button('信息','inspect-'+id)+
+   (reserve?button('上阵','equip-'+id):button('下阵','remove-'+n))+'</div>');
+  const menu=holder.lastElementChild;
+  if(reserve){
+   const r=card.getBoundingClientRect(),panel=$('#panel').getBoundingClientRect();
+   menu.style.width=r.width+'px';menu.style.left=r.left+'px';
+   menu.style.top=(r.bottom+menu.offsetHeight<=panel.bottom?r.bottom:Math.max(panel.top,r.top-menu.offsetHeight))+'px';
+  }else if(menu.getBoundingClientRect().bottom>$('#panel').getBoundingClientRect().bottom)menu.classList.add('above');
   return;
  }
- else if(type==='inspect'){focus=opening[n];showCardDialog(true);return}
+ else if(type==='inspect'){focus=n;showCardDialog(true);return}
  else if(type==='remove'){opening[n]=null;picked=null}
- else if(type==='owned'){if(opening.includes(n)){msg('这张牌已在上方卡槽');return}picked=n;msg(opening.includes(null)?'点一个空槽放入 '+cards[n].name:'长按下方卡牌，拖到要替换的位置')}
+ else if(type==='equip'){picked=n;msg('请选择上方卡槽，让'+cards[n].name+'上阵')}
  else if(type==='fill'){if(picked!==null)placeOpening(picked,n);else msg('从下方牌库选择或拖入一张牌');return}
  else if(type==='confirmdeck'){
   if(!opening||opening.includes(null))return;
