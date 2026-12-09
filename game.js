@@ -333,7 +333,7 @@ function hand(){
  const c=cards[id],b=document.createElement('button');b.className=(isHan(id)?'han':'greek')+(i===slot?' active':'');
  const artPosition=(id%6)*20+'% '+(Math.floor(id/6)*100/3)+'%';
  b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="background-position:'+artPosition+'"></span><em>'+c.cost+'</em><span class="hand-caption"><b>'+c.name+'</b><sub>'+c.title+'</sub></span>';b.title=c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
- const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=c.name+' · '+c.title;$('#next').textContent='下张　'+cards[team.queue[0]].name;$('#hint').textContent=c.id===4?'点选敌兵 · 连锁雷霆':c.id===5?'点选桥面 · 借东风':'点选己岸空地 · '+c.name;preview();
+ const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=c.name+' · '+c.title;$('#next').textContent='下张　'+cards[team.queue[0]].name;$('#deploy-error').textContent='';preview();
 }
 function ui(){let n=Math.ceil(game.time);$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');$('#value').textContent=Math.floor(game.teams[1].energy)+'/10';$('#meter').value=game.teams[1].energy}
 let chosenArena=arenas[0];
@@ -351,9 +351,12 @@ canvas.onpointermove=e=>{if(state==='play'&&!drag&&e.isPrimary)aim=locate(e)};ca
 canvas.onpointerdown=e=>{if(state!=='play'||drag||!e.isPrimary)return;canvas.setPointerCapture(e.pointerId);aim=locate(e);preview()};
 canvas.onpointercancel=()=>aim=null;
 canvas.onpointerup=e=>{if(state==='play'&&!drag&&e.isPrimary)deploy(locate(e))};
+let deployErrorTimer;
 function deploy(p){const c=cards[game.teams[1].hand[slot]];
  if(p&&play(game,1,slot,p)){aim=null;hand();ui();sync(0)}
- else $('#hint').textContent=game.teams[1].energy<c.cost?'星能不足 · 等待恢复':c.id===4?'请选择敌方士兵':c.id===5?'请点在左桥或右桥上':'请点己方河岸的空地'};
+ else {clearTimeout(deployErrorTimer);$('#deploy-error').textContent=game.teams[1].energy<c.cost?'星能不足 · 等待恢复':c.id===4?'请选择敌方士兵':c.id===5?'请点在左桥或右桥上':'请点己方河岸的空地';
+  deployErrorTimer=setTimeout(()=>{$('#deploy-error').textContent=''},1500);
+ }}
 const tray=$('#cards'),ghosts=new Map(),ghostMaterials=new Map();
 let drag=null;
 function ghostFor(id){
