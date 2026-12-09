@@ -101,7 +101,28 @@ function building(b,parent){
  flag(p,.61,2.57,-.43,c);
  }
 }
+function emplacement(u,parent){
+ const body=group(parent),c=tint(u.side);
+ const part=(shape,color,x,y,z,w,h,d)=>mesh(shape,color,x,y,z,w,h,d,body);
+ part('box',0x6a726a,0,.13,0,1.08,.26,1.06);
+ if(u.id===20){
+  for(const x of [-.35,.35])for(const z of [-.32,.32])part('box',0x764d36,x,.49,z,.13,.68,.13);
+  part('box',c,0,.8,0,.99,.17,.87);
+  for(const x of [-.22,0,.22])part('box',gold,x,1,.22,.07,.07,.86);
+  for(const sign of [-1,1])part('box',0x684431,sign*.29,1,.28,.66,.12,.15).rotation.y=sign*.4;
+ }else if(u.id===21){
+  part('round',c,0,.41,0,.88,.43,.88);
+  part('round',0x424e50,0,.78,.12,.59,1.16,.59).rotation.x=1.12;
+  part('round',gold,0,1.01,.60,.63,.14,.63).rotation.x=1.12;
+  part('round',0x272e31,0,1.05,.68,.43,.03,.43).rotation.x=1.12;
+ }else{
+  part('roof',0x957557,0,.53,0,.92,.84,.92);part('round',c,0,.99,0,.88,.2,.88);
+  part('gem',0xff8a30,0,1.32,0,.55,.88,.55);part('cone',0xffdc77,.12,1.57,.03,.28,.62,.31);
+ }
+ return body;
+}
 function soldier(u,p){
+ if(u.stationary)return emplacement(u,p);
  const c=tint(u.side),h=u.id===6?1.26:u.id===0?1.08:.87;
  const body=group(p);body.scale.setScalar(h);const m=(shape,col,x,y,z,w,h,d)=>mesh(shape,col,x,y,z,w,h,d,body);
  m('round',u.id===6?0xa78a60:c,0,.43,0,.6,.67,.52);
@@ -143,7 +164,7 @@ function piece(u){
  const w=u.building?1.48:.7,y=u.building?(u.core?2.89:3.27):u.id===6?2.47:1.9;
  mesh('box',0x253736,0,y,0,w,.09,.11,root);
  const bar=mesh('box',tint(u.side),0,y+.024,.036,w,.09,.13,root);
- let reach;if(u.id===2||u.id===7){reach=ring(u.range+1,tint(u.side),root);reach.position.y=.23;reach.visible=false}const surfaces=[];model.traverse(o=>{if(o.isMesh)surfaces.push([o,o.material])});const v={root,bar,body,w,reach,model,surfaces,hp:u.max,pending:0};pieces.set(u,v);return v;
+ let reach;if(u.id===2||u.id===7||u.id===22){reach=ring(u.id===22?u.range:u.range+1,tint(u.side),root);reach.position.y=.23;reach.visible=false}const surfaces=[];model.traverse(o=>{if(o.isMesh)surfaces.push([o,o.material])});const v={root,bar,body,w,reach,model,surfaces,hp:u.max,pending:0};pieces.set(u,v);return v;
 }
 function ring(radius,color,parent=scene){
  const key='ring'+radius;
@@ -203,11 +224,12 @@ function displayEvent(e){
  target.pending++;
  const dx=e.to.x-e.from.x,dz=e.to.z-e.from.z,d=Math.hypot(dx,dz)||1;
  const travel=e.kind==='shot'?Math.min(.2,.07+d*.024):e.kind==='bolt'?.035:.065;
- if(source && !e.source.building)source.attack={age:0,x:dx/d,z:dz/d,travel};
+ if(source && !e.source.building && !e.source.stationary)source.attack={age:0,x:dx/d,z:dz/d,travel};
  const weapon=group(p);
  if(e.kind==='shot'){
- mesh('box',gold,0,0,0,.085,.085,.67,weapon);
- mesh('gem',0xfaebbb,0,0,.32,.16,.13,.26,weapon);
+ if(e.source.id===21)mesh('ball',0xe8a55a,0,0,0,.42,.42,.42,weapon);
+ else {mesh('box',gold,0,0,0,.085,.085,.67,weapon);
+ mesh('gem',0xfaebbb,0,0,.32,.16,.13,.26,weapon);}
  weapon.rotation.y=Math.atan2(dx,dz);
  }else if(e.kind==='bolt'){
  const start=new T.Vector3(e.from.x,2,e.from.z),end=new T.Vector3(e.to.x,.78,e.to.z);
@@ -231,7 +253,7 @@ function contact(f){
  for(let i=0;i<6;i++){const angle=i*Math.PI/3+.26;
  const spark=mesh('gem',e.blocked?teal:i%2?gold:0xfff4d0,0,0,0,.13,.46,.13,burst);
  spark.userData.dir=new T.Vector3(Math.cos(angle),.42+(i%3)*.35,Math.sin(angle));spark.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),spark.userData.dir.clone().normalize())}
- if(accentCooldown<=0){freeze=heavy?.058:.032;if(!e.target.building)shake=heavy?1:.52;accentCooldown=heavy?.26:.18}
+ if(accentCooldown<=0){freeze=heavy?.058:.032;if(!e.target.building&&!e.target.stationary)shake=heavy?1:.52;accentCooldown=heavy?.26:.18}
  if(e.blocked)sound('guard','sine',1250,520,.12,.1);
  else{sound('impact','triangle',heavy?161:238,heavy?38:61,heavy?.16:.105,heavy?.25:.17);sound('crack','square',660,95,.039,.037)}
 }
@@ -273,7 +295,7 @@ function pose(v,u,dt){
  if(v.reaction){const r=v.reaction;r.age+=dt;const t=r.age;
  const hold=Math.min(1,t/.024),tail=Math.max(0,t-.052);
  const spring=hold*Math.exp(-tail*32)*Math.cos(tail*24)*r.power;
- if(!u.building){
+ if(!u.building&&!u.stationary){
   squash=spring*.10;
   x+=r.x*spring*.14;
   z+=r.z*spring*.14;
@@ -290,7 +312,7 @@ function sync(dt){
  for(const [u,v] of pieces)if(!alive.has(u)){if(v.pending||v.reaction)alive.add(u);else{scene.remove(v.root);pieces.delete(u)}}
  for(const u of alive){
  const v=pieces.get(u)||piece(u);v.root.position.set(u.x,0,u.z);v.bar.scale.x=v.w*v.hp/u.max;pose(v,u,dt);
- if(v.reach)v.reach.visible=downwind(game,u);if(v.body){v.body.rotation.y=Math.atan2(u.facing.x,u.facing.z);if(v.body.userData.shield)v.body.userData.shield.visible=u.shield;
+ if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){v.body.rotation.y=Math.atan2(u.facing.x,u.facing.z);if(v.body.userData.shield)v.body.userData.shield.visible=u.shield;
  v.body.position.y=u.haste>0?.09*Math.abs(Math.sin(game.time*21)):0}
  }
  for(const [w,p] of windViews)if(!game.winds.includes(w)){scene.remove(p);windViews.delete(w)}
