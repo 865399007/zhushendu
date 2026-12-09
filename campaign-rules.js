@@ -1,4 +1,4 @@
-import {cards,startsUnlocked} from './battle.js?v=348cd8e7d016';
+import {cards,startsUnlocked} from './battle.js?v=7aad277657d8';
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
 
 const fail=m=>{throw Error(m)};
@@ -11,6 +11,7 @@ function restock(p,day){
   const [card]=pool.splice(Math.floor(Math.random()*pool.length),1);
   return {id:card.id,count:i+1,price};
  });
+ if(Math.random()<0.1)offers[Math.floor(Math.random()*offers.length)]={kind:'jade',count:10,price:0};
  p.market={day,round:previous?.day===day?previous.round+1:0,offers,bought:[]};
 }
 function giveCard(p,id,count){
@@ -40,7 +41,9 @@ function act(db,p,a,token){
   }
   const offer=market.offers[id];
   if(!Number.isInteger(id)||!offer||market.bought.includes(id)||p.coins<offer.price)fail('已购买或铜钱不足');
-  p.coins-=offer.price;market.bought.push(id);giveCard(p,offer.id,offer.count);break;
+  p.coins-=offer.price;market.bought.push(id);
+  if(offer.kind==='jade'){p.jade+=offer.count;return '已领取 '+offer.count+' 玉璧'}
+  giveCard(p,offer.id,offer.count);return '卡牌碎片已收入牌库';
  }
  case 'draw':{
   if(![1,10].includes(a.count))fail('抽取次数无效');

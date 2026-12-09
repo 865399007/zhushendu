@@ -1,4 +1,4 @@
-import {arenas,cards} from './battle.js?v=348cd8e7d016';
+import {arenas,cards} from './battle.js?v=7aad277657d8';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -8,7 +8,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=348cd8e7d016';
+import {localRequest as sendRequest} from './local-campaign.js?v=7aad277657d8';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -159,6 +159,8 @@ function shop(){
  const p=profile,{single,ten,refresh}=p.prices;
  const goods=p.offers.map((o,i)=>{
   const sold=p.bought.includes(i);
+  if(o.kind==='jade')return '<article><div class="market-portrait market-jade" aria-hidden="true"><i></i></div><b>'+o.count+' 玉璧</b><small>每日赠礼</small>'+
+   button(sold?'已领取':'免费领取','buy-'+i,sold)+'</article>';
   const position=(o.id%6)*20+'% '+(Math.floor(o.id/6)*100/3)+'%';
   return '<article><div class="market-portrait"><span class="card-paint" style="background-position:'+position+'"></span></div><b>'+cards[o.id].name+'</b><small>碎片 ×'+o.count+'</small>'+
    button(sold?'已购买':o.price+' 铜钱','buy-'+i,sold||p.coins<o.price)+'</article>';
@@ -249,9 +251,8 @@ export function initLobby(start,art){
  else if(type==='upgrade'||type==='recruit'){await request(type,{id:focus});msg(type==='upgrade'?'升级成功':'新兵符已入册')}
  else if(type==='chest')msg((await request('chest')).message);
  else if(type==='buy'||type==='refresh'){
-  try{await request(type,{id:n,day:profile.day,round:profile.round})}
+  try{const reply=await request(type,{id:n,day:profile.day,round:profile.round});msg(reply.message||'货架已刷新')}
   catch(err){await request('state');draw();throw err}
-  msg(type==='buy'?'卡牌碎片已收入牌库':'已换上三张新牌');
  }
  else if(type==='draw'){msg('抽取获得：'+(await request('draw',{count:n})).message)}
  else if(type==='social'){socialTab=arg;await request('state')}

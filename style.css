@@ -184,3 +184,5 @@ button:focus-visible{outline-color:#884a27}
 .recharge-packs .jade-disc{border-color:#699a7d;background:linear-gradient(140deg,#c8e7c1,#6ca689)}
 .recharge-packs i::after{content:'';width:8px;height:8px;background:var(--paper);border:1px solid #a87d45}
 .recharge-packs .jade-disc::after{border-radius:50%;border-color:#659074}
+.market-jade{display:grid;place-items:center;background:radial-gradient(ellipse,#fff5c9,#dae7d2)}
+.market-jade i{width:55%;aspect-ratio:1;border:2px solid #64997a;border-radius:50%;background:radial-gradient(circle,transparent 0 16%,#507c62 17% 20%,#acd8ac 21%,#75b292 48%,#418265 70%);box-shadow:0 3px 4px #724c2929}
