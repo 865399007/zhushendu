@@ -1,5 +1,5 @@
-import {arenas,cards} from './battle.js';
-const $=s=>document.querySelector(s),marks=['矛','羽','弩','翼','霆','風','岳','盾','騎','戍'];
+import {arenas,cards,marks} from './battle.js';
+const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('crossing.identity');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,10 +20,12 @@ const button=(text,action,disabled=false)=>'<button data-act="'+action+'" '+(dis
 function msg(s){$('#notice').textContent=s}
 function title(s){return '<h2>'+s+'</h2>'}
 function tiles(ids){return '<div class="tile-grid">'+ids.map((id,i)=>'<button class="tile '+(focus===id?'chosen ':'')+(profile.levels[id]?'':'locked')+'" data-act="tile-'+id+'"><small>'+cards[id].cost+' 星能</small><i>'+marks[id]+'</i><b>'+cards[id].name+'</b><small>'+(profile.levels[id]?'Lv.'+profile.levels[id]:'待招募')+'</small></button>').join('')+'</div>'}
+let shelf=0;
 function collection(){
  const p=profile,c=cards[focus],lv=p.levels[focus];
- const list=tab==='出战'?p.deck:cards.map(c=>c.id);
- return title('兵符册')+'<div class="row">'+button('出战卡组','decktab',tab==='出战')+button('全部收藏','alltab',tab==='收藏')+'<small>均费 '+(p.deck.reduce((a,id)=>a+cards[id].cost,0)/8).toFixed(1)+'</small></div>'+tiles(list)+
+ const list=tab==='出战'?p.deck:cards.slice(shelf*8,shelf*8+8).map(c=>c.id);
+ const pager=tab==='收藏'?'<div class="row">'+button('上一页','prevShelf',shelf===0)+'<span>'+ (shelf+1)+' / '+Math.ceil(cards.length/8)+' · 共 '+cards.length+' 张</span>'+button('下一页','nextShelf',(shelf+1)*8>=cards.length)+'</div>':'';
+ return title('兵符册')+'<div class="row">'+button('出战卡组','decktab',tab==='出战')+button('全部收藏','alltab',tab==='收藏')+'<small>均费 '+(p.deck.reduce((a,id)=>a+cards[id].cost,0)/8).toFixed(1)+'</small></div>'+tiles(list)+pager+
  '<article><b>'+c.name+' · '+c.title+'</b><p>'+c.desc+'</p><small>'+(lv?'碎片 '+p.copies[focus]+' / '+(2*lv)+'　升级提升属性 8%':'花费 10 玉璧招募')+'</small><div class="row">'+
  (lv?button('升级 · '+(lv*20)+' 钱','upgrade',lv>=10||p.copies[focus]<lv*2||p.coins<lv*20):button('招募','recruit',p.jade<10))+
  (lv?button(p.deck.includes(focus)?'调整顺序':'换入卡组','edit'): '')+'</div></article>'+
@@ -74,8 +76,9 @@ export function initLobby(start,art){
  else if(type==='retry')await request('state');
  else if(type==='map'){mapIndex=n;localStorage.setItem('crossing.arena',arenas[n].name);previewMap()}
  else if(type==='begin'){const r=await request('begin');match=r.match;$('#lobby').hidden=true;launch();return}
+ else if(type==='prevShelf'||type==='nextShelf'){shelf+=type==='nextShelf'?1:-1;focus=shelf*8;editing=false}
  else if(type==='tile'){focus=n;editing=false}
- else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'收藏';editing=false;focus=tab==='出战'?profile.deck[0]:focus}
+ else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'收藏';editing=false;focus=tab==='出战'?profile.deck[0]:shelf*8}
  else if(type==='edit'||type==='cancel')editing=type==='edit';
  else if(type==='swap'){const order=[...profile.deck],old=order.indexOf(focus);if(old>=0)order[old]=order[n];order[n]=focus;await request('deck',{deck:order});editing=false;tab='出战'}
  else if(type==='upgrade'||type==='recruit'){await request(type,{id:focus});msg(type==='upgrade'?'升级成功':'新兵符已入册')}
