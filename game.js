@@ -381,7 +381,11 @@ function sync(dt){
  const alive=new Set([...game.buildings,...game.units].filter(u=>u.hp));
  for(const [u,v] of pieces)if(!alive.has(u)){if(v.pending||v.reaction)alive.add(u);else{scene.remove(v.root);pieces.delete(u)}}
  for(const u of alive){
- const v=pieces.get(u)||piece(u);v.root.position.set(u.x,0,u.z);v.bar.scale.x=v.w*v.hp/u.max;pose(v,u,dt);
+ const v=pieces.get(u)||piece(u);v.root.position.set(u.x,0,u.z);
+  const ratio=Math.max(0,Math.min(1,v.hp/u.max));
+  v.bar.scale.x=v.w*ratio;
+  v.bar.position.x=-v.w*(1-ratio)/2;
+  pose(v,u,dt);
  if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){v.body.rotation.y=Math.atan2(u.facing.x,u.facing.z);if(v.body.userData.shield)v.body.userData.shield.visible=u.shield;
  v.body.position.y=u.haste>0?.09*Math.abs(Math.sin(game.time*21)):0}
  }
