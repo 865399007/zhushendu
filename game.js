@@ -1,4 +1,4 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=encyclopedia20261210';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=impactsoft20261210';
 import * as T from './node_modules/three/build/three.module.js';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
@@ -378,21 +378,21 @@ function displayEvent(e){
 function contact(f){
  const {e}=f,v=pieces.get(e.target);v.pending--;v.hp=Math.max(0,v.hp-e.damage);
  const heavy=e.kind==='bolt'||e.source?.id===6||!e.hp;
- v.reaction={age:0,x:f.dx,z:f.dz,power:e.blocked?.52:heavy?1.25:1};
+ v.reaction={age:0,x:f.dx,z:f.dz,power:e.blocked?.38:heavy?.78:.62};
  for(const [o] of v.surfaces)o.material=flashMaterial;
  showNumber(e);
  const burst=group(f.p);burst.position.set(e.to.x,e.target.building?1.5:.85,e.to.z);f.burst=burst;
  for(let i=0;i<6;i++){const angle=i*Math.PI/3+.26;
  const spark=mesh('gem',e.blocked?teal:i%2?gold:0xfff4d0,0,0,0,.13,.46,.13,burst);
  spark.userData.dir=new T.Vector3(Math.cos(angle),.42+(i%3)*.35,Math.sin(angle));spark.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),spark.userData.dir.clone().normalize())}
- if(accentCooldown<=0){freeze=heavy?.058:.032;if(!e.target.building&&!e.target.stationary)shake=heavy?1:.52;accentCooldown=heavy?.26:.18}
+ if(accentCooldown<=0){freeze=heavy?.042:.026;if(!e.target.building&&!e.target.stationary)shake=heavy?.58:.30;accentCooldown=heavy?.26:.18}
  if(e.blocked)sound('guard','sine',1250,520,.12,.1);
  else{sound('impact','triangle',heavy?161:238,heavy?38:61,heavy?.16:.105,heavy?.25:.17);sound('crack','square',660,95,.039,.037)}
 }
 function animateEffects(dt){
  accentCooldown=Math.max(0,accentCooldown-dt);shake=Math.max(0,shake-dt*5);
  const wave=shake*Math.sin(shake*28);
- field.style.setProperty('--shake-x',(wave*2).toFixed(2)+'px');field.style.setProperty('--shake-y',(Math.sin(shake*38)*shake*1.08).toFixed(2)+'px');
+ field.style.setProperty('--shake-x',(wave*1.05).toFixed(2)+'px');field.style.setProperty('--shake-y',(Math.sin(shake*38)*shake*.58).toFixed(2)+'px');
  for(let i=fx.length-1;i>=0;i--){
  const f=fx[i],e=f.e;f.age+=dt;f.p.visible=f.age>=0;if(f.age<0)continue;
  if(e.target){
@@ -413,8 +413,8 @@ function animateEffects(dt){
  const n=numbers[i];n.age+=dt;const t=n.age;
  if(t>.78){n.el.remove();numbers.splice(i,1);continue}
  const u=n.target;worldPoint.set(u.x,u.building?2.45:1.75,u.z).project(camera);
- const ascent=38*(1-(1-Math.min(1,Math.max(0,(t-.1)/.68)))**3);
- const scale=t<.045?.72+t/.045*.83:t<.1?1.55-(t-.045)/.055*.55:1;
+ const ascent=24*(1-(1-Math.min(1,Math.max(0,(t-.1)/.68)))**3);
+ const scale=t<.045?.82+t/.045*.40:t<.1?1.22-(t-.045)/.055*.22:1;
  n.el.style.left=((worldPoint.x+1)*50)+'%';n.el.style.top=((1-worldPoint.y)*50)+'%';
  n.el.style.transform='translate(calc(-50% + '+n.offset+'px),'+(-14-ascent)+'px) scale('+scale+')';n.el.style.opacity=Math.min(1,(.78-t)/.21);
  }
@@ -428,14 +428,14 @@ function pose(v,u,dt){
  const hold=Math.min(1,t/.024),tail=Math.max(0,t-.052);
  const spring=hold*Math.exp(-tail*32)*Math.cos(tail*24)*r.power;
  if(!u.building&&!u.stationary){
-  squash=spring*.10;
-  x+=r.x*spring*.14;
-  z+=r.z*spring*.14;
+  squash=spring*.065;
+  x+=r.x*spring*.09;
+  z+=r.z*spring*.09;
  }
- if(t>=.058&&v.surfaces[0][0].material===flashMaterial)for(const [o,m] of v.surfaces)o.material=m;
+ if(t>=.045&&v.surfaces[0][0].material===flashMaterial)for(const [o,m] of v.surfaces)o.material=m;
  if(t>.3)v.reaction=null;
  }
- v.model.position.set(x,0,z);v.model.scale.set(1+squash*.65,1-squash,1+squash*.65);
+ v.model.position.set(x,0,z);v.model.scale.set(1+squash*.45,1-squash,1+squash*.45);
 }
 function sync(dt){
  for(const e of game.events)displayEvent(e);game.events.length=0;
