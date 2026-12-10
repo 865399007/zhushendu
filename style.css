@@ -251,3 +251,7 @@ button:focus-visible{outline-color:#884a27}
 .civilization-filter{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 8px;background:var(--ivory);border-bottom:1px solid var(--gold)}
 #panel .civilization-filter label{margin:0;font-weight:bold}
 .civilization-filter select{min-height:32px;max-width:70%;padding:3px 12px;border:1px solid var(--gold);border-radius:5px;background:var(--paper);color:var(--ink);font:inherit}
+
+/* Neutral buildings use a gold label, spells retain purple, civilization units retain green. */
+.card-type.building{background:#80602e;border-color:#e0bf76;color:#fff4d8}
+.neutral-hand{background:linear-gradient(145deg,#8a744d,#494438)}

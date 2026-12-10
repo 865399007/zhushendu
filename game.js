@@ -65,7 +65,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid,deploymentZones,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js';
+import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,deploymentZones,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -458,18 +458,18 @@ function sync(dt){
 }
 
 // Reserve the tallest description at the current width and font size.
-for(const card of cards){
+for(const card of activeCards){
  const guide=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('p');
  guide.className='size-guide';guide.setAttribute('aria-hidden','true');
- name.textContent=card.civilization+' · '+cardTypeName(card)+' · '+card.name+' · '+card.title;detail.textContent=card.desc;
+ name.textContent=cardCivilizationName(card)+' · '+cardTypeName(card)+' · '+card.name+' · '+card.title;detail.textContent=card.desc;
  guide.append(name,detail);$('.info').append(guide);
 }
 function hand(){
  const team=game.teams[1];$('#cards').replaceChildren();team.hand.forEach((id,i)=>{
- const c=cards[id],b=document.createElement('button');b.className=(isHan(id)?'han':'greek')+(i===slot?' active':'');
+ const c=cards[id],b=document.createElement('button');b.className=(c.civilization?(isHan(id)?'han':'greek'):'neutral-hand')+(i===slot?' active':'');
  const artPosition=cardArtStyle(id);
- b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="'+artPosition+'"></span><em>'+c.cost+'</em><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span><span class="hand-caption"><b>'+c.name+'</b><sub>'+c.title+'</sub></span>';b.title=c.civilization+' · '+cardTypeName(c)+' · '+c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
- const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=c.civilization+' · '+cardTypeName(c)+' · '+c.name+' · '+c.title;$('#next').textContent='下张　'+cards[team.queue[0]].name;$('#deploy-error').textContent='';preview();
+ b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="'+artPosition+'"></span><em>'+c.cost+'</em><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span><span class="hand-caption"><b>'+c.name+'</b><sub>'+c.title+'</sub></span>';b.title=cardCivilizationName(c)+' · '+cardTypeName(c)+' · '+c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
+ const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=cardCivilizationName(c)+' · '+cardTypeName(c)+' · '+c.name+' · '+c.title;$('#next').textContent='下张　'+cards[team.queue[0]].name;$('#deploy-error').textContent='';preview();
 }
 const energyMeter=$('#meter');
 const energyCells=Array.from({length:10},()=>energyMeter.appendChild(document.createElement('span')));

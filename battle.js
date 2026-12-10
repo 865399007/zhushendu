@@ -947,13 +947,34 @@ const expansionCards=[
  }
 ];
 for(const card of expansionCards)cards.push({...card,id:cards.length});
-export const civilizations=[...new Set(cards.map(c=>c.civilization))];
-export const cardType=c=>c.hp?'summon':'consumable';
-export const cardTypeName=c=>c.hp?'召唤卡':'消耗卡';
+// Current 50-card release. Keep all original IDs and retired card records for save compatibility.
+const activeIds=new Set([0,2,3,4,6,8,10,11,16,17,18,20,21,22,33,34,35,36,37,38,56,57,58,59,60,63,64,65,66,68,69,70,72,73,74,75,76,77,78,79,81,82,84,85,86,88,89,91,92,93]);
+export const isActiveCard=id=>Number.isInteger(id)&&activeIds.has(id);
+// Subutai is now a mounted commander, not a one-off spell.
+Object.assign(cards[76],{hp:260,dmg:35,range:1.25,speed:2.1,role:'cavalry',ability:'charge',interval:1.1,count:1,stationary:false,title:'草原冲锋',desc:'高速骑兵，首次攻击造成双倍伤害。'});
+delete cards[76].spell;
+delete cards[76].spellRadius;
+cards[73].name='埃及祭司';
+const neutralNames={4:'连锁雷霆',34:'烈焰轰击',35:'寒潮冲击',36:'回春术',37:'战争号令',38:'护盾庇护'};
+for(const [id,name] of Object.entries(neutralNames)){cards[id].name=name;cards[id].title='一次性技能'}
+for(const card of cards){if(!card.hp||card.stationary)card.civilization=null;}
+export const activeCards=cards.filter(c=>isActiveCard(c.id));
+export const civilizations=[...new Set(activeCards.map(c=>c.civilization).filter(Boolean))];
+export const cardCivilizationName=c=>c.civilization||'中立';
+export const cardType=c=>c.stationary?'building':c.hp?'summon':'consumable';
+export const cardTypeName=c=>c.stationary?'建筑卡':c.hp?'召唤卡':'消耗卡';
+export const starterDeck=[0,2,3,4,6,10,20,22];
+export function repairDeck(order,levels){
+ const owned=id=>isActiveCard(id)&&(!levels||levels[id]>0);
+ const used=new Set();
+ const slots=Array.from({length:8},(_,i)=>{const id=order?.[i];if(owned(id)&&!used.has(id)){used.add(id);return id}return null});
+ const choices=[...new Set([...starterDeck,...activeCards.map(c=>c.id)])].filter(id=>owned(id)&&!used.has(id));
+ return slots.map(id=>id===null?choices.shift():id).filter(id=>id!==undefined);
+}
 export const marks=Array.from('矛羽弩翼霆風岳盾騎戍龍膽箭刃陣月岩踵衛魂弦砲烽锤戟骑弓阵狮镜猎斧焰冰火潮医战盾风');
 marks.push(...expansionCards.map(c=>c.name[0]));
 export const isHan=id=>cards[id]?.civilization==='华夏文明';
-export const startsUnlocked=id=>id<8||id===10||id===15||(id>=20&&id<=22);
+export const startsUnlocked=id=>isActiveCard(id)&&(starterDeck.includes(id)||id===21);
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const nearest=(a,targets)=>targets.reduce((pick,b)=>!pick||distance(a,b)<distance(a,pick)?b:pick,null);
 export const arenas=[
@@ -962,12 +983,12 @@ export const arenas=[
  {name:'霜柱神殿',bridge:1.9,tower:3.7,depth:5.3,tip:'双桥靠近中轴，远程兵更容易支援邻桥。'}
 ];
 export const lane=(g,x)=>x<0?-g.arena.bridge:g.arena.bridge;
-const deck=(order=[0,1,2,3,4,5,6,7],levels=[])=>({energy:6,hand:order.slice(0,4),queue:order.slice(4),levels});
+const deck=(order=starterDeck,levels=[])=>({energy:6,hand:order.slice(0,4),queue:order.slice(4),levels});
 export function battle(profile,arena=arenas[0]){
  const rivalPools=[
-  ['白起','秦弩兵','铁骑','孙武','凯撒','罗马军团','蝎弩','秦始皇'],
-  ['铁木真','蒙古弓骑兵','速不台','怯薛军','拉美西斯二世','祭司','法老卫队','埃及弓箭手'],
-  ['朗纳尔','盾斧兵','维京掷斧手','本多忠胜','铁炮兵','重甲骑士','长弓手','攻城投石车']
+  ['关羽','赵云','连弩营','凯撒','罗马军团','百夫长','连弩台','烈焰轰击'],
+  ['铁木真','蒙古弓骑兵','速不台','怯薛军','拉美西斯二世','埃及祭司','法老卫队','寒潮冲击'],
+  ['朗纳尔','狂战士','维京掷斧手','本多忠胜','铁炮兵','重甲骑士','长弓手','冰晶塔']
  ];
  const rival=rivalPools[Math.max(0,arenas.indexOf(arena))].map(name=>cards.find(c=>c.name===name).id);
  const buildings=[];
@@ -975,7 +996,7 @@ export function battle(profile,arena=arenas[0]){
  const core=x===0,hp=core?1450:820;
  buildings.push({side,x,z:side*(core?8:arena.depth),core,building:true,hp,max:hp,range:4.1,dmg:35,cd:0});
  }
- return {arena,buildings,units:[],winds:[],events:[],teams:{1:deck(profile?.deck,profile?.levels),'-1':deck(rival)},time:120,ai:1,result:null};
+ return {arena,buildings,units:[],winds:[],events:[],teams:{1:deck(repairDeck(profile?.deck||starterDeck),profile?.levels),'-1':deck(rival)},time:120,ai:1,result:null};
 }
 export function chain(g,side,p){
  const pool=g.units.filter(u=>u.hp>0&&u.side!==side),first=nearest(p,pool);
@@ -1000,7 +1021,7 @@ export function deploymentZones(g,side,id){
  }
  return zones;
 }
-export const spellRadii={34:2,35:2.2,36:2.2,37:2.4,38:2.2,39:2,...Object.fromEntries(cards.filter(c=>c.spell).map(c=>[c.id,c.spellRadius]))};
+export const spellRadii={34:2,35:2.2,36:2.2,37:2.4,38:2.2};
 const spellMode=id=>cards[id]?.spell||({34:'fire',35:'slow',36:'heal',37:'haste',38:'shield',39:'push'})[id];
 const allySpell=id=>['heal','haste','shield'].includes(spellMode(id));
 export function spellTargets(g,side,id,p){
@@ -1010,7 +1031,7 @@ export function spellTargets(g,side,id,p){
   (mode==='heal'?u.hp<u.max:['haste','shield','push'].includes(mode)?!u.stationary:true));
 }
 export function valid(g,side,id,p){
- if(!cards[id]||!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
+ if(!isActiveCard(id)||!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
  if(spellRadii[id])return Math.abs(p.x)<=6.38&&Math.abs(p.z)<=9.42&&spellTargets(g,side,id,p).length>0;
  if(id===4)return chain(g,side,p).length>0;
  if(id===5)return Math.abs(p.x-lane(g,p.x))<=1.22&&Math.abs(p.z)<=1.65;
@@ -1183,7 +1204,7 @@ export function cardArtStyle(id){
 
 export const civilizationColors={'华夏文明':'#b66d50','希腊文明':'#517c9e','罗马文明':'#a44a42','维京文明':'#6d8791','埃及文明':'#ba9350','蒙古文明':'#67866d','日本文明':'#9d5262','中世纪欧洲文明':'#636d9a'};
 function expansionArt(c){
- const col=civilizationColors[c.civilization],variant=c.id%5;
+ const col=civilizationColors[c.civilization]||'#9b8762',variant=c.id%5;
  const horse=['cavalry','mountedBow','chariot'].includes(c.role)?'<path d="M25 153l28-38 78 1 32 30-13 22H37z" fill="#79593e"/><path d="M125 124l13-40 24 11 7 28-23 13z" fill="#ad8157"/><path d="M42 163v17m88-17v17" stroke="#432e29" stroke-width="9"/>':'';
  const person='<path d="M47 164l12-64 37-20 37 20 12 64z" fill="#304747"/><path d="M58 110l38 20 37-20-10 54H69z" fill="'+col+'"/><path d="M69 63l27-13 27 13 7 34-34 25-34-25z" fill="#d9b383"/><path d="M61 70l13-27 44-1 16 28-38 10z" fill="'+col+'"/><path d="M76 85h10m20 0h10" stroke="#35342e" stroke-width="6"/>';
  const helmets={
