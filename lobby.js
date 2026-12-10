@@ -125,9 +125,9 @@ function collection(){
  const count=deckTab?(filled.length?'均费 '+(filled.reduce((sum,id)=>sum+cards[id].cost,0)/filled.length).toFixed(1):'均费 —'):
   '已获得 '+shown.filter(c=>p.levels[c.id]).length+' / '+shown.length;
  return '<div class="collection-head"><nav class="book-tabs" aria-label="兵符册">'+
-  button('卡组','decktab',deckTab)+button('收藏','alltab',!deckTab)+'</nav>'+
-  '<div class="book-banner"><i aria-hidden="true">符</i><h2>'+(deckTab?'出战卡组':'全部收藏')+'</h2><small>'+count+'</small></div>'+(deckTab?'':'<div class="civilization-filter"><label for="civilization-filter">文明</label><select id="civilization-filter">'+['全部文明',...civilizations,'中立'].map(v=>'<option'+(v===civilizationFilter?' selected':'')+'>'+v+'</option>').join('')+'</select></div>')+'</div>'+
-  (deckTab?deckEditor():'<div class="card-wall" aria-label="全部收藏">'+shown.sort((a,b)=>Number(Boolean(p.levels[b.id]))-Number(Boolean(p.levels[a.id]))||a.id-b.id).map(c=>cardFace(c.id)).join('')+'</div>');
+  button('卡组','decktab',deckTab)+button('图鉴','alltab',!deckTab)+'</nav>'+
+  '<div class="book-banner"><i aria-hidden="true">符</i><h2>'+(deckTab?'出战卡组':'卡牌图鉴')+'</h2><small>'+count+'</small></div>'+(deckTab?'':'<div class="civilization-filter"><label for="civilization-filter">文明</label><select id="civilization-filter">'+['全部文明',...civilizations,'中立'].map(v=>'<option'+(v===civilizationFilter?' selected':'')+'>'+v+'</option>').join('')+'</select></div>')+'</div>'+
+  (deckTab?deckEditor():'<div class="card-wall" aria-label="卡牌图鉴">'+shown.sort((a,b)=>Number(Boolean(p.levels[b.id]))-Number(Boolean(p.levels[a.id]))||a.id-b.id).map(c=>cardFace(c.id)).join('')+'</div>');
 }
 function showCardDialog(infoOnly=false){
  const c=cards[focus],lv=profile.levels[focus],box=$('#card-dialog');
@@ -276,7 +276,7 @@ export function initLobby(start,art){
  else if(type==='begin'){const r=await request('begin');match=r.match;battleMode='training';campaignView='select';chapterId=null;selectedStage=null;$('#lobby').hidden=true;launch();return}
  else if(type==='tile'){focus=n;editing=false;detailOpen=true;wallOffset=$('.card-wall').scrollTop;showCardDialog();return}
  else if(type==='closecard'){$('#card-dialog').close();return}
- else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'收藏';editing=false;detailOpen=false;wallOffset=0;opening=null}
+ else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'图鉴';editing=false;detailOpen=false;wallOffset=0;opening=null}
  else if(type==='slot'||type==='owned'){
   const reserve=type==='owned';
   if(!reserve&&picked!==null){placeOpening(picked,n);return}
