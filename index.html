@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
 <title>诸神渡</title>
-<link rel="stylesheet" href="style.css?v=impactsoft20261210">
+<link rel="stylesheet" href="style.css?v=battlelayout1">
 </head>
 <body>
 <main id="game" aria-label="诸神渡游戏">
@@ -25,7 +25,8 @@
   <section class="controls" aria-label="出牌区">
     <div class="info"><div><strong id="selected"></strong><p id="detail"></p></div></div>
     <div id="cards" aria-label="手牌"></div>
-    <div class="energy"><b>星能 <span id="value"></span></b><div id="meter" role="meter" aria-label="星能" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div><span id="next"></span></div>
+    <div class="energy"><b>星能 <span id="value"></span></b><div id="meter" role="meter" aria-label="星能" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div></div>
+    <div id="next"><small>下一张</small><span class="next-art"><span class="card-paint"></span></span><span id="next-name"></span></div>
   </section>
 <section id="lobby" aria-label="军营大厅"><header><b>诸神渡</b><span id="wallet"></span><button class="settings-open" aria-label="设置" title="设置"><svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.5 2h3l.6 2.7 1.8.8 2.4-1.5 2.1 2.1-1.5 2.4.8 1.8 2.3.5v3l-2.3.5-.8 1.8 1.5 2.4-2.1 2.1-2.4-1.5-1.8.8-.6 2.3h-3l-.6-2.3-1.8-.8-2.4 1.5-2.1-2.1 1.5-2.4-.8-1.8-2.3-.5v-3l2.3-.5.8-1.8-1.5-2.4 2.1-2.1 2.4 1.5 1.8-.8Z"/><circle cx="12" cy="12.2" r="3.4"/></svg></button></header><div id="panel"></div><div id="notice" role="status"></div><nav id="tabs" aria-label="军营导航"></nav></section>
 <dialog id="audio-settings" aria-labelledby="settings-title">
@@ -39,5 +40,5 @@
   <form method="dialog"><button>完成</button></form>
 </dialog>
 </main>
-<script type="module" src="game.js?v=europeui20261210"></script>
+<script type="module" src="game.js?v=battlelayout1"></script>
 </body></html>
