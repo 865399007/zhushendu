@@ -1207,6 +1207,18 @@ cards.push(...newHeroes);
 const heroGroups=[["华夏文明",[0,10,11,96,12]],["希腊文明",[17,3,6,28,51]],["罗马文明",[56,57,58,97,98]],["维京文明",[63,64,65,99,100]],["埃及文明",[69,70,101,102,103]],["蒙古文明",[75,76,104,105,106]],["日本文明",[81,82,107,108,83]],["欧洲文明",[88,89,91,90,109]]];
 const neutralTroops={"1":{"name":"轻步兵","title":"轻装小队","cost":2,"hp":55,"dmg":12,"range":1,"speed":1.55,"count":3,"role":"sword","ability":"","interval":1,"desc":"召唤三名轻装步兵，低费用拦截与围攻。"},"2":{"name":"连弩兵","title":"双人连弩","cost":3,"hp":65,"dmg":13,"range":3.2,"speed":1.35,"count":2,"role":"crossbow","ability":"","interval":0.72,"desc":"召唤两名连弩兵，每0.72秒射击一次。"},"8":{"name":"轻骑兵","title":"疾驰突袭","cost":4,"hp":215,"dmg":34,"range":1,"speed":2.1,"count":1,"role":"cavalry","ability":"","interval":1,"desc":"高速近战骑兵，适合从空桥切入。"},"59":{"name":"盾甲兵","title":"盾墙","cost":3,"hp":145,"dmg":19,"range":1.2,"speed":1.1,"count":2,"role":"shield","ability":"shield","interval":1.15,"desc":"召唤两名盾甲兵，各自抵消一次敌兵远程普攻。"},"73":{"name":"战地祭司","title":"战地救护","cost":3,"hp":135,"dmg":12,"range":3,"speed":1.1,"count":1,"role":"staff","ability":"heal","interval":1.7,"desc":"优先治疗2.8格内最近的受伤友军，每次恢复35生命；无治疗目标时普通攻击。"},"74":{"name":"弓箭手","title":"弓箭齐射","cost":3,"hp":75,"dmg":18,"range":3.8,"speed":1.35,"count":2,"role":"bow","ability":"","interval":0.95,"desc":"召唤两名弓箭手，稳定远程输出。"},"85":{"name":"长枪兵","title":"拒马枪阵","cost":3,"hp":105,"dmg":19,"range":1.65,"speed":1.3,"count":2,"role":"spear","ability":"pike","interval":1.1,"desc":"召唤两名长枪兵，对骑乘单位造成150%伤害。"},"92":{"name":"重骑兵","title":"重甲冲锋","cost":5,"hp":360,"dmg":41,"range":1.3,"speed":1.75,"count":1,"role":"cavalry","ability":"charge","interval":1.3,"desc":"重装骑兵，首次攻击造成双倍伤害。"}};
 const activeIds=new Set([0,1,2,3,4,6,8,10,11,12,17,20,21,22,28,33,34,35,36,37,38,51,56,57,58,59,63,64,65,69,70,73,74,75,76,81,82,83,85,88,89,90,91,92,96,97,98,99,100,101,102,103,104,105,106,107,108,109]);
+const additions=[
+ {name:'攻城槌',title:'快速攻城',cost:4,hp:330,dmg:95,range:1.1,speed:2,interval:1.8,troop:true,structuresOnly:true,role:'ram',desc:'只攻击建筑，可被防守建筑牵引。'},
+ {name:'投石车',title:'远程攻城',cost:5,hp:240,dmg:72,range:6.2,speed:.75,interval:2.2,troop:true,structuresOnly:true,role:'catapult',desc:'缓慢推进，射程6.2格，单次仅伤害一个建筑。'},
+ {name:'聚能塔',title:'持续锁定',cost:5,hp:280,dmg:15,range:4.2,speed:0,interval:.6,stationary:true,role:'focus',desc:'持续28秒。锁定同一敌兵时伤害从15增至30、60。寒潮或雷击会打断锁定。'},
+ {name:'箭雨',title:'延迟清场',cost:2,spell:'rain',desc:'0.6秒后对半径2.8格的敌军造成60伤害，对常驻城塔造成15伤害。'}
+];
+for(const c of additions){
+ const id=cards.length;
+ cards.push({...c,id,civilization:null,count:1});
+ activeIds.add(id);
+}
+const rainId=cards.length-1;
 export const isActiveCard=id=>Number.isInteger(id)&&activeIds.has(id);
 // Subutai is now a mounted commander, not a one-off spell.
 Object.assign(cards[76],{hp:260,dmg:35,range:1.25,speed:2.1,role:'cavalry',ability:'charge',interval:1.1,count:1,stationary:false,title:'草原冲锋',desc:'高速骑兵，首次攻击造成双倍伤害。'});
@@ -1234,7 +1246,7 @@ export function repairDeck(order,levels){
  return slots.map(id=>id===null?choices.shift():id).filter(id=>id!==undefined);
 }
 export const marks=Array.from('矛羽弩翼霆風岳盾騎戍龍膽箭刃陣月岩踵衛魂弦砲烽锤戟骑弓阵狮镜猎斧焰冰火潮医战盾风');
-marks.push(...expansionCards.map(c=>c.name[0]),...newHeroes.map(c=>c.name[0]));
+marks.push(...expansionCards.map(c=>c.name[0]),...newHeroes.map(c=>c.name[0]),...additions.map(c=>c.name[0]));
 export const isHan=id=>cards[id]?.civilization==='华夏文明';
 export const startsUnlocked=id=>isActiveCard(id)&&(starterDeck.includes(id)||id===21);
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -1245,11 +1257,11 @@ export const arenas=[
  {name:'霜柱神殿',bridge:1.9,tower:3.7,depth:5.3,tip:'双桥靠近中轴，远程兵更容易支援邻桥。'}
 ];
 export const lane=(g,x)=>x<0?-g.arena.bridge:g.arena.bridge;
-const deck=(order=starterDeck,levels=[])=>({energy:6,hand:order.slice(0,4),queue:order.slice(4),levels});
+const deck=(order=starterDeck,levels=[])=>({order:order.slice(),energy:6,hand:order.slice(0,4),queue:order.slice(4),levels});
 export function battle(profile,arena=arenas[0]){
  const rivalPools=[
-  ['关羽','赵云','连弩兵','凯撒','盾甲兵','马略','连弩台','烈焰轰击'],
-  ['铁木真','哲别','速不台','博尔术','拉美西斯二世','战地祭司','弓箭手','寒潮冲击'],
+  ['关羽','赵云','连弩兵','凯撒','攻城槌','箭雨','连弩台','烈焰轰击'],
+  ['铁木真','哲别','速不台','投石车','聚能塔','战地祭司','弓箭手','寒潮冲击'],
   ['朗纳尔','拉格莎','轻步兵','本多忠胜','织田信长','重骑兵','长枪兵','冰晶塔']
  ];
  const rival=rivalPools[Math.max(0,arenas.indexOf(arena))].map(name=>cards.find(c=>c.name===name).id);
@@ -1258,7 +1270,7 @@ export function battle(profile,arena=arenas[0]){
  const core=x===0,hp=core?1450:820;
  buildings.push({side,x,z:side*(core?8:arena.depth),core,building:true,hp,max:hp,range:4.1,dmg:35,cd:0});
  }
- return {arena,buildings,units:[],winds:[],events:[],teams:{1:deck(repairDeck(profile?.deck||starterDeck),profile?.levels),'-1':deck(rival)},time:120,ai:1,result:null};
+ return {arena,buildings,units:[],pendingRain:[],plays:[],exchanges:[],engagements:new Map(),winds:[],events:[],teams:{1:deck(repairDeck(profile?.deck||starterDeck),profile?.levels),'-1':deck(rival)},time:120,ai:1,result:null};
 }
 export function chain(g,side,p){
  const pool=g.units.filter(u=>u.hp>0&&u.side!==side),first=nearest(p,pool);
@@ -1284,18 +1296,18 @@ export function deploymentZones(g,side,id){
  }
  return zones;
 }
-export const spellRadii={34:2,35:2.2,36:2.2,37:2.4,38:2.2};
+export const spellRadii={34:2,35:2.2,36:2.2,37:2.4,38:2.2,[rainId]:2.8};
 const spellMode=id=>cards[id]?.spell||({34:'fire',35:'slow',36:'heal',37:'haste',38:'shield',39:'push'})[id];
 const allySpell=id=>['heal','haste','shield'].includes(spellMode(id));
 export function spellTargets(g,side,id,p){
  const mode=spellMode(id),ally=allySpell(id);
- const pool=mode==='fire'?[...g.units,...g.buildings]:g.units;
+ const pool=(mode==='fire'||mode==='rain')?[...g.units,...g.buildings]:g.units;
  return pool.filter(u=>u.hp>0&&u.side===(ally?side:-side)&&distance(u,p)<=spellRadii[id]&&
   (mode==='heal'?u.hp<u.max:['haste','shield','push'].includes(mode)?!u.stationary:true));
 }
 export function valid(g,side,id,p){
  if(!isActiveCard(id)||!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
- if(spellRadii[id])return Math.abs(p.x)<=6.38&&Math.abs(p.z)<=9.42&&spellTargets(g,side,id,p).length>0;
+ if(spellRadii[id])return Math.abs(p.x)<=6.38&&Math.abs(p.z)<=9.42&&(id===rainId||spellTargets(g,side,id,p).length>0);
  if(id===4)return chain(g,side,p).length>0;
  if(id===5)return Math.abs(p.x-lane(g,p.x))<=1.22&&Math.abs(p.z)<=1.65;
  const fixed=cards[id].stationary;
@@ -1310,6 +1322,34 @@ const mounted=u=>['cavalry','mountedBow','chariot'].includes(u.role);
 const mobile=u=>u.hp>0&&!u.building&&!u.stationary;
 const nearAllies=(g,u,r)=>g.units.filter(v=>v.side===u.side&&mobile(v)&&distance(v,u)<=r);
 function restore(g,u,amount){const n=Math.min(u.max-u.hp,Math.round(amount));if(n<=0)return;u.hp+=n;g.events.push({kind:'heal',target:u,to:point(u),hp:u.hp,amount:n,side:u.side})}
+// Group interacting deployments, counting a multi-unit card only once.
+function trackExchange(g,source,target){
+ const ids=[source?.playIndex??g.spellPlay,target.playIndex].filter(id=>id!=null);
+ if(!ids.length)return;
+ let group=g.engagements.get(ids[0])||new Set();
+ for(const id of ids){
+  const previous=g.engagements.get(id);
+  if(previous&&previous!==group)for(const member of previous){group.add(member);g.engagements.set(member,group)}
+  group.add(id);g.engagements.set(id,group);
+ }
+ if(group.defender===undefined)group.defender=Math.sign(target.z);
+}
+function finishExchanges(g){
+ for(const group of new Set(g.engagements.values())){
+  const sides=new Set(g.units.filter(u=>group.has(u.playIndex)).map(u=>u.side));
+  if(sides.size===2)continue;
+  const defender=group.defender;
+  let attack=0,defense=0;
+  for(const id of group){
+   const play=g.plays[id];
+   if(play.side===defender)defense+=play.cost;else attack+=play.cost;
+  }
+  if(attack&&defense&&!sides.has(-defender)&&g.buildings.some(b=>b.side===defender&&b.core&&b.hp>0)){
+   g.exchanges.push({time:120-g.time,defender,attack,defense,net:attack-defense});
+  }
+  for(const id of group)g.engagements.delete(id);
+ }
+}
 function strike(g,source,target,kind,power,from,delay){
  const blocked=target.shield && kind==='shot' && !source?.building;
  const modifiers=[];
@@ -1321,17 +1361,24 @@ function strike(g,source,target,kind,power,from,delay){
  if(!blocked&&target.ability==='parry'&&kind==='hit'){target.parryHits=(target.parryHits||0)+1;if(target.parryHits%3===0)modifiers.push(.5)}
  const damage=blocked?0:Math.min(Math.max(0,Math.round(power*modifiers.reduce((a,v)=>a*v,1))),target.hp);
  if(blocked)target.shield=false;
+ trackExchange(g,source,target);
  target.hp-=damage;
- g.events.push({kind,source,target,from,to:point(target),side:-target.side,delay,damage,hp:target.hp,blocked});
+ if(target.role==='focus'&&kind==='bolt'&&source===null&&g.interrupting){target.lock=null;target.focusHits=0}
+ if(target.building)target.damageTaken=(target.damageTaken||0)+damage;
+ g.events.push({kind,source,target,from,to:point(target),side:-target.side,stage:source?.role==='focus'?(source.focusHits<=2?0:source.focusHits<=4?1:2):0,delay,damage,hp:target.hp,blocked});
  if(source&&damage>0&&target.hp===0&&!target.building&&!target.stationary&&source.hp>0){if(source.ability==='killHaste')source.killHaste=4;if(source.ability==='soul')restore(g,source,65*source.max/cards[source.id].hp)}
 }
 export function play(g,side,slot,p){
  const team=g.teams[side],id=team.hand[slot],c=cards[id];
  if(g.result||!c||team.energy<c.cost||!valid(g,side,id,p))return false;
  const factor=1+((team.levels[id]||1)-1)*.08;
+ g.plays.push({time:120-g.time,side,id,level:team.levels[id]||1,cost:c.cost,...point(p)});
  team.energy-=c.cost;team.hand[slot]=team.queue.shift();team.queue.push(id);
+ g.spellPlay=c.hp?null:g.plays.length-1;
+ g.interrupting=id===4||spellMode(id)==='slow';
  if(id===4){let last={x:p.x-.5,z:p.z-1};chain(g,side,p).forEach((u,i)=>{strike(g,null,u,'bolt',Math.round([95,65,45][i]*factor),last,i*.09);last=point(u)})}
  else if(id===5){const x=lane(g,p.x);g.winds=g.winds.filter(w=>w.side!==side||w.x!==x);g.winds.push({x,z:0,side,left:6*factor})}
+ else if(id===rainId)g.pendingRain.push({...point(p),side,factor,playIndex:g.spellPlay,left:.6});
  else if(spellRadii[id]){
   const mode=spellMode(id),targets=spellTargets(g,side,id,p);
   g.events.push({kind:'spell',spell:id,to:point(p),radius:spellRadii[id]});
@@ -1346,7 +1393,8 @@ export function play(g,side,slot,p){
    }
   }
  }
- else for(let i=0;i<c.count;i++){const x=p.x+((i-(c.count-1)/2)*.54);g.units.push({...c,x,z:p.z,side,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,life:({20:30,21:28,22:24,32:26,33:25})[id]??(c.stationary?28:undefined),lane:lane(g,p.x),used:false,shield:[7,18,24,29].includes(id)||['shield','wall','bulwark','tactics'].includes(c.ability),haste:0,attackCount:0,momentum:0,facing:{x:0,z:-side}})}
+ else for(let i=0;i<c.count;i++){const x=p.x+((i-(c.count-1)/2)*.54);g.units.push({...c,playIndex:g.plays.length-1,x,z:p.z,side,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,life:({20:30,21:28,22:24,32:26,33:25})[id]??(c.stationary?28:undefined),lane:lane(g,p.x),used:false,shield:[7,18,24,29].includes(id)||['shield','wall','bulwark','tactics'].includes(c.ability),haste:0,attackCount:0,momentum:0,facing:{x:0,z:-side}})}
+ g.spellPlay=null;g.interrupting=false;
  if(c.hp&&!c.stationary){
   const skill=c.ability, radius=['raid','fortify'].includes(skill)?2:2.5;
   const allies=nearAllies(g,{...p,side},radius);
@@ -1395,7 +1443,11 @@ function attack(g,u,target,enemies){
  if(skill==='dual'&&u.attackCount%2===0)multiplier*=1.5;
  if((skill==='antiCav'||skill==='pike')&&mounted(target))multiplier*=skill==='antiCav'?1.7:1.5;
  if(skill==='momentum'){multiplier*=1+Math.min(.75,(u.momentum||0)*.25);u.momentum=0}
- const kind=u.range>2?'shot':'hit',blocked=target.shield&&kind==='shot'&&!u.building;
+ if(u.role==='focus'){
+  u.focusHits++;
+  multiplier=u.focusHits<=2?1:u.focusHits<=4?2:4;
+ }
+ const kind=u.role==='focus'?'beam':u.range>2?'shot':'hit',blocked=target.shield&&kind==='shot'&&!u.building;
  strike(g,u,target,kind,Math.round(multiplier*u.dmg),point(u),0);
  if(charge)u.used=true;
  if(!target.building&&!blocked&&target.hp>0){
@@ -1411,6 +1463,14 @@ function attack(g,u,target,enemies){
   if(skill==='storm'&&!guarded&&other.hp>0&&!other.stationary)other.slow=Math.max(other.slow||0,2);
  }
  if(skill==='pierce'||skill==='line')for(const v of lineVictims(u,target,enemies,skill==='pierce'?1.7:1.6,skill==='pierce'?1:2))strike(g,u,v,kind,Math.round(u.dmg*(skill==='pierce'?.7:.6)),point(u),0);
+}
+function siegeRoute(g,u,target){
+ if(u.z*target.z>=0||Math.abs(u.z)<1.55)return {length:distance(u,target),bridge:u.lane};
+ const routes=[-g.arena.bridge,g.arena.bridge].map(bridge=>{
+  const bank=1.65*Math.sign(u.z);
+  return {bridge,length:distance(u,{x:bridge,z:bank})+2*Math.abs(bank)+distance(target,{x:bridge,z:-bank})};
+ });
+ return routes.reduce((best,r)=>r.length<best.length?r:best);
 }
 function act(g,u,dt){
  if(u.stationary){
@@ -1432,7 +1492,20 @@ function act(g,u,dt){
   const allies=g.units.filter(v=>v!==u&&v.side===u.side&&v.hp>0&&v.hp<v.max&&distance(u,v)<=2.8).sort((a,b)=>distance(u,a)-distance(u,b)).slice(0,u.ability==='groupHeal'?2:1);
   if(allies.length){for(const ally of allies)restore(g,ally,(u.ability==='groupHeal'?30:35)*u.max/cards[u.id].hp);u.cd=u.interval;return}
  }
- const targets=(u.building||u.stationary)?enemies:enemies.concat(g.buildings.filter(v=>v.side!==u.side&&v.hp>0));
+ let targets=(u.building||u.stationary)?enemies:enemies.concat(g.buildings.filter(v=>v.side!==u.side&&v.hp>0));
+ if(u.structuresOnly){
+  const buildings=targets.filter(v=>v.building||v.stationary);
+  const routes=buildings.map(target=>({target,...siegeRoute(g,u,target)})).sort((a,b)=>a.length-b.length);
+  const best=routes[0],current=routes.find(r=>r.target===u.lock);
+  if(!current||best.length+.65<current.length)u.lock=best?.target;
+  if(u.lock&&u.side*u.z>1.65)u.lane=siegeRoute(g,u,u.lock).bridge;
+  targets=u.lock?[u.lock]:[];
+ }
+ if(u.role==='focus'){
+  const nearby=enemies.filter(v=>!v.stationary&&distance(u,v)<=u.range);
+  if(!nearby.includes(u.lock)){u.lock=nearest(u,nearby);u.focusHits=0}
+  targets=u.lock?[u.lock]:[];
+ }
  const wind=downwind(g,u);
  const enemy=nearest(u,targets.filter(v=>distance(u,v)<=u.range+(v.building?(v.core?1.45:.66):0)+(wind&&(v.z-u.z)*u.side<0?1:0)));
  if(enemy){
@@ -1442,8 +1515,11 @@ function act(g,u,dt){
  }
  if(u.building||u.stationary)return;
  let dest;
- if(u.z*u.side>=-1.6){const aligned=Math.abs(u.x-u.lane)<.12;dest={x:u.lane,z:u.side*(aligned||u.z*u.side<1.58?-1.75:1.7)}}
- else dest=nearest(u,targets.filter(v=>v.building));
+ const nearbyFoe=!u.structuresOnly&&nearest(u,enemies.filter(v=>v.z*u.z>0&&Math.abs(v.z)>1.55&&Math.abs(u.z)>1.55&&distance(u,v)<3));
+ if(nearbyFoe)dest=nearbyFoe;
+ else if(u.structuresOnly&&u.lock&&u.lock.z*u.side>1.55&&u.z*u.side>1.55)dest=u.lock;
+ else if(u.z*u.side>=-1.6){const aligned=Math.abs(u.x-u.lane)<.12;dest={x:u.lane,z:u.side*(aligned||u.z*u.side<1.58?-1.75:1.7)}}
+ else dest=u.structuresOnly?u.lock:nearest(u,targets.filter(v=>v.building));
  if(!dest)return;
  const command=mounted(u)&&nearAllies(g,u,2.5).some(v=>v.ability==='mountedCommand');
  const d=distance(u,dest)||1,k=Math.min(d,u.speed*(u.haste>0?1.35:1)*(command?1.2:1)*(u.slow>0?.65:1)*dt)/d,dx=(dest.x-u.x)*k,dz=(dest.z-u.z)*k;
@@ -1473,13 +1549,38 @@ function decide(g){
  const x=foes.length?defended:(Math.floor(g.time/9)%2?right:left);
  for(const id of [...new Set([6,0,1,3,7,2,...t.hand.filter(id=>cards[id].hp)])])if(use(id,deploy(x),2))return;
 }
+function separateUnits(g,dt){
+ const live=g.units.filter(u=>u.hp>0);
+ for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){
+  const a=live[i],b=live[j],gap=distance(a,b);
+  const spacing=(a.stationary||b.stationary) ? .78 : .46;
+  if(gap>=spacing||a.stationary&&b.stationary)continue;
+  const shift=Math.min(spacing-gap,dt*3)/(a.stationary||b.stationary?1:2);
+  const dx=gap?(a.x-b.x)/gap:1,dz=gap?(a.z-b.z)/gap:0;
+  if(!a.stationary)slide(g,a,dx*shift,dz*shift);
+  if(!b.stationary)slide(g,b,-dx*shift,-dz*shift);
+ }
+}
 export function step(g,dt){
  if(g.result)return;
  g.time=Math.max(0,g.time-dt);for(const t of Object.values(g.teams))t.energy=Math.min(10,t.energy+dt*.74);
  g.ai-=dt;if(g.ai<=0){decide(g);g.ai+=1}
  for(const w of g.winds)w.left-=dt;g.winds=g.winds.filter(w=>w.left>0);
+ for(const rain of g.pendingRain){
+  rain.left-=dt;
+  if(rain.left>1e-9)continue;
+  g.events.push({kind:'spell',spell:rainId,to:point(rain),radius:spellRadii[rainId]});
+  g.spellPlay=rain.playIndex;
+  for(const target of spellTargets(g,rain.side,rainId,rain)){
+   strike(g,null,target,'arrow',Math.round((target.building?15:60)*rain.factor),rain,0);
+  }
+ }
+ g.spellPlay=null;
+ g.pendingRain=g.pendingRain.filter(r=>r.left>1e-9);
  for(const u of [...g.buildings,...g.units])if(u.hp>0)act(g,u,dt);
+ separateUnits(g,dt);
  g.units=g.units.filter(u=>u.hp>0);
+ finishExchanges(g);
  const dead=g.buildings.filter(b=>b.core&&!b.hp);
  if(dead.length||g.time<=0){
  const total=s=>g.buildings.filter(b=>b.side===s).reduce((sum,b)=>sum+b.hp,0);
@@ -1545,9 +1646,11 @@ function expansionArt(c){
   gun:'<path d="M40 118l104-39 7 11-104 44z" fill="#394449"/><path d="M40 119l-17 12 16 18 26-16z" fill="#9b6643"/>',
   staff:'<path d="M143 55v115" stroke="#c4a16a" stroke-width="8"/><circle cx="143" cy="52" r="15" fill="#d0e9be" stroke="#ebd5a5" stroke-width="4"/>',
   siege:'<path d="M44 145h104l-15 20H59zM77 130l58-65 10 10-50 67z" fill="#956d46"/><path d="M40 91q55 46 112 0M96 85v73" stroke="#dcc9a1" stroke-width="8" fill="none"/>',
+  focus:'<path d="M57 167l18-73h42l18 73z" fill="#77664a"/><path d="M96 43l25 33-25 32-25-32z" fill="#ffd66a"/>',
+  ram:'<path d="M43 130l108-48 8 21-108 48z" fill="#dbad76"/>',
   catapult:'<path d="M40 160h110L128 94H67zM76 145l65-91" stroke="#bb935c" stroke-width="12" fill="none"/><circle cx="145" cy="49" r="15" fill="#899b9d"/>'
  };
- const spell=c.spell==='shield'?'<path d="M96 39l52 23v50q-10 34-52 54-42-20-52-54V62z" fill="#d5e0e6" stroke="#e9ce8a" stroke-width="7"/>':c.spell==='haste'?'<path d="M31 108l65-63 65 63-24 0-41-40-41 40zM31 146l65-63 65 63-24 0-41-40-41 40z" fill="#ecd49a"/>':'<path d="M27 116q45-65 89-39t49-22q10 67-35 88t-103-27z" fill="#b5dbe2"/>';
+ const spell=c.spell==='rain'?'<path d="M77 57l-36 75m77-75l-36 75m77-75l-36 75" stroke="#e3c697" stroke-width="8"/>':c.spell==='shield'?'<path d="M96 39l52 23v50q-10 34-52 54-42-20-52-54V62z" fill="#d5e0e6" stroke="#e9ce8a" stroke-width="7"/>':c.spell==='haste'?'<path d="M31 108l65-63 65 63-24 0-41-40-41 40zM31 146l65-63 65 63-24 0-41-40-41 40z" fill="#ecd49a"/>':'<path d="M27 116q45-65 89-39t49-22q10 67-35 88t-103-27z" fill="#b5dbe2"/>';
  const deity=c.id===101?'<path d="M66 71l-3-45 22 24m42 21 3-45-22 24M74 72l22 8 22-8-4 28-18 11-18-11z" fill="#404b52" stroke="#d1aa58" stroke-width="3"/>':c.id===102?'<path d="M64 64l32-18 32 18-8 27-24 14-22-15z" fill="#d5d8cc"/><path d="M85 84l24 2-13 19z" fill="#d4a24d"/>':c.id===103?'<path d="M64 70l-2-46 22 33m44 13 2-46-22 33M76 77h40l-14 28H89z" fill="#84534b" stroke="#e3bb6f" stroke-width="3"/>':c.id===96?'<path d="M90 50Q46 7 28 41M102 50q44-43 62-9" fill="none" stroke="#b33d35" stroke-width="6"/>':'';
  const marks=Array.from({length:variant+1},(_,i)=>'<path d="M'+(26+i*9)+' 193l4-7 4 7-4 7z" fill="#e2cf98"/>').join('');
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="192" height="232" viewBox="0 0 192 232"><defs><radialGradient id="a"><stop stop-color="'+col+'"/><stop offset="1" stop-color="#293b3c"/></radialGradient></defs><rect width="192" height="232" fill="url(#a)"/><circle cx="96" cy="95" r="72" fill="none" stroke="#e7d3a0" opacity=".3" stroke-width="2"/><ellipse cx="96" cy="171" rx="68" ry="15" fill="#182b2e" opacity=".55"/>'+(c.spell?spell:c.stationary?weapon[c.role]:horse+person+(helmets[c.civilization]||'')+deity+(weapon[c.role]||''))+marks+'</svg>';
