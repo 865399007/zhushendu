@@ -208,3 +208,28 @@ button:focus-visible{outline-color:#884a27}
 #audio-settings form{display:inline-block;float:right}
 #audio-settings #refresh-assets{background:var(--paper);color:var(--ink)}
 #cache-status:empty{display:none}
+
+/* Edge-to-edge portrait layout: paint safe areas with their adjacent bars. */
+@media (orientation:portrait){
+ html,body{height:100%;overflow:hidden}
+ body{height:100vh;height:100dvh}
+ #game{padding-block:0;min-height:0}
+ .hud{padding-top:calc(2px + env(safe-area-inset-top,0px))}
+ .controls{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+ #lobby{padding-block:0;grid-template-rows:auto minmax(0,1fr) auto auto}
+ #lobby>header{grid-row:1;padding-top:calc(3px + env(safe-area-inset-top,0px));padding-bottom:3px}
+ #panel{grid-row:2;min-height:0}
+ #notice{grid-row:3}
+ #notice:empty{display:none}
+ #tabs{grid-row:4;padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}
+ /* Prioritize the scrollable library without shrinking its cards. */
+ #panel:has(.deck-editor){overflow:hidden}
+ #panel:has(.deck-editor) .collection-head{padding:3px 0 0}
+ #panel:has(.deck-editor) .book-banner{min-height:36px}
+ #panel:has(.deck-editor) .book-tabs button{min-height:36px}
+ .deck-editor{flex:1 1 0;gap:4px;padding:4px 8px;min-height:0}
+ .opening-slots{flex:none;width:90%;margin-inline:auto}
+ .deck-editor .library-banner{min-height:34px}
+ .owned-rail{flex:1 1 0;min-height:0;padding:2px 2px 4px}
+ .deck-confirm{flex:none;margin:0}
+}

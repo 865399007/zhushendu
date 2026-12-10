@@ -1,4 +1,4 @@
-import {cards,startsUnlocked} from './battle.js?v=b41c0a7de5a0';
+import {cards,startsUnlocked} from './battle.js?v=b36a4f7bb13c';
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
 
 const fail=m=>{throw Error(m)};
