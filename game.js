@@ -1,5 +1,6 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=df2ed29ec4e2';
-import * as T from './three.module.js?v=df2ed29ec4e2';
+import {stages} from './campaign-stages.js?v=0e3eee7f6d40';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=0e3eee7f6d40';
+import * as T from './three.module.js?v=0e3eee7f6d40';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -8,25 +9,43 @@ scene.add(new T.HemisphereLight(0xffefd0,0x6799ab,2));
 const sun=new T.DirectionalLight(0xffe6c6,2.4);sun.position.set(-6,13,5);scene.add(sun);
 const geo={},materials={};
 function mesh(shape,color,x,y,z,w,h,d,parent=scene){
- const geometries={roof:()=>new T.CylinderGeometry(.28,.76,1,4,1,false,Math.PI/4),disc:()=>new T.CylinderGeometry(.5,.5,1,32),diamond:()=>new T.CylinderGeometry(.65,.65,1,4),box:()=>new T.BoxGeometry(),round:()=>new T.CylinderGeometry(.5,.62,1,8),gem:()=>new T.OctahedronGeometry(.66),cone:()=>new T.ConeGeometry(.65,1,6),ball:()=>new T.IcosahedronGeometry(.5,0)};
+ const geometries={fieldTile:fieldTileGeometry,roof:()=>new T.CylinderGeometry(.28,.76,1,4,1,false,Math.PI/4),disc:()=>new T.CylinderGeometry(.5,.5,1,32),diamond:()=>new T.CylinderGeometry(.65,.65,1,4),box:()=>new T.BoxGeometry(),round:()=>new T.CylinderGeometry(.5,.62,1,8),gem:()=>new T.OctahedronGeometry(.66),cone:()=>new T.ConeGeometry(.65,1,6),ball:()=>new T.IcosahedronGeometry(.5,0)};
  const obj=new T.Mesh(geo[shape]??=geometries[shape](),materials[color]??=new T.MeshStandardMaterial({color,flatShading:true}));
  obj.position.set(x,y,z);obj.scale.set(w,h,d);parent.add(obj);return obj;
 }
 const teal=0x44e5d1,red=0xff776a,gold=0xf4c879;
 const terrainCache=new Map();
+// All land tiles share one mesh. The sloping rim catches the existing sunlight.
+function fieldTileGeometry(){
+ const vertices=[];
+ const ring=(r,y)=>[[-r,y,-r],[-r,y,r],[r,y,r],[r,y,-r]];
+ const face=(a,b,c,d)=>vertices.push(...a,...b,...c,...a,...c,...d);
+ const top=ring(.483,0),rim=ring(.495,-.018),bottom=ring(.495,-.25);
+ face(...top);
+ for(let i=0;i<4;i++){
+  const j=(i+1)%4;
+  face(top[i],rim[i],rim[j],top[j]);
+  face(rim[i],bottom[i],bottom[j],rim[j]);
+ }
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+ geometry.computeVertexNormals();
+ return geometry;
+}
 function terrain(arena){
  if(terrainCache.has(arena))return terrainCache.get(arena);
  const root=new T.Group(),sand=arena===arenas[1],ice=arena===arenas[2];
  const tile=(shape,color,x,y,z,w,h,d)=>mesh(shape,color,x,y,z,w,h,d,root);
- const grass=sand?[0xbd905b,0xc79962]:ice?[0xa8c6cf,0xb7d2d7]:[0x608e79,0x689780];
- const road=sand?0xe1b77a:ice?0x879fab:0xa5ad91;
+ const stone=sand?[0xb5a383,0xbaab8c,0xc0ae91,0xb9a789]:ice?[0xa0b4ba,0xa8b9be,0xafbfc1,0xa4b6bc]:[0x99a799,0xa1ac9c,0xa7af9e,0x9dab9d];
+ const road=sand?0xc3b295:ice?0xb6c7c8:0xb1b6a2;
  tile('box',sand?0x795442:ice?0x536e85:0x34474a,0,-.7,0,14.4,1,25);
  // Extend the banks behind the keeps to the portrait viewport edges.
  for(let z=-12;z<=12;z++)for(let x=-6;x<=6;x++){
   const river=Math.abs(z)<=1,blend=Math.min(1,Math.max(0,(Math.abs(z)-1.5)/(arena.depth-1.5)));
   const route=arena.bridge+(arena.tower-arena.bridge)*blend;
-  const color=river?(sand?0x437e79:ice?0x396d91:0x277f94):Math.abs(Math.abs(x)-route)<1?road:grass[Math.abs(x+z)%2];
-  tile('box',color,x,-.15,z,.997,river?.14:.3,.997);
+  const color=river?(sand?0x437e79:ice?0x396d91:0x277f94):Math.abs(Math.abs(x)-route)<1?road:stone[Math.abs((x*37+z*23+x*z*7)%11)%stone.length];
+  if(river)tile('box',color,x,-.15,z,.997,.14,.997);
+  else tile('fieldTile',color,x,0,z,1,1,1);
  }
  for(const x of [-arena.bridge,arena.bridge]){
   const rail=sand?0x956647:ice?0x899aa9:0x80563c;
@@ -66,7 +85,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=df2ed29ec4e2';
+import {arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=0e3eee7f6d40';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -90,6 +109,49 @@ function hipRoof(width,depth,height){
  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.computeVertexNormals();return g;
 }
 const fortModels=new Map();
+const fortFragments=new WeakMap();
+function bakeFortFragments(parts){
+ const clusters=new Map();
+ function append(vertices,color){
+  const center=new T.Vector3();
+  for(let i=0;i<vertices.length;i+=3){center.x+=vertices[i];center.y+=vertices[i+1];center.z+=vertices[i+2]}
+  center.multiplyScalar(3/vertices.length);
+  const key=[center.x,center.y,center.z].map(n=>Math.round(n/.60)).join(',');
+  if(!clusters.has(key))clusters.set(key,{positions:[],colors:[]});
+  const bin=clusters.get(key);
+  bin.positions.push(...vertices);
+  for(let i=0;i<vertices.length;i+=3)bin.colors.push(color.r,color.g,color.b);
+ }
+ for(const part of parts.children){
+  part.updateMatrix();
+  const size=part.scale;
+  const brick=part.geometry===geo.box;
+  const nx=brick?Math.ceil(size.x/.85):1,nz=brick?Math.ceil(size.z/.85):1;
+  const g=part.geometry.index?part.geometry.toNonIndexed():part.geometry.clone();
+  const attr=g.getAttribute('position'),v=new T.Vector3();
+  for(let x=0;x<nx;x++)for(let z=0;z<nz;z++){
+   let vertices=[];
+   for(let i=0;i<attr.count;i++){
+    v.fromBufferAttribute(attr,i);
+    v.x=(v.x+.5+x)/nx-.5;v.z=(v.z+.5+z)/nz-.5;
+    v.applyMatrix4(part.matrix);vertices.push(v.x,v.y,v.z);
+    // Each procedural hip roof has four tiled slopes, eight columns per slope.
+    if(part.userData.hipRoof&&(i+1)%72===0){append(vertices,part.material.color);vertices=[]}
+   }
+   if(vertices.length)append(vertices,part.material.color);
+  }
+  g.dispose();
+ }
+ return Array.from(clusters.values(),({positions,colors})=>{
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));
+  geometry.computeBoundingBox();
+  const center=geometry.boundingBox.getCenter(new T.Vector3());
+  geometry.translate(-center.x,-center.y,-center.z);geometry.computeVertexNormals();
+  return {geometry,center};
+ });
+}
 function building(b,parent){
  const key=(b.core?'keep':'tower')+b.side;
  if(!fortModels.has(key)){
@@ -103,7 +165,7 @@ function building(b,parent){
   }
   function roof(x,y,z,w,d,h){
    const surface=new T.Mesh(hipRoof(w,d,h),materials[tile]??=new T.MeshStandardMaterial({color:tile}));
-   surface.position.set(x,y,z);parts.add(surface);
+   surface.userData.hipRoof=true;surface.position.set(x,y,z);parts.add(surface);
    box(bronze,x,y+h+.02,z,w*.49,.075,.09);
    for(const k of [-1,1]){
     beam(bronze,[x+k*w*.23,y+h,z],[x+k*w*.29,y+h+.09,z],.065);
@@ -111,25 +173,30 @@ function building(b,parent){
    }
   }
   if(b.core){
-   box(base,0,.12,0,3.65,.24,2.45);box(stone,0,.36,0,3.42,.45,2.25);
+   const sideLength=2.96,wall=1.30,corner=1.19;
+   box(base,0,.12,0,sideLength,.24,sideLength);
+   box(stone,0,.36,0,2.78,.45,2.78);
    for(const side of [-1,1]){
-    box(base,side*1.61,.72,0,.22,.55,2.18);
-    box(stone,0,.74,side*1.02,3.36,.54,.19);
-    for(let i=-4;i<=4;i++)box(stone,i*.36,1.08,side*1.02,.21,.20,.25);
+    box(base,side*wall,.72,0,.18,.55,2.72);
+    box(stone,0,.72,side*wall,2.72,.55,.18);
+    for(let i=-2;i<=2;i++){
+     box(stone,side*wall,1.06,i*.38,.22,.18,.21);
+     box(stone,i*.38,1.06,side*wall,.21,.18,.22);
+    }
     for(const end of [-1,1]){
-     const x=side*1.47,z=end*.85;
-     box(wood,x,1.08,z,.54,.64,.52);roof(x,1.36,z,.89,.84,.27);
+     const x=side*corner,z=end*corner;
+     box(wood,x,1.08,z,.5,.64,.5);roof(x,1.36,z,.68,.68,.27);
     }
    }
-   box(wood,0,1.09,-.14,1.86,1.08,1.12);
-   roof(0,1.53,-.14,2.70,1.86,.48);
-   box(wood,0,1.99,-.14,1.4,.53,.83);
-   for(const x of [-.53,0,.53])for(const f of [-1,1])box(bronze,x,2.02,-.14+f*.42,.08,.37,.055);
-   roof(0,2.22,-.14,2.12,1.42,.51);
-   box(0x49322b,0,.52,1.14,.76,.77,.09);
-   for(const x of [-.43,.43])box(bronze,x,.53,1.18,.12,.84,.18);
-   roof(0,.98,1.01,1.23,.82,.23);
-   for(let i=0;i<3;i++)box(stone,0,.06+i*.06,1.42-i*.12,1.0,.12+i*.10,.18);
+   box(wood,0,1.09,0,1.58,1.08,1.58);
+   roof(0,1.53,0,2.16,2.16,.48);
+   box(wood,0,1.99,0,1.18,.53,1.18);
+   for(const x of [-.44,0,.44])for(const f of [-1,1])box(bronze,x,2.02,f*.60,.08,.37,.055);
+   roof(0,2.22,0,1.66,1.66,.51);
+   box(0x49322b,0,.52,1.41,.76,.77,.09);
+   for(const x of [-.43,.43])box(bronze,x,.53,1.44,.12,.84,.18);
+   roof(0,.98,1.33,1.10,.60,.23);
+   for(let i=0;i<3;i++)box(stone,0,.06+i*.06,1.64-i*.11,.90,.12+i*.10,.16);
   }else{
    mesh('round',base,0,.20,0,1.34,.40,1.31,parts);
    box(stone,0,.53,0,1.06,.53,.98);
@@ -157,6 +224,7 @@ function building(b,parent){
   }
   // Bake static pieces into one shared vertex-coloured mesh per team and building type.
   const pos=[],colors=[];
+  const fragments=bakeFortFragments(parts);
   for(const part of parts.children){
    part.updateMatrix();
    const g=part.geometry.index?part.geometry.toNonIndexed():part.geometry.clone();
@@ -167,6 +235,7 @@ function building(b,parent){
   }
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
+  fortFragments.set(geometry,fragments);
   fortModels.set(key,new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide})));
  }
  const model=fortModels.get(key).clone();model.rotation.y=b.side===1?Math.PI:0;parent.add(model);
@@ -194,7 +263,7 @@ function emplacement(u,parent){
  }
  return body;
 }
-const flightHeight=u=>u?.id===102?1.12:u?.id===3?.8:0;
+const flightHeight=()=>0;
 
 function wings(body,y,span,color,tip){
  const hinges=[];
@@ -223,7 +292,7 @@ function skyFalcon(u,parent){
 }
 
 function soldier(u,p){
- if(u.id===102)return skyFalcon(u,p);
+ if(u.hero)return expansionModel(u,p);
  if(u.id>=40||u.troop)return expansionModel(u,p);
  if(u.stationary)return emplacement(u,p);
  const c=tint(u.side),h=[6,23,28,31].includes(u.id)?1.18:u.id===0?1.08:.87;
@@ -294,16 +363,15 @@ function expansionModel(u,p){
  if(u.role==='chariot'){m('box',wood,0,.27,-.55,.93,.35,.74);for(const x of [-.47,.47])m('round',0x644d36,x,.28,-.55,.48,.13,.48).rotation.z=Math.PI/2}
  m('round',color,0,.43+lift,0,.63,.67,.53);m('box',side,0,.45+lift,.24,.49,.12,.08);
  m('ball',0xe8c29a,0,.92+lift,0,.47,.44,.46);m('round',steel,0,1.09+lift,0,.49,.19,.48);
- if(u.civilization==='罗马文明')m('box',0xad4237,0,1.23+lift,0,.1,.26,.45);
- else if(u.civilization==='日本文明'){m('round',color,0,1.14+lift,0,.65,.2,.6);for(const x of [-.3,.3])m('box',color,x,.99+lift,0,.12,.27,.39)}
+ if(u.civilization==='魏')m('box',0xad4237,0,1.23+lift,0,.1,.26,.45);
+ else if(u.civilization==='蜀'){m('round',color,0,1.14+lift,0,.65,.2,.6);for(const x of [-.3,.3])m('box',color,x,.99+lift,0,.12,.27,.39)}
  else if(u.civilization==='埃及文明'){m('box',gold,0,1.12+lift,-.02,.52,.2,.51);for(const x of [-.22,.22])m('box',0x43849d,x,.94+lift,0,.12,.42,.3)}
- else if(u.civilization==='蒙古文明')m('cone',wood,0,1.26+lift,0,.5,.38,.48);
+ else if(u.civilization==='吴')m('cone',wood,0,1.26+lift,0,.5,.38,.48);
  else if(u.civilization==='欧洲文明'){m('box',steel,0,1.04+lift,0,.45,.43,.43);m('box',0x263839,0,1.08+lift,.225,.33,.06,.025)}
  else if(u.civilization==='维京文明')m('ball',0x98633d,0,.8+lift,.15,.37,.31,.25);
  else if(u.troop)m('round',0x777a72,0,1.12+lift,0,.55,.18,.54);
  else m('cone',gold,0,1.28+lift,0,.19,.41,.19);
- if(u.id===96){for(const x of [-.22,.22])m('box',0xb64238,x,1.55+lift,-.02,.075,.65,.08).rotation.z=-x*2.1}
- if([101,103].includes(u.id)){const col=u.id===101?0x38434b:0x85564e;for(const x of [-.16,.16])m('cone',col,x,1.37+lift,0,.18,.48,.17);m('box',col,0,.91+lift,.24,.27,.21,.32)}
+ if(u.ability==='roar'){for(const x of [-.22,.22])m('box',0xb64238,x,1.55+lift,-.02,.075,.65,.08).rotation.z=-x*2.1}
  if(['bow','mountedBow','chariot','crossbow'].includes(u.role)){for(const s of [-1,1])m('box',wood,s*.24,.72+lift,.29,.12,.1,.61).rotation.y=s*.75;m('box',gold,0,.74+lift,.32,.06,.06,.68)}
  else if(u.role==='gun'){m('box',wood,.28,.7+lift,.25,.13,.12,.72);m('box',steel,.28,.77+lift,.35,.09,.09,.91)}
  else if(u.role==='axe'||u.role==='throw'){m('box',wood,.35,.79+lift,0,.08,1.05,.08);m('box',steel,.44,1.2+lift,.02,.4,.32,.14)}
@@ -317,11 +385,12 @@ function expansionModel(u,p){
 function piece(u){
  const root=group(scene);let body;
  const model=group(root);if(u.building)building(u,model);else{mesh(u.side===1?'disc':'diamond',tint(u.side),0,.05,0,.88,.06,.88,root);body=soldier(u,model)}
- const w=u.building?1.48:.7,y=u.building?(u.core?2.89:3.27):u.id===6?2.47:1.9;
- const overhead=group(root);overhead.position.y=flightHeight(u);
- mesh('box',0x253736,0,y,0,w,.09,.11,overhead);
- const bar=mesh('box',tint(u.side),0,y+.024,.036,w,.09,.13,overhead);
- let reach;if(u.id===2||u.id===7||u.id===22){reach=ring(u.id===22?u.range:u.range+1,tint(u.side),root);reach.position.y=.23;reach.visible=false}const surfaces=[];model.traverse(o=>{if(o.isMesh)surfaces.push([o,o.material])});const v={root,bar,body,w,reach,model,overhead,surfaces,hp:u.max,pending:0};pieces.set(u,v);return v;
+ const y=u.building?(u.core?3.05:3.28):u.role==='cavalry'?2.2:1.9;
+ const label=document.createElement('div'),value=document.createElement('b'),track=document.createElement('i'),fill=document.createElement('i');
+ label.className='battle-label '+(u.building?'fort':'unit')+(u.side===1?' friendly':' hostile');
+ if(!u.building)value.textContent=game.plays[u.playIndex]?.level??game.teams[u.side].levels[u.id]??1;
+ track.append(fill);label.append(value,track);healthLayer.append(label);
+ let reach;if(u.id===2||u.id===7||u.id===22){reach=ring(u.id===22?u.range:u.range+1,tint(u.side),root);reach.position.y=.23;reach.visible=false}const surfaces=[];model.traverse(o=>{if(o.isMesh)surfaces.push([o,o.material])});const v={root,label,value,fill,body,reach,model,y,surfaces,hp:u.max,pending:0};pieces.set(u,v);return v;
 }
 function ring(radius,color,parent=scene){
  const key='ring'+radius;
@@ -330,7 +399,7 @@ function ring(radius,color,parent=scene){
  const o=new T.Mesh(geoRing,mat);o.rotation.x=-Math.PI/2;parent.add(o);return o;
 }
 // Sample the same placement rule used on release, including occupied ground and spell targets.
-const cols=40,rows=60,fieldWidth=13,fieldDepth=19;
+const cols=40,rows=66,fieldWidth=13,fieldDepth=fieldLimits.maxZ-fieldLimits.minZ;
 const legalCells=new Uint8Array(cols*rows);
 const pixels=new Uint8Array(cols*rows*4);
 const zoneTexture=new T.DataTexture(pixels,cols,rows,T.RGBAFormat);
@@ -338,14 +407,14 @@ zoneTexture.colorSpace=T.SRGBColorSpace;
 const zoneMap=new T.Mesh(new T.PlaneGeometry(fieldWidth,fieldDepth),new T.MeshBasicMaterial({
  map:zoneTexture,transparent:true,depthWrite:false
 }));
-zoneMap.rotation.x=-Math.PI/2;zoneMap.position.y=.23;landmarks.add(zoneMap);
+zoneMap.rotation.x=-Math.PI/2;zoneMap.position.set(0,.23,(fieldLimits.minZ+fieldLimits.maxZ)/2);landmarks.add(zoneMap);
 let zoneCard=null,zoneReady=false,zoneUpdated=0;
 function updateZones(id,ready){
  const now=performance.now();
  if(id===zoneCard&&ready===zoneReady&&now-zoneUpdated<120)return;
  zoneCard=id;zoneReady=ready;zoneUpdated=now;
  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
-  const x=((col+.5)/cols-.5)*fieldWidth,z=(.5-(row+.5)/rows)*fieldDepth;
+  const x=((col+.5)/cols-.5)*fieldWidth,z=fieldLimits.maxZ-(row+.5)/rows*fieldDepth;
   legalCells[row*cols+col]=valid(game,1,id,{x,z})?1:0;
  }
  for(let i=0;i<legalCells.length;i++){
@@ -361,15 +430,17 @@ function updateZones(id,ready){
 }
 const marker=group(landmarks), rangeRing=ring(1,gold,marker);
 const jumpMarkers=[1,2,3].map((n)=>{const a=group(landmarks);ring(.5,gold,a);for(let i=0;i<n;i++)mesh('box',gold,(i-(n-1)/2)*.14,.28,0,.085,.38,.085,a);return a});
-let game,state='ready',slot=0,aim=null;
+let game,state='ready',slot=null,aim=null;
 function preview(){
- const id=game.teams[1].hand[slot];landmarks.visible=state==='play';
- const showZones=state==='play'&&Boolean(drag?.card||aim);
+ const id=game.teams[1].hand[slot];landmarks.visible=state==='play'&&Boolean(drag?.card);
+ const tutorial=state==='play'&&game.stage?.loan&&!game.plays.some(p=>p.side===1);
+ $('#stage-hint').hidden=!tutorial;
+ const showZones=landmarks.visible;
  zoneMap.visible=showZones;
  if(showZones)updateZones(id,game.teams[1].energy>=cards[id].cost);
  else zoneCard=null;
  marker.visible=false;jumpMarkers.forEach(o=>o.visible=false);
- const legal=aim&&valid(game,1,id,aim);
+ const legal=showZones&&aim&&valid(game,1,id,aim);
  if(drag?.ghost&&aim){
   const index=legal&&game.teams[1].energy>=cards[id].cost?0:1;
   if(drag.ghostIndex!==index){
@@ -380,11 +451,13 @@ function preview(){
  if(!legal)return;
  if(id===4){chain(game,1,aim).forEach((v,i)=>{jumpMarkers[i].position.set(v.x,.21,v.z);jumpMarkers[i].visible=true});return}
  marker.visible=true;marker.position.set(id===5?lane(game,aim.x):aim.x,.24,id===5?0:aim.z);
- rangeRing.scale.setScalar(spellRadii[id]|| (id===5?3:id===0?2:cards[id].range));
+ rangeRing.scale.setScalar(spellRadii[id]|| (id===5?3:cards[id].ability==='roar'?2:cards[id].range));
 }
 const flashMaterial=new T.MeshBasicMaterial({color:0xffffff});
 let audioContext,output,freeze=0,shake=0,accentCooldown=0,numberIndex=0;
 const lastTone=new Map(),numbers=[],worldPoint=new T.Vector3();
+const healthLayer=document.createElement('div');
+healthLayer.className='battle-health';healthLayer.setAttribute('aria-hidden','true');field.append(healthLayer);
 const numberLayer=document.createElement('div');
 numberLayer.className='damage-layer';numberLayer.setAttribute('aria-hidden','true');field.append(numberLayer);
 const sliders={effects:$('#effects-volume'),music:$('#music-volume')};
@@ -490,7 +563,7 @@ function displayEvent(e){
   sound('spell','triangle',620,240,.22,.11);fx.push({p,e,age:0,duration:.55});return;
  }
  if(!e.target){
- ring(e.kind==='roar'?2:2.5,e.kind==='haste'?teal:gold,p);p.position.set(e.to.x,.31,e.to.z);
+ ring(e.kind==='slowEffect'?.65:e.kind==='roar'?2:2.5,e.kind==='slowEffect'?0x9adfff:e.kind==='support'||e.kind==='haste'?teal:gold,p);p.position.set(e.to.x,.31,e.to.z);
  fx.push({p,e,age:0,duration:.32});return;
  }
  const source=e.source&&(pieces.get(e.source)||piece(e.source)),target=pieces.get(e.target)||piece(e.target);
@@ -529,22 +602,32 @@ function shatterTower(target,view){
  view.root.updateMatrixWorld(true);
  const debris=group(scene);
  for(const [part,material] of view.surfaces){
-  const shard=new T.Mesh(part.geometry,material);
-  part.matrixWorld.decompose(shard.position,shard.quaternion,shard.scale);
-  debris.add(shard);
-  const angle=Math.atan2(shard.position.z-target.z,shard.position.x-target.x)+(Math.random()-.5);
-  const speed=.7+Math.random()*1.7;
-  shard.userData.velocity=new T.Vector3(speed*Math.cos(angle),1+Math.random()*2,speed*Math.sin(angle));
-  shard.userData.spin=(Math.random()-.5)*8;
+  const fragments=fortFragments.get(part.geometry)??[{geometry:part.geometry,center:new T.Vector3()}];
+  for(const {geometry,center} of fragments){
+   const shard=new T.Mesh(geometry,material);
+   part.matrixWorld.decompose(shard.position,shard.quaternion,shard.scale);
+   shard.position.copy(center).applyMatrix4(part.matrixWorld);
+   debris.add(shard);
+   const start=shard.position.clone(),angle=Math.atan2(start.z-target.z,start.x-target.x)+(Math.random()-.5)*1.3;
+   const scatter=(.12+Math.random()*.23)*Math.min(1,start.y);
+   const turn=Math.min(1,start.y)*1.3;
+   const rotation=shard.quaternion.clone().multiply(new T.Quaternion().setFromEuler(
+    new T.Euler((Math.random()-.5)*turn,(Math.random()-.5)*turn,(Math.random()-.5)*turn)));
+   const attr=geometry.getAttribute('position'),v=new T.Vector3();let bottom=Infinity;
+   for(let i=0;i<attr.count;i++)bottom=Math.min(bottom,v.fromBufferAttribute(attr,i).multiply(shard.scale).applyQuaternion(rotation).y);
+   const end=new T.Vector3(start.x+scatter*Math.cos(angle),Math.min(start.y,.06-bottom+Math.min(.18,start.y*.08)),start.z+scatter*Math.sin(angle));
+   shard.userData={start,end,rotation,initial:shard.quaternion.clone(),size:shard.scale.clone(),
+    delay:.025*start.y+Math.random()*.045,fall:Math.sqrt(2*Math.max(.01,start.y-end.y)/15)};
+  }
  }
  view.root.visible=false;
- fx.push({p:debris,e:{kind:'collapse'},age:0,duration:reducedMotion.matches?.22:.85});
+ fx.push({p:debris,e:{kind:'collapse'},age:0,duration:reducedMotion.matches?.24:1.25,quiet:reducedMotion.matches});
  if(!reducedMotion.matches)shake=Math.max(shake,target.core?3:2.4);
  sound('collapse','triangle',120,30,.32,.2);
 }
 function contact(f){
  const {e}=f,v=pieces.get(e.target);v.pending--;v.hp=Math.max(0,v.hp-e.damage);
- const heavy=e.kind==='bolt'||e.source?.id===6||!e.hp;
+ const heavy=e.kind==='bolt'||e.source?.ability==='ironBody'||!e.hp;
  v.reaction={age:0,x:f.dx,z:f.dz,power:e.blocked?.38:heavy?.78:.62};
  for(const [o] of v.surfaces)o.material=flashMaterial;
  showNumber(e);
@@ -565,14 +648,14 @@ function animateEffects(dt){
  const f=fx[i],e=f.e;f.age+=dt;f.p.visible=f.age>=0;if(f.age<0)continue;
  if(e.kind==='collapse'){
   for(const shard of f.p.children){
-   const {velocity,spin}=shard.userData;
-   if(!reducedMotion.matches){
-    velocity.y-=dt*12;
-    shard.position.addScaledVector(velocity,dt);
-    shard.position.y=Math.max(.08,shard.position.y);
-    shard.rotation.x+=dt*spin;shard.rotation.z+=dt*spin*.65;
-   }
-   if(f.age>f.duration*.6)shard.scale.multiplyScalar(Math.exp(-dt*12));
+   const {start,end,initial,rotation,delay,fall,size}=shard.userData;
+   const t=f.quiet?1:Math.min(1,Math.max(0,(f.age-delay)/fall));
+   shard.position.lerpVectors(start,end,t);
+   shard.position.y=start.y+(end.y-start.y)*t*t;
+   shard.quaternion.slerpQuaternions(initial,rotation,t);
+   const remaining=Math.min(1,Math.max(0,(f.duration-f.age)/(f.quiet?.18:.25)));
+   shard.scale.copy(size).multiplyScalar(remaining);
+   shard.position.y*=remaining;
   }
  }else if(e.target){
  if(!f.started){f.started=true;
@@ -620,7 +703,7 @@ function pose(v,u,dt){
   const lift=Math.min(1,Math.max(0,1-u.deployTime/.5));
   height=lift*(flightHeight(u)+.11*Math.sin(phase));
   v.body.userData.wings.forEach((hinge,i)=>hinge.rotation.z=(i?1:-1)*(.13+.64*Math.cos(phase)));
-  v.overhead.position.y=height;
+
  }
  v.model.position.set(x,height,z);v.model.scale.set(1+squash*.45,1-squash,1+squash*.45);
 }
@@ -649,13 +732,20 @@ function sync(dt){
  for(const e of game.events)displayEvent(e);game.events.length=0;
  animateEffects(dt);
  const alive=new Set([...game.buildings,...game.units].filter(u=>u.hp));
- for(const [u,v] of pieces)if(!alive.has(u)){if(v.pending||v.reaction)alive.add(u);else{scene.remove(v.root);pieces.delete(u)}}
+ for(const [u,v] of pieces)if(!alive.has(u)){if(v.pending||v.reaction)alive.add(u);else{scene.remove(v.root);v.label.remove();pieces.delete(u)}}
  for(const u of alive){
  const v=pieces.get(u)||piece(u);v.root.position.set(u.x,0,u.z);
-  const ratio=Math.max(0,Math.min(1,v.hp/u.max));
-  v.bar.scale.x=v.w*ratio;
-  v.bar.position.x=-v.w*(1-ratio)/2;
   pose(v,u,dt);
+  const hp=v.pending?v.hp:u.hp;
+  v.label.hidden=hp<=0||!!v.shattered;
+  if(!v.label.hidden){
+   if(v.shownHp!==hp){
+    v.shownHp=hp;v.fill.style.transform='scaleX('+Math.min(1,hp/u.max)+')';
+    if(u.building)v.value.textContent=hp;
+   }
+   worldPoint.set(u.x,v.y+v.model.position.y,u.z-(u.building?.48:0)).project(camera);
+   v.label.style.left=((worldPoint.x+1)*50)+'%';v.label.style.top=((1-worldPoint.y)*50)+'%';
+  }
  if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){v.body.rotation.y=Math.atan2(u.facing.x,u.facing.z);if(u.shield&&!v.body.userData.shield){const shield=mesh('round',gold,-.29,.6,.14,.56,.14,.56,v.body);shield.rotation.x=Math.PI/2;v.body.userData.shield=shield}if(v.body.userData.shield)v.body.userData.shield.visible=u.shield;
  v.body.position.y=u.haste>0?.09*Math.abs(Math.sin(game.time*21)):0}
  }
@@ -665,23 +755,37 @@ function sync(dt){
  preview();
 }
 
-// Reserve the tallest description at the current width and font size.
-for(const card of activeCards){
- const guide=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('p');
- guide.className='size-guide';guide.setAttribute('aria-hidden','true');
- name.textContent=cardCivilizationName(card)+' · '+cardTypeName(card)+' · '+card.name+' · '+card.title;detail.textContent=card.desc;
- guide.append(name,detail);$('.info').append(guide);
-}
-function hand(){
+// Compact tactical descriptions for the battle tray. Full rules stay in card details.
+const handTips={
+ 0:'部署保护最近三名友军，减伤3秒。',1:'四人近战小队，适合围攻单体。',2:'两名连弩兵持续射击。',3:'首次半血后减伤20%，持续3秒。',
+ 4:'雷霆连击最多三个目标，可打断聚能。',6:'首击造成1.7倍伤害并减速。',8:'突袭远程敌兵，造成额外伤害。',10:'前三次非技能受击减伤20%。',
+ 11:'每受三次近战普攻，反击攻击者。',12:'攻击贯穿目标后方一名敌军。',17:'对远程移动单位造成135%伤害。',20:'固定弩台，每0.65秒射击一次。',
+ 21:'炮弹溅射，适合防守密集敌群。',22:'提高附近友军的攻击速度。',28:'击败敌兵后短暂加快攻击。',33:'命中后减速敌人1.2秒。',
+ 34:'轰击区域内的敌兵和建筑。',35:'范围减速，可打断聚能塔。',36:'治疗区域内的友方移动单位。',37:'范围内友军移速提高30%，持续4秒。',
+ 38:'为最多四名友军抵挡一次远程攻击。',51:'抵挡一次远程普攻，高血量时抗近战。',56:'首击增伤，命中远程敌兵时减速。',57:'部署使最近三名友军攻速提高。',
+ 58:'第三击标记敌人，队友下一击增伤。',59:'两名盾兵，各可格挡一次远程攻击。',63:'第三击溅射并减速附近敌兵。',64:'优先治疗两名生命比例最低的友军。',
+ 65:'为自己和最近两名友军加盾。',69:'普攻对周围敌人造成65%溅射。',70:'首次接敌击退前方最多两名敌兵。',73:'每1.5秒治疗最近的受伤友军。',
+ 74:'两名弓手远程齐射。',75:'首次攻击造成1.8倍伤害。',76:'第三击减速目标附近的敌兵。',81:'相距至少3.5格时伤害提高50%。',
+ 82:'首击增伤，突袭远程敌兵时减速。',83:'首次低于四成生命时短暂加快攻击。',85:'双人枪阵，对骑兵增伤并减速。',88:'攻击贯穿目标后方最多两名敌军。',
+ 89:'每第三击向第二目标追加弩矢。',90:'第三击削弱目标的减伤效果。',91:'在己方半场减免首次敌兵普攻。',92:'重甲冲锋，首击造成1.8倍伤害。',
+ 96:'首次命中半血以下敌兵时增伤。',97:'部署使最近三名友军加速3秒。',98:'第三击对周围敌人造成65%溅射。',99:'第三击附加持续2秒的灼烧。',
+ 100:'首次命中远程敌兵造成1.6倍伤害。',101:'每第三击追加一支半伤副箭。',102:'首击增伤，击杀敌兵后加快攻击。',103:'半血以下受到的伤害降低20%。',
+ 104:'阵亡时对附近敌兵造成范围伤害。',105:'每第二击造成135%伤害。',106:'每次攻击后向己方后撤0.35格。',107:'优先治疗生命比例最低的一名友军。',
+ 108:'对骑兵造成160%伤害并减速。',109:'自带一层远程格挡，在己岸减伤。',110:'快速接近建筑，专攻城防。',111:'远程投石，专攻建筑。',
+ 112:'持续攻击同一目标，伤害逐段提高。',113:'箭雨延迟0.6秒落下，造成范围伤害。'
+};
+function hand(clearError=true){
  const team=game.teams[1];$('#cards').replaceChildren();team.hand.forEach((id,i)=>{
  const c=cards[id],b=document.createElement('button');b.className=(c.civilization?(isHan(id)?'han':'greek'):'neutral-hand')+(i===slot?' active':'');
  const artPosition=cardArtStyle(id);
- b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="'+artPosition+'"></span><em>'+c.cost+'</em><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span><span class="hand-caption"><b>'+c.name+'</b><sub>'+c.title+'</sub></span>';b.title=cardCivilizationName(c)+' · '+cardTypeName(c)+' · '+c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
- const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=cardCivilizationName(c)+' · '+cardTypeName(c)+' · '+c.name+' · '+c.title;
+ b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="'+artPosition+'"></span><em>'+c.cost+'</em><span class="hand-caption"><b>'+c.name+'</b></span>';b.title=cardCivilizationName(c)+' · '+cardTypeName(c)+' · '+c.desc;b.onclick=e=>{if(!e.detail&&state==='play'&&!drag){slot=slot===i?null:i;aim=null;hand()}};$('#cards').append(b)});
+ const c=cards[team.hand[slot]];$('#detail').textContent=c?c.title+' · '+(handTips[c.id]??c.desc):'';
+ energyMeter.classList.toggle('show-cost',Boolean(c));
+ if(c)energyMeter.style.setProperty('--card-cost',c.cost);
  const nextId=team.queue[0];
- $('#next-name').textContent=cards[nextId].name;
+ $('#next').setAttribute('aria-label','下一张：'+cards[nextId].name);
  $('#next .card-paint').style.cssText=cardArtStyle(nextId);
- $('#deploy-error').textContent='';preview();
+ if(clearError)$('#deploy-error').textContent='';preview();
 }
 const energyMeter=$('#meter');
 const energyCells=Array.from({length:10},()=>energyMeter.appendChild(document.createElement('span')));
@@ -689,35 +793,65 @@ let shownEnergy=-1;
 function showEnergy(value){
  const percent=Math.max(0,Math.min(1000,Math.floor(value*100)));
  if(percent===shownEnergy)return;
+ const previousPoints=Math.floor(shownEnergy/100);
  shownEnergy=percent;
  const points=Math.floor(percent/100);
+ energyMeter.classList.toggle('energy-full',points===10);
  $('#value').textContent=points+'/10';
  energyMeter.setAttribute('aria-valuenow',String(points));
  energyCells.forEach((cell,index)=>{
+  if(previousPoints<0||index>=points){
+   cell.classList.remove('just-filled');
+  }else if(index>=previousPoints){
+   cell.classList.add('just-filled');
+  }
   const fill=Math.min(100,Math.max(0,percent-index*100))+'%';
   if(cell.style.getPropertyValue('--fill')!==fill)cell.style.setProperty('--fill',fill);
  });
 }
 function ui(){const n=Math.ceil(game.time);$('#extra-time').hidden=!game.overtime;$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy(game.teams[1].energy)}
-let chosenArena=arenas[0];
-function reset(){$('#overlay').classList.remove('victory');cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=battle(roster(),chosenArena);scene.add(terrain(chosenArena));slot=0;aim=null;sync(0);hand();ui()}
-function overlay(title,text,button){$('#overlay').classList.remove('victory');cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
-$('#home').onclick=()=>{state='ready';carry=0;openLobby()};
-$('#start').onclick=()=>{if(state==='end'){openLobby();return}unlockAudio();if(state!=='paused')reset();state='play';document.getElementById('pause').disabled=false;$('#overlay').hidden=true;$('#pause').textContent='暂停';preview()};
+let chosenArena=arenas[0],activeStage=null;
+function reset(){shownEnergy=-1;$('#overlay').classList.remove('victory');cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();healthLayer.replaceChildren();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=activeStage?stageBattle(roster(),activeStage):battle(roster(),chosenArena);scene.add(terrain(game.arena));slot=null;aim=null;sync(0);hand();ui()}
+function overlay(title,text,button){$('#home').textContent='返回军营';$('#start').disabled=false;$('#overlay').classList.remove('victory');cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
+$('#home').onclick=()=>{
+ const edit=state==='end'&&activeStage&&!activeStage.loan&&game.result.winner!==1;
+ state='ready';carry=0;if(edit)editStageDeck(activeStage);else openLobby();
+};
+async function stageResult(){
+ const g=game,stage=g.stage,win=g.result.winner===1;
+ const start=$('#start'),home=$('#home');
+ start.disabled=true;home.hidden=true;
+ try{
+  const message=await reward(g.result.winner,stage);
+  if(game!==g||state!=='end')return;
+  $('#desc').textContent=g.result.reason+' · '+message;
+  start.textContent=win?(stages.indexOf(stage)<stages.length-1?'挑战下一关':'返回章节'):'再试一次';
+  home.textContent=win||stage.loan?'返回章节':'调整卡组';
+  home.hidden=win&&stage===stages.at(-1);
+  g.settled=true;
+ }catch{if(game===g){$('#desc').textContent='结算未同步，请重试';start.textContent='重试结算'}}
+ finally{if(game===g)start.disabled=false}
+}
+async function afterStage(){
+ if(!game.settled){await stageResult();return}
+ const next=game.result.winner===1?stages[stages.indexOf(activeStage)+1]:activeStage;
+ if(!next){state='ready';openLobby();return}
+ $('#start').disabled=true;$('#home').disabled=true;
+ try{await startStage(next)}catch(err){$('#desc').textContent=err.message}
+ finally{$('#start').disabled=false;$('#home').disabled=false}
+}
+$('#start').onclick=()=>{if(state==='end'){if(activeStage)void afterStage();else openLobby();return}unlockAudio();if(state!=='paused')reset();state='play';document.getElementById('pause').disabled=false;$('#overlay').hidden=true;$('#pause').textContent='暂停';preview()};
 $('#pause').onclick=()=>{if(state==='paused')$('#start').click();else if(state==='play'){state='paused';$('#pause').textContent='继续';overlay('战局暂停','两岸兵马暂歇，继续后恢复计时。','继续对战')}};
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),canvas=renderer.domElement;
 function locate(e){let r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);
  if(game.teams[1].hand[slot]===4){const enemies=game.units.filter(u=>u.side===-1&&pieces.has(u));
  const hit=ray.intersectObjects(enemies.map(u=>pieces.get(u).root),true)[0];if(hit){let o=hit.object;while(o.parent!==scene)o=o.parent;return enemies.find(u=>pieces.get(u).root===o)}}
  return ray.ray.intersectPlane(plane,new T.Vector3())}
-canvas.onpointermove=e=>{if(state==='play'&&!drag&&e.isPrimary)aim=locate(e)};canvas.onpointerleave=()=>aim=null;
-canvas.onpointerdown=e=>{if(state!=='play'||drag||!e.isPrimary)return;canvas.setPointerCapture(e.pointerId);aim=locate(e);preview()};
-canvas.onpointercancel=()=>aim=null;
-canvas.onpointerup=e=>{if(state==='play'&&!drag&&e.isPrimary){aim=null;deploy(locate(e));preview()}};
 let deployErrorTimer;
 function deploy(p){const c=cards[game.teams[1].hand[slot]];
- if(p&&play(game,1,slot,p)){aim=null;hand();ui();sync(0)}
- else {clearTimeout(deployErrorTimer);$('#deploy-error').textContent=game.teams[1].energy<c.cost?'星能不足 · 等待恢复':c.id===4?'请选择敌方士兵':c.id===5?'请点在左桥或右桥上':spellRadii[c.id]?'请选择有有效目标的技能区域':'请点高亮部署区域内的空地';
+ if(!c)return false;
+ if(p&&play(game,1,slot,p)){slot=null;aim=null;hand();ui();sync(0);return true}
+ else {clearTimeout(deployErrorTimer);$('#deploy-error').textContent=game.teams[1].energy<c.cost?'星能不足 · 等待恢复':c.id===4?'请选择敌方士兵':c.id===5?'请选择左桥或右桥':spellRadii[c.id]?'请选择有有效目标的技能区域':'请选择可部署区域内的空地';
   deployErrorTimer=setTimeout(()=>{$('#deploy-error').textContent=''},1500);
  }}
 const tray=$('#cards'),ghosts=new Map(),ghostMaterials=new Map();
@@ -741,13 +875,13 @@ function ghostFor(id){
  }
  root.visible=false;ghosts.set(id,root);return root;
 }
-function cancelDrag(){
+function cancelDrag(keepSelection=false){
  if(!drag)return;
  const {pointer,card,ghost}=drag;drag=null;aim=null;
  card?.remove();if(ghost)ghost.visible=false;
  tray.querySelector('.lifted')?.classList.remove('lifted');
  if(tray.hasPointerCapture(pointer))tray.releasePointerCapture(pointer);
- preview();
+ if(card&&keepSelection!==true){slot=null;hand()}else preview();
 }
 function updateDrag(e){
  const d=drag;
@@ -755,15 +889,15 @@ function updateDrag(e){
  if(!d.card){
   if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<6)return;
   slot=d.slot;hand();
-  const source=tray.children[slot],card=source.cloneNode(true),r=source.getBoundingClientRect();
+  const source=tray.children[slot],card=source.cloneNode(true);
   card.classList.add('carried');card.tabIndex=-1;card.setAttribute('aria-hidden','true');
-  card.style.width=r.width+'px';card.style.height=r.height+'px';$('#game').append(card);d.card=card;
+  card.style.width=source.offsetWidth+'px';card.style.height=source.offsetHeight+'px';$('#game').append(card);d.card=card;
   source.classList.add('lifted');
   const id=game.teams[1].hand[slot];if(cards[id].hp)d.ghost=ghostFor(id);
  }
  const r=field.getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top&&e.clientY<r.bottom;
  const p=inside?locate(e):null;
- aim=p&&Math.abs(p.x)<=6.6&&Math.abs(p.z)<=9.7?p:null;
+ aim=p&&Math.abs(p.x)<=6.6&&p.z>=fieldLimits.minZ-.28&&p.z<=fieldLimits.maxZ+.28?p:null;
  d.card.hidden=Boolean(aim&&d.ghost);
  d.card.style.left=e.clientX+'px';d.card.style.top=e.clientY+'px';
  if(d.ghost){
@@ -786,9 +920,10 @@ tray.onpointerup=e=>{
  if(!drag||drag.pointer!==e.pointerId)return;
  updateDrag(e);
  const chosen=drag.slot,moved=Boolean(drag.card),p=aim;
- cancelDrag();
- if(moved&&p)deploy(p);
- else{slot=chosen;hand()}
+ cancelDrag(true);
+ if(moved){
+  if(!p||!deploy(p)){slot=null;hand(!p)}
+ }else{slot=slot===chosen?null:chosen;hand()}
 };
 tray.onlostpointercapture=tray.onpointercancel=e=>{if(drag?.pointer===e.pointerId)cancelDrag()};
 window.addEventListener('blur',cancelDrag);
@@ -809,14 +944,14 @@ function resize(){
  const halfHeight=portrait?9.8:Math.max(10.3,7.55*h/w);
  const halfWidth=portrait?6.7:halfHeight*w/h;
  Object.assign(camera,{left:-halfWidth,right:halfWidth,top:halfHeight,bottom:-halfHeight,near:.1,far:90});
- camera.updateProjectionMatrix();
+ camera.updateProjectionMatrix();camera.updateMatrixWorld();
  renderer.setSize(w,h,false);
 }
-new ResizeObserver(resize).observe(field);reset();resize();initLobby(()=>{state='ready';$('#start').click()},arena=>{chosenArena=arena;reset();resize();renderer.render(scene,camera);return canvas.toDataURL('image/webp',.82)});
+new ResizeObserver(resize).observe(field);reset();resize();initLobby(stage=>{activeStage=stage??null;state='ready';$('#start').disabled=false;$('#start').click()},arena=>{activeStage=null;chosenArena=arena;reset();resize();renderer.render(scene,camera);return canvas.toDataURL('image/webp',.82)});
 let prev=performance.now(),carry=0;
 renderer.setAnimationLoop(now=>{const dt=Math.min(.25,(now-prev)/1000);prev=now;
  if(state==='play'){const stopped=Math.min(dt,freeze);freeze-=stopped;carry+=dt-stopped;while(carry>=1/30&&!game.result){step(game,1/30);carry-=1/30}sync(dt);ui();
- if(game.result&&!fx.length&&!numbers.length){const r=game.result;recordBattle(game);state='end';document.getElementById("pause").disabled=true;carry=0;overlay(r.winner===1?'守将大捷':r.winner===-1?'渡口失守':'双方平局',r.reason+' · 建筑总生命　我方 '+r.own+' ／ 敌方 '+r.foe,'回营整备');$('#overlay').classList.toggle('victory',r.winner===1);$('#home').hidden=true;const resultText=$('#desc').textContent;reward(r.winner).then(message=>{if(state==='end')$('#desc').textContent=resultText+' · '+message}).catch(()=>{if(state==='end')$('#desc').textContent=resultText+' · 奖励未同步'})}}
+ if(game.result&&!fx.length&&!numbers.length){const r=game.result;recordBattle(game);state='end';document.getElementById("pause").disabled=true;carry=0;overlay(r.winner===1?'守将大捷':r.winner===-1?'渡口失守':'双方平局',r.reason+' · 建筑总生命　我方 '+r.own+' ／ 敌方 '+r.foe,'回营整备');$('#overlay').classList.toggle('victory',r.winner===1);$('#home').hidden=true;if(activeStage){void stageResult();return}const resultText=$('#desc').textContent;reward(r.winner).then(message=>{if(state==='end')$('#desc').textContent=resultText+' · '+message}).catch(()=>{if(state==='end')$('#desc').textContent=resultText+' · 奖励未同步'})}}
  if($('#lobby').hidden)renderer.render(scene,camera)});
 
 
