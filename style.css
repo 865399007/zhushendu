@@ -525,10 +525,10 @@ button:focus-visible{outline-color:#884a27}
 }
 
 /* Transparent frame illustrations overlay the portrait; badges remain interactive above them. */
-[data-rarity="common"] { --rarity-frame:#b5c1cb; --enamel:#35434a; --frame-art:url('./card-art/frames/common.webp') }
-[data-rarity="rare"] { --rarity-frame:#389ce9; --enamel:#173b63; --frame-art:url('./card-art/frames/rare.webp') }
-[data-rarity="epic"] { --rarity-frame:#b372ef; --enamel:#48265d; --frame-art:url('./card-art/frames/epic.webp') }
-[data-rarity="legendary"] { --rarity-frame:#efa934; --enamel:#533055; --frame-art:url('./card-art/frames/legendary.webp') }
+[data-rarity="common"] { --rarity-frame:#b5c1cb; --enamel:#35434a; --frame-art:url('./card-art/frames/common.webp?v=flat1') }
+[data-rarity="rare"] { --rarity-frame:#389ce9; --enamel:#173b63; --frame-art:url('./card-art/frames/rare.webp?v=flat1') }
+[data-rarity="epic"] { --rarity-frame:#b372ef; --enamel:#48265d; --frame-art:url('./card-art/frames/epic.webp?v=flat1') }
+[data-rarity="legendary"] { --rarity-frame:#efa934; --enamel:#533055; --frame-art:url('./card-art/frames/legendary.webp?v=flat1') }
 [data-rarity]::before { content:""; position:absolute; inset:0; z-index:1; pointer-events:none; background:var(--frame-art) center/100% 100% no-repeat }
 [data-rarity] :is(.hand-caption,.card-caption) { inset:auto 5% 3%; padding:2px 3px; z-index:2;
   border-block:1px solid var(--rarity-frame); clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%);
