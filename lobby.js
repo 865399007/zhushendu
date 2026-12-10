@@ -165,26 +165,40 @@ const landmarks={
  europe:'<path d="M9 13h12v22H9zM43 13h12v22H43zM23 8h18v27H23z" fill="#a9afb5"/><path d="M7 8h16l-8-7zM41 8h16l-8-7zM21 7h22l-11-7z" fill="#7b4540"/><path d="M7 13h16M41 13h16M22 8h20" stroke="#d9c6a9" stroke-width="3"/><path d="M27 35V24a5 5 0 0 1 10 0v11" fill="#51454a"/>'
 };
 function chapterIcon(ch){return '<svg viewBox="0 0 64 38" aria-hidden="true" focusable="false">'+landmarks[ch.landmark]+'</svg>'}
-let battleMode='modes',chapterId=null,selectedStage=null;
+let battleMode='modes',campaignView='select',chapterId=null,selectedStage=null;
 function campaignWorld(){
  const routes=chapters.flatMap(ch=>ch.next.map(id=>{const dest=chapters.find(c=>c.id===id);return '<path d="M'+ch.x+' '+ch.y+' Q '+ch.x+' '+((ch.y+dest.y)/2)+' '+dest.x+' '+dest.y+'"/>'})).join('');
  const islands=chapters.map(ch=>'<ellipse cx="'+ch.x+'" cy="'+(ch.y+7)+'" rx="72" ry="38" fill="#436d72" opacity=".25"/><path d="M'+(ch.x-68)+' '+ch.y+' l13 -23 39 -12 47 5 38 25 -12 23 -39 13 -46 -6z" fill="'+ch.color+'" stroke="#59786b" stroke-width="1.4"/>').join('');
  const map='<div class="campaign-world"><svg class="campaign-map-bg" viewBox="0 0 360 438" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="world-waves" width="30" height="22" patternUnits="userSpaceOnUse"><path d="M2 12q6 -4 12 0t12 0" fill="none" stroke="#c6d7ce" stroke-width=".7" opacity=".4"/></pattern></defs><rect width="360" height="438" fill="#81a6ab"/><rect width="360" height="438" fill="url(#world-waves)"/>'+islands+'<g stroke="#f8ebcc" stroke-width="2.6" stroke-dasharray="4 5" fill="none" stroke-linecap="round">'+routes+'</g></svg>'+
   chapters.map(ch=>'<button type="button" class="chapter-node'+(ch.id==='han'?' origin':'')+'" data-act="chapter-'+ch.id+'" style="--chapter-x:'+(ch.x/360*100)+'%;--chapter-y:'+(ch.y/438*100)+'%;--chapter-color:'+ch.color+'" aria-label="第'+ch.number+'章 '+ch.name+'，6个占位关卡">'+chapterIcon(ch)+'<b>'+ch.name+'</b><small>'+String(ch.number).padStart(2,'0')+' · '+(ch.id==='han'?'起点':'6 关')+'</small></button>').join('')+'</div>';
- return '<section class="campaign-shell"><div class="campaign-heading">'+button('‹ 模式选择','modes')+'<strong>文明征战</strong><small>8 章 · 48 关</small></div><div class="campaign-overview"><h2>诸神渡 · 文明之战</h2><p>从华夏启程，探索八大文明</p></div>'+map+'<p class="campaign-footnote">路线与章节为规划占位 · 可预览全部章节</p></section>';
+ return '<section class="campaign-shell"><div class="campaign-heading">'+button('‹ 战役模式','campaignmodes')+'<strong>单人战役</strong><small>8 章 · 48 关</small></div><div class="campaign-overview"><h2>诸神渡 · 文明之战</h2><p>从华夏启程，探索八大文明</p></div>'+map+'<p class="campaign-footnote">路线与章节为规划占位 · 可预览全部章节</p></section>';
 }
 function campaignChapter(){
  const ch=chapters.find(c=>c.id===chapterId);
  if(!ch)return campaignWorld();
  const stage=ch.stages.find(s=>s.number===selectedStage);
  const stageNodes=ch.stages.map(s=>'<button type="button" class="stage-node'+(stage?.number===s.number?' selected':'')+'" data-act="stage-'+s.number+'" aria-pressed="'+(stage?.number===s.number)+'"><span class="stage-index">'+ch.number+'-'+s.number+'</span><b>第 '+s.number+' 关</b><small>待制作</small></button>').join('');
- return '<section class="campaign-shell chapter-page" style="--chapter-color:'+ch.color+'"><div class="campaign-heading">'+button('‹ 文明地图','campaign')+'<strong>第 '+ch.number+' 章</strong><small>0 / 6</small></div><div class="chapter-hero">'+chapterIcon(ch)+'<small>'+ch.name+'</small><h2>'+ch.title+'</h2><span>关卡占位 · 6 关</span></div><div class="stage-grid" aria-label="关卡列表">'+stageNodes+'</div><div class="stage-info" aria-live="polite">'+(stage?'<h3>关卡 '+ch.number+'-'+stage.number+'</h3><p>关卡内容待设计，暂不可出征。</p>'+button('出征 · 暂未开放','stage-start',true):'<h3>选择关卡</h3><p>点击任意关卡查看占位信息。</p>')+'</div><p class="campaign-footnote">暂未启用通关、星级、奖励与解锁机制</p></section>';
+ return '<section class="campaign-shell chapter-page" style="--chapter-color:'+ch.color+'"><div class="campaign-heading">'+button('‹ 文明地图','singlemap')+'<strong>第 '+ch.number+' 章</strong><small>0 / 6</small></div><div class="chapter-hero">'+chapterIcon(ch)+'<small>'+ch.name+'</small><h2>'+ch.title+'</h2><span>关卡占位 · 6 关</span></div><div class="stage-grid" aria-label="关卡列表">'+stageNodes+'</div><div class="stage-info" aria-live="polite">'+(stage?'<h3>关卡 '+ch.number+'-'+stage.number+'</h3><p>关卡内容待设计，暂不可出征。</p>'+button('出征 · 暂未开放','stage-start',true):'<h3>选择关卡</h3><p>点击任意关卡查看占位信息。</p>')+'</div><p class="campaign-footnote">暂未启用通关、星级、奖励与解锁机制</p></section>';
+}
+function campaignModes(){
+ return '<section class="campaign-shell campaign-mode-select"><div class="campaign-heading">'+button('‹ 模式选择','modes')+'<strong>战役</strong></div>'+
+  '<div class="campaign-overview"><h2>选择战役模式</h2><p>选择独自征战，或与其他玩家并肩作战</p></div>'+
+  '<button class="campaign-choice single-choice" data-act="singlecampaign"><span class="choice-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 52h48M13 49V28l19-12 19 12v21M23 49V34h18v15" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 5l5 10-5 8-5-8zM32 24v15" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="32" cy="43" r="3" fill="currentColor"/></svg></span><span><b>单人战役</b><small>八大文明 · 48 个关卡 · 独自挑战</small></span><span class="choice-arrow">›</span></button>'+
+  '<button class="campaign-choice coop-choice" data-act="coopcampaign"><span class="choice-icon"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="22" cy="17" r="8" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="43" cy="17" r="8" fill="none" stroke="currentColor" stroke-width="3"/><path d="M7 51v-7q0-13 15-13t15 13v7M28 51v-7q0-13 15-13t14 13v7M19 42h26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></span><span><b>多人合作</b><small>与好友组队挑战文明战役 · 联机功能待开发</small></span><span class="choice-arrow">›</span></button>'+
+  '<p class="campaign-footnote">多人合作入口已预留，暂不开放组队、房间及匹配功能</p></section>';
+}
+function campaignCoop(){
+ return '<section class="campaign-shell coop-placeholder"><div class="campaign-heading">'+button('‹ 战役模式','campaignmodes')+'<strong>多人合作</strong></div>'+
+  '<div class="coop-emblem"><svg viewBox="0 0 120 90" aria-hidden="true"><path d="M14 77V42l21-16 21 16v35M64 77V42l21-16 21 16v35" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M8 77h104M43 58h34" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="43" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="77" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="4"/></svg></div>'+
+  '<h2>并肩征战</h2><p>与好友组成队伍，共同挑战八大文明的战役关卡。</p>'+
+  '<div class="coop-status"><b>多人合作模式</b><span>功能开发中</span></div><p class="campaign-footnote">当前为模式占位界面，尚未开放邀请好友、创建房间、联机战斗。</p>'+
+  button('返回战役模式','campaignmodes')+'</section>';
 }
 function home(){
  if(battleMode==='modes')return '<section class="battle-modes">'+title('选择战斗模式')+
-  '<button class="campaign-mode" data-act="campaign"><b>单人战役</b><small>八大文明 · 48 个关卡</small></button>'+
+  '<button class="campaign-mode" data-act="campaign"><b>战役</b><small>单人战役 · 多人合作</small></button>'+
   '<button class="training-mode" data-act="training"><b>自由对战</b><small>战功段位 · AI 对战（匹配暂未开放）</small></button></section>';
- if(battleMode==='campaign')return chapterId?campaignChapter():campaignWorld();
+ if(battleMode==='campaign')return campaignView==='select'?campaignModes():campaignView==='coop'?campaignCoop():chapterId?campaignChapter():campaignWorld();
  const p=profile,tier=Math.floor(p.trophies/100);
  return '<div class="campaign-heading">'+button('‹ 模式选择','modes')+'<strong>自由对战 · 战功段位</strong></div><div class="arena-art">'+mapArrow(-1,'上一张地图')+mapArrow(1,'下一张地图')+'<div><small>战区 · 第 '+(tier+1)+' 阶</small><h2>'+arenas[mapIndex].name+'</h2></div></div><article><div class="row"><b>'+esc(p.name)+'</b><span>战功 '+p.trophies+'</span></div><progress max="100" value="'+(p.trophies%100)+'"></progress><small>距下一阶 '+(100-p.trophies%100)+' 战功　·　胜场 '+p.wins+'</small></article><div class="row actions">'+button('开启战利箱 ×'+p.chests,'chest',!p.chests)+button('出征 · 对战 AI','begin')+'</div>';
 }
@@ -253,14 +267,18 @@ export function initLobby(start,art){
  busy=true;msg('');
  try{
  const [type,arg]=action.split('-'),n=Number(arg);
- if(type==='page'){page=arg;battleMode='modes';chapterId=null;selectedStage=null;opening=null;editing=false;wallOffset=0;await request('state')}
+ if(type==='page'){page=arg;battleMode='modes';campaignView='select';chapterId=null;selectedStage=null;opening=null;editing=false;wallOffset=0;await request('state')}
  else if(type==='retry')await request('state');
- else if(type==='campaign'||type==='modes'||type==='training'){battleMode=type;chapterId=null;selectedStage=null}
- else if(type==='chapter'){if(!chapters.some(ch=>ch.id===arg))return;battleMode='campaign';chapterId=arg;selectedStage=null}
+ else if(type==='campaign'){battleMode='campaign';campaignView='select';chapterId=null;selectedStage=null}
+ else if(type==='campaignmodes'){battleMode='campaign';campaignView='select';chapterId=null;selectedStage=null}
+ else if(type==='singlecampaign'||type==='singlemap'){battleMode='campaign';campaignView='single';chapterId=null;selectedStage=null}
+ else if(type==='coopcampaign'){battleMode='campaign';campaignView='coop';chapterId=null;selectedStage=null}
+ else if(type==='modes'||type==='training'){battleMode=type;campaignView='select';chapterId=null;selectedStage=null}
+ else if(type==='chapter'){if(!chapters.some(ch=>ch.id===arg))return;battleMode='campaign';campaignView='single';chapterId=arg;selectedStage=null}
  else if(type==='stage'){const ch=chapters.find(ch=>ch.id===chapterId);if(!ch?.stages.some(s=>s.number===n))return;selectedStage=n}
  else if(type==='stage-start')return;
  else if(type==='map'){mapIndex=n;localStorage.setItem('crossing.arena',arenas[n].name);previewMap()}
- else if(type==='begin'){const r=await request('begin');match=r.match;battleMode='training';chapterId=null;selectedStage=null;$('#lobby').hidden=true;launch();return}
+ else if(type==='begin'){const r=await request('begin');match=r.match;battleMode='training';campaignView='select';chapterId=null;selectedStage=null;$('#lobby').hidden=true;launch();return}
  else if(type==='tile'){focus=n;editing=false;detailOpen=true;wallOffset=$('.card-wall').scrollTop;showCardDialog();return}
  else if(type==='closecard'){$('#card-dialog').close();return}
  else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'收藏';editing=false;detailOpen=false;wallOffset=0;opening=null}
