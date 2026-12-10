@@ -548,6 +548,6 @@ export function step(g,dt){
 }
 
 export function cardArtStyle(id){
- return isActiveCard(id)?'background-image:url(./card-art/'+id+'.webp?v='+ (cards[id].hero?'kingdoms-portraits3':'kingdoms-cartoon2') +');background-size:cover;background-position:center':'';
+ return isActiveCard(id)?'background-image:url(./card-art/'+id+'.webp?v=kingdoms-toon4);background-size:cover;background-position:center':'';
 }
 export const civilizationColors={'魏':'#526fa9','蜀':'#51916a','吴':'#b75949'};
