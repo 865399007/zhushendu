@@ -448,7 +448,7 @@ canvas.onpointerup=e=>{if(state==='play'&&!drag&&e.isPrimary)deploy(locate(e))};
 let deployErrorTimer;
 function deploy(p){const c=cards[game.teams[1].hand[slot]];
  if(p&&play(game,1,slot,p)){aim=null;hand();ui();sync(0)}
- else {clearTimeout(deployErrorTimer);$('#deploy-error').textContent=game.teams[1].energy<c.cost?'星能不足 · 等待恢复':c.id===4?'请选择敌方士兵':c.id===5?'请点在左桥或右桥上':'请点己方河岸的空地';
+ else {clearTimeout(deployErrorTimer);$('#deploy-error').textContent=game.teams[1].energy<c.cost?'星能不足 · 等待恢复':c.id===4?'请选择敌方士兵':c.id===5?'请点在左桥或右桥上':'请点高亮部署区域内的空地';
   deployErrorTimer=setTimeout(()=>{$('#deploy-error').textContent=''},1500);
  }}
 const tray=$('#cards'),ghosts=new Map(),ghostMaterials=new Map();
