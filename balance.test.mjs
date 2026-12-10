@@ -52,17 +52,17 @@ console.log('62-card roster, siege routes on all maps, delayed rain and focus re
  const db={players:{},guilds:{}},key='legacy-user';
  transact(db,null,{action:'state'},()=>key);
  const save=db.players[key];
+ assert.ok(activeCards.every(c=>save.levels[c.id]===1));
+ save.levels[74]=0;save.copies[74]=4;
  save.levels.length=110;save.copies.length=110;
  save.levels[1]=3;save.copies[1]=7;save.jade=40;
  const before=[...save.deck];
  const {profile}=transact(db,key,{action:'state'});
  assert.equal(profile.levels[1],3);assert.equal(profile.copies[1],7);
  assert.deepEqual(profile.deck,before);assert.equal(profile.jade,40);
- for(const c of cards.slice(-4)){
-  assert.equal(save.levels[c.id],0);
-  transact(db,key,{action:'recruit',id:c.id});
-  assert.equal(save.levels[c.id],1);
- }
+ assert.ok(activeCards.every(c=>profile.levels[c.id]>=1));
+ assert.equal(save.copies[74],4);
+ assert.equal(save.jade,40);
  transact(db,key,{action:'deck',deck:[...before.slice(0,4),110,111,112,113]});
 }
 {
@@ -89,7 +89,7 @@ for(const arena of arenas){
  assert.ok(g.result);assert.ok(g.plays.length);
  assert.ok(g.plays.every(play=>activeCards.includes(cards[play.id])));
 }
-console.log('Legacy save, recruitment, deck, tower damage, anti-cavalry and full-match simulations passed.');
+console.log('Legacy save, all-card ownership, deck, tower damage, anti-cavalry and full-match simulations passed.');
 
 assert.equal(activeCards.reduce((sum,c)=>sum+c.cost,0),241);
 assert.equal(activeCards.filter(c=>c.cost===2).length,5);
