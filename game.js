@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=8e5a37ffd7ed';
-import * as T from './three.module.js?v=8e5a37ffd7ed';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=abc204ff535c';
+import * as T from './three.module.js?v=abc204ff535c';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -65,7 +65,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid} from './battle.js?v=8e5a37ffd7ed';
+import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid,deploymentZones} from './battle.js?v=abc204ff535c';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -176,12 +176,17 @@ function fieldZone(x,z,w,d,color,parent){
  const mat=new T.MeshBasicMaterial({color,transparent:true,opacity:.13,depthWrite:false});
  const o=new T.Mesh(geo.box,mat);o.position.set(x,.22,z);o.scale.set(w,.014,d);parent.add(o);return o;
 }
-const deployZone=fieldZone(0,5.55,12.76,7.8,teal,landmarks),bridgeZones=[-3,3].map(x=>fieldZone(x,0,2.38,3.3,gold,landmarks));
+const deployZones=Array.from({length:3},()=>fieldZone(0,0,1,1,teal,landmarks)),bridgeZones=[-3,3].map(x=>fieldZone(x,0,2.38,3.3,gold,landmarks));
 const marker=group(landmarks), rangeRing=ring(1,gold,marker);
 const jumpMarkers=[1,2,3].map((n)=>{const a=group(landmarks);ring(.5,gold,a);for(let i=0;i<n;i++)mesh('box',gold,(i-(n-1)/2)*.14,.28,0,.085,.38,.085,a);return a});
 let game,state='ready',slot=0,aim=null;
 function preview(){
- const id=game.teams[1].hand[slot];landmarks.visible=state==='play';deployZone.visible=cards[id].hp>0;
+ const id=game.teams[1].hand[slot];landmarks.visible=state==='play';
+ const zones=cards[id].hp>0?deploymentZones(game,1,id):[];
+ deployZones.forEach((o,i)=>{
+  const r=zones[i];o.visible=Boolean(r);
+  if(r){o.position.x=(r.xmin+r.xmax)/2;o.position.z=(r.zmin+r.zmax)/2;o.scale.x=r.xmax-r.xmin;o.scale.z=r.zmax-r.zmin}
+ });
  bridgeZones.forEach(o=>o.visible=id===5);marker.visible=false;jumpMarkers.forEach(o=>o.visible=false);
  if(!aim||!valid(game,1,id,aim))return;
  if(id===4){chain(game,1,aim).forEach((v,i)=>{jumpMarkers[i].position.set(v.x,.21,v.z);jumpMarkers[i].visible=true});return}
@@ -443,7 +448,7 @@ canvas.onpointerup=e=>{if(state==='play'&&!drag&&e.isPrimary)deploy(locate(e))};
 let deployErrorTimer;
 function deploy(p){const c=cards[game.teams[1].hand[slot]];
  if(p&&play(game,1,slot,p)){aim=null;hand();ui();sync(0)}
- else {clearTimeout(deployErrorTimer);$('#deploy-error').textContent=game.teams[1].energy<c.cost?'星能不足 · 等待恢复':c.id===4?'请选择敌方士兵':c.id===5?'请点在左桥或右桥上':'请点己方河岸的空地';
+ else {clearTimeout(deployErrorTimer);$('#deploy-error').textContent=game.teams[1].energy<c.cost?'星能不足 · 等待恢复':c.id===4?'请选择敌方士兵':c.id===5?'请点在左桥或右桥上':'请点高亮部署区域内的空地';
   deployErrorTimer=setTimeout(()=>{$('#deploy-error').textContent=''},1500);
  }}
 const tray=$('#cards'),ghosts=new Map(),ghostMaterials=new Map();

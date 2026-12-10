@@ -57,14 +57,26 @@ function walkable(g,p){
  if(Math.abs(p.z)<1.55&&Math.abs(p.x-lane(g,p.x))>.88)return false;
  return !g.buildings.some(b=>b.hp>0&&Math.abs(b.x-p.x)<(b.core?1.55:.63)&&Math.abs(b.z-p.z)<(b.core?.98:.63));
 }
+// Captured lanes extend deployment to the fallen enemy tower's row.
+export function deploymentZones(g,side,id){
+ const fixed=cards[id].stationary,xmax=fixed?5.92:6.38,zmax=fixed?9:9.42,bank=fixed?2.1:1.65;
+ const zones=[{xmin:-xmax,xmax,zmin:side===1?bank:-zmax,zmax:side===1?zmax:-bank}];
+ for(const tower of g.buildings){
+  if(tower.side!==-side||tower.core||tower.hp>0)continue;
+  const depth=Math.abs(tower.z);
+  zones.push({xmin:tower.x<0?-xmax:0,xmax:tower.x<0?0:xmax,zmin:side===1?-depth:bank,zmax:side===1?-bank:depth});
+ }
+ return zones;
+}
 export function valid(g,side,id,p){
  if(id===4)return chain(g,side,p).length>0;
  if(id===5)return Math.abs(p.x-lane(g,p.x))<=1.22&&Math.abs(p.z)<=1.65;
  const fixed=cards[id].stationary;
- if(fixed&&(p.z*side<2.1||Math.abs(p.x)>5.92||Math.abs(p.z)>9))return false;
+ const zones=deploymentZones(g,side,id);
  if(g.units.some(u=>u.hp&&(fixed||u.stationary)&&distance(u,p)<(fixed&&u.stationary?1.12:.9)))return false;
  if(fixed&&g.buildings.some(b=>b.hp&&Math.abs(p.x-b.x)<(b.core?2.1:1.2)&&Math.abs(p.z-b.z)<(b.core?1.5:1.2)))return false;
- return p.z*side>=1.65&&Array.from({length:cards[id].count},(_,i)=>({x:p.x+(cards[id].count===2?(i-.5)*.54:0),z:p.z})).every(q=>walkable(g,q));
+ return Array.from({length:cards[id].count},(_,i)=>({x:p.x+(cards[id].count===2?(i-.5)*.54:0),z:p.z})).every(q=>
+  zones.some(r=>q.x>=r.xmin&&q.x<=r.xmax&&q.z>=r.zmin&&q.z<=r.zmax)&&walkable(g,q));
 }
 const point=u=>({x:u.x,z:u.z});
 function strike(g,source,target,kind,power,from,delay){
