@@ -1,4 +1,4 @@
-import {arenas,cards} from './battle.js?v=abc204ff535c';
+import {arenas,cards} from './battle.js?v=8378ec6cb689';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -8,7 +8,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=abc204ff535c';
+import {localRequest as sendRequest} from './local-campaign.js?v=8378ec6cb689';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -126,7 +126,7 @@ function collection(){
  return '<div class="collection-head"><nav class="book-tabs" aria-label="兵符册">'+
   button('卡组','decktab',deckTab)+button('收藏','alltab',!deckTab)+'</nav>'+
   '<div class="book-banner"><i aria-hidden="true">符</i><h2>'+(deckTab?'出战卡组':'全部收藏')+'</h2><small>'+count+'</small></div></div>'+
-  (deckTab?deckEditor():'<div class="card-wall" aria-label="全部收藏">'+cards.map(c=>cardFace(c.id)).join('')+'</div>');
+  (deckTab?deckEditor():'<div class="card-wall" aria-label="全部收藏">'+[...cards].sort((a,b)=>Number(Boolean(p.levels[b.id]))-Number(Boolean(p.levels[a.id]))||a.id-b.id).map(c=>cardFace(c.id)).join('')+'</div>');
 }
 function showCardDialog(infoOnly=false){
  const c=cards[focus],lv=profile.levels[focus],box=$('#card-dialog');
