@@ -41,9 +41,917 @@ export const cards=[
  ['雅典娜','神盾庇护','半径 2.2 格友方移动单位获得一次远程格挡。',3],
  ['司马懿','幽风退阵','半径 2 格敌方移动单位受到 45 伤害并被推开 1.2 格。',3]
 ].map(([name,title,desc,cost,hp,dmg,range,speed,count=1],id)=>({id,name,title,desc,cost,hp,dmg,range,speed,count,stationary:speed===0,civilization:hanCardIds.has(id)?'华夏文明':'希腊文明'}));
+// Append-only expansion: IDs 0–39 and existing saves remain unchanged.
+const expansionCards=[
+ {
+  "name": "白起",
+  "title": "武安破阵",
+  "cost": 5,
+  "hp": 390,
+  "dmg": 45,
+  "range": 1.3,
+  "speed": 1.15,
+  "role": "sword",
+  "ability": "splash",
+  "interval": 1.25,
+  "count": 1,
+  "civilization": "华夏文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.25 秒。攻击使目标周围 1.4 格内其他敌兵受到半额伤害。"
+ },
+ {
+  "name": "项羽",
+  "title": "霸王横扫",
+  "cost": 6,
+  "hp": 540,
+  "dmg": 58,
+  "range": 1.4,
+  "speed": 1.05,
+  "role": "spear",
+  "ability": "splash",
+  "interval": 1.4,
+  "count": 1,
+  "civilization": "华夏文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.4 秒。攻击使目标周围 1.4 格内其他敌兵受到半额伤害。"
+ },
+ {
+  "name": "霍去病",
+  "title": "封狼居胥",
+  "cost": 4,
+  "hp": 230,
+  "dmg": 33,
+  "range": 1.2,
+  "speed": 2.4,
+  "role": "cavalry",
+  "ability": "charge",
+  "interval": 1.05,
+  "count": 1,
+  "civilization": "华夏文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.05 秒。首次攻击造成双倍伤害。"
+ },
+ {
+  "name": "孙武",
+  "title": "兵法奇谋",
+  "cost": 3,
+  "hp": 0,
+  "dmg": 0,
+  "range": 2.5,
+  "speed": 0,
+  "role": "spell",
+  "ability": "haste",
+  "interval": 1,
+  "count": 1,
+  "civilization": "华夏文明",
+  "stationary": false,
+  "spell": "haste",
+  "spellRadius": 2.5,
+  "desc": "半径 2.5 格内友方移动单位速度提高 35%，持续 5 秒。"
+ },
+ {
+  "name": "秦始皇",
+  "title": "秦军号令",
+  "cost": 4,
+  "hp": 0,
+  "dmg": 0,
+  "range": 2.5,
+  "speed": 0,
+  "role": "spell",
+  "ability": "shield",
+  "interval": 1,
+  "count": 1,
+  "civilization": "华夏文明",
+  "stationary": false,
+  "spell": "shield",
+  "spellRadius": 2.5,
+  "desc": "半径 2.5 格内友方移动单位获得一次远程格挡。"
+ },
+ {
+  "name": "秦弩兵",
+  "title": "劲弩齐射",
+  "cost": 3,
+  "hp": 88,
+  "dmg": 25,
+  "range": 4,
+  "speed": 1.25,
+  "role": "crossbow",
+  "ability": "",
+  "interval": 1.15,
+  "count": 2,
+  "civilization": "华夏文明",
+  "stationary": false,
+  "desc": "双人部署。攻击间隔 1.15 秒。普通攻击。"
+ },
+ {
+  "name": "陌刀兵",
+  "title": "斩阵长刀",
+  "cost": 4,
+  "hp": 290,
+  "dmg": 38,
+  "range": 1.6,
+  "speed": 1.1,
+  "role": "sword",
+  "ability": "splash",
+  "interval": 1.25,
+  "count": 1,
+  "civilization": "华夏文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.25 秒。攻击使目标周围 1.4 格内其他敌兵受到半额伤害。"
+ },
+ {
+  "name": "虎贲军",
+  "title": "御前重卫",
+  "cost": 4,
+  "hp": 320,
+  "dmg": 31,
+  "range": 1.3,
+  "speed": 1.25,
+  "role": "shield",
+  "ability": "shield",
+  "interval": 1.1,
+  "count": 1,
+  "civilization": "华夏文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.1 秒。初始拥有一次敌兵远程普攻格挡。"
+ },
+ {
+  "name": "铁骑",
+  "title": "铁甲奔袭",
+  "cost": 4,
+  "hp": 260,
+  "dmg": 32,
+  "range": 1.15,
+  "speed": 2,
+  "role": "cavalry",
+  "ability": "charge",
+  "interval": 1.15,
+  "count": 1,
+  "civilization": "华夏文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.15 秒。首次攻击造成双倍伤害。"
+ },
+ {
+  "name": "战车",
+  "title": "车轮破阵",
+  "cost": 5,
+  "hp": 390,
+  "dmg": 37,
+  "range": 1.45,
+  "speed": 1.65,
+  "role": "chariot",
+  "ability": "siege",
+  "interval": 1.4,
+  "count": 1,
+  "civilization": "华夏文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.4 秒。对建筑造成双倍伤害。"
+ },
+ {
+  "name": "亚历山大大帝",
+  "title": "伙伴冲锋",
+  "cost": 5,
+  "hp": 350,
+  "dmg": 43,
+  "range": 1.35,
+  "speed": 2,
+  "role": "cavalry",
+  "ability": "charge",
+  "interval": 1.2,
+  "count": 1,
+  "civilization": "希腊文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.2 秒。首次攻击造成双倍伤害。"
+ },
+ {
+  "name": "列奥尼达",
+  "title": "温泉关壁垒",
+  "cost": 5,
+  "hp": 440,
+  "dmg": 36,
+  "range": 1.4,
+  "speed": 1.05,
+  "role": "shield",
+  "ability": "shield",
+  "interval": 1.05,
+  "count": 1,
+  "civilization": "希腊文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.05 秒。初始拥有一次敌兵远程普攻格挡。"
+ },
+ {
+  "name": "赫克托尔",
+  "title": "特洛伊之盾",
+  "cost": 4,
+  "hp": 310,
+  "dmg": 33,
+  "range": 1.2,
+  "speed": 1.35,
+  "role": "shield",
+  "ability": "shield",
+  "interval": 1,
+  "count": 1,
+  "civilization": "希腊文明",
+  "stationary": false,
+  "desc": "攻击间隔 1 秒。初始拥有一次敌兵远程普攻格挡。"
+ },
+ {
+  "name": "斯巴达重步兵",
+  "title": "圆盾长矛",
+  "cost": 4,
+  "hp": 185,
+  "dmg": 24,
+  "range": 1.5,
+  "speed": 1.05,
+  "role": "shield",
+  "ability": "shield",
+  "interval": 1.15,
+  "count": 2,
+  "civilization": "希腊文明",
+  "stationary": false,
+  "desc": "双人部署。攻击间隔 1.15 秒。初始拥有一次敌兵远程普攻格挡。"
+ },
+ {
+  "name": "马其顿长枪兵",
+  "title": "萨里沙方阵",
+  "cost": 3,
+  "hp": 110,
+  "dmg": 22,
+  "range": 1.9,
+  "speed": 1.15,
+  "role": "spear",
+  "ability": "",
+  "interval": 1.1,
+  "count": 2,
+  "civilization": "希腊文明",
+  "stationary": false,
+  "desc": "双人部署。攻击间隔 1.1 秒。普通攻击。"
+ },
+ {
+  "name": "伙伴骑兵",
+  "title": "重骑突击",
+  "cost": 4,
+  "hp": 210,
+  "dmg": 35,
+  "range": 1.2,
+  "speed": 2.2,
+  "role": "cavalry",
+  "ability": "charge",
+  "interval": 1.15,
+  "count": 1,
+  "civilization": "希腊文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.15 秒。首次攻击造成双倍伤害。"
+ },
+ {
+  "name": "凯撒",
+  "title": "军团锋芒",
+  "cost": 5,
+  "hp": 350,
+  "dmg": 42,
+  "range": 1.2,
+  "speed": 1.25,
+  "role": "sword",
+  "ability": "rally",
+  "interval": 1.05,
+  "count": 1,
+  "civilization": "罗马文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.05 秒。部署时令 2.5 格内友方移动单位速度提高 35%，持续 3 秒。"
+ },
+ {
+  "name": "西庇阿",
+  "title": "非洲征服者",
+  "cost": 4,
+  "hp": 275,
+  "dmg": 37,
+  "range": 1.3,
+  "speed": 1.45,
+  "role": "sword",
+  "ability": "execute",
+  "interval": 1.05,
+  "count": 1,
+  "civilization": "罗马文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.05 秒。对生命低于一半的敌兵造成双倍伤害。"
+ },
+ {
+  "name": "图拉真",
+  "title": "帝国军威",
+  "cost": 5,
+  "hp": 400,
+  "dmg": 40,
+  "range": 1.25,
+  "speed": 1.1,
+  "role": "shield",
+  "ability": "shield",
+  "interval": 1.2,
+  "count": 1,
+  "civilization": "罗马文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.2 秒。初始拥有一次敌兵远程普攻格挡。"
+ },
+ {
+  "name": "罗马军团",
+  "title": "盾墙推进",
+  "cost": 4,
+  "hp": 160,
+  "dmg": 24,
+  "range": 1.25,
+  "speed": 1.15,
+  "role": "shield",
+  "ability": "shield",
+  "interval": 1.15,
+  "count": 2,
+  "civilization": "罗马文明",
+  "stationary": false,
+  "desc": "双人部署。攻击间隔 1.15 秒。初始拥有一次敌兵远程普攻格挡。"
+ },
+ {
+  "name": "百夫长",
+  "title": "军团领队",
+  "cost": 3,
+  "hp": 220,
+  "dmg": 25,
+  "range": 1.2,
+  "speed": 1.45,
+  "role": "sword",
+  "ability": "rally",
+  "interval": 1,
+  "count": 1,
+  "civilization": "罗马文明",
+  "stationary": false,
+  "desc": "攻击间隔 1 秒。部署时令 2.5 格内友方移动单位速度提高 35%，持续 3 秒。"
+ },
+ {
+  "name": "禁卫军",
+  "title": "皇室铁盾",
+  "cost": 5,
+  "hp": 420,
+  "dmg": 39,
+  "range": 1.25,
+  "speed": 1.1,
+  "role": "shield",
+  "ability": "shield",
+  "interval": 1.2,
+  "count": 1,
+  "civilization": "罗马文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.2 秒。初始拥有一次敌兵远程普攻格挡。"
+ },
+ {
+  "name": "蝎弩",
+  "title": "罗马远射机关",
+  "cost": 4,
+  "hp": 250,
+  "dmg": 42,
+  "range": 4.7,
+  "speed": 0,
+  "role": "siege",
+  "ability": "",
+  "interval": 1.65,
+  "count": 1,
+  "civilization": "罗马文明",
+  "stationary": true,
+  "desc": "部署固定机关，持续 28 秒。攻击间隔 1.65 秒。普通攻击。"
+ },
+ {
+  "name": "朗纳尔",
+  "title": "北海突袭",
+  "cost": 4,
+  "hp": 300,
+  "dmg": 35,
+  "range": 1.3,
+  "speed": 1.6,
+  "role": "axe",
+  "ability": "rally",
+  "interval": 1.1,
+  "count": 1,
+  "civilization": "维京文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.1 秒。部署时令 2.5 格内友方移动单位速度提高 35%，持续 3 秒。"
+ },
+ {
+  "name": "比约恩",
+  "title": "铁骨狂怒",
+  "cost": 5,
+  "hp": 420,
+  "dmg": 40,
+  "range": 1.3,
+  "speed": 1.2,
+  "role": "axe",
+  "ability": "rage",
+  "interval": 1.2,
+  "count": 1,
+  "civilization": "维京文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.2 秒。生命低于一半时攻击间隔缩短至 0.6 秒。"
+ },
+ {
+  "name": "伊瓦尔",
+  "title": "破盾突击",
+  "cost": 4,
+  "hp": 240,
+  "dmg": 37,
+  "range": 1.3,
+  "speed": 1.65,
+  "role": "axe",
+  "ability": "execute",
+  "interval": 1.05,
+  "count": 1,
+  "civilization": "维京文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.05 秒。对生命低于一半的敌兵造成双倍伤害。"
+ },
+ {
+  "name": "狂战士",
+  "title": "狂怒双斧",
+  "cost": 3,
+  "hp": 200,
+  "dmg": 26,
+  "range": 1.1,
+  "speed": 1.65,
+  "role": "axe",
+  "ability": "rage",
+  "interval": 1,
+  "count": 1,
+  "civilization": "维京文明",
+  "stationary": false,
+  "desc": "攻击间隔 1 秒。生命低于一半时攻击间隔缩短至 0.6 秒。"
+ },
+ {
+  "name": "盾斧兵",
+  "title": "北境盾阵",
+  "cost": 3,
+  "hp": 135,
+  "dmg": 22,
+  "range": 1.15,
+  "speed": 1.3,
+  "role": "shield",
+  "ability": "shield",
+  "interval": 1.15,
+  "count": 2,
+  "civilization": "维京文明",
+  "stationary": false,
+  "desc": "双人部署。攻击间隔 1.15 秒。初始拥有一次敌兵远程普攻格挡。"
+ },
+ {
+  "name": "维京掷斧手",
+  "title": "飞斧投掷",
+  "cost": 3,
+  "hp": 130,
+  "dmg": 29,
+  "range": 3.2,
+  "speed": 1.35,
+  "role": "throw",
+  "ability": "",
+  "interval": 1.25,
+  "count": 1,
+  "civilization": "维京文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.25 秒。普通攻击。"
+ },
+ {
+  "name": "拉美西斯二世",
+  "title": "法老战车",
+  "cost": 5,
+  "hp": 350,
+  "dmg": 40,
+  "range": 3.4,
+  "speed": 1.7,
+  "role": "chariot",
+  "ability": "splash",
+  "interval": 1.5,
+  "count": 1,
+  "civilization": "埃及文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.5 秒。攻击使目标周围 1.4 格内其他敌兵受到半额伤害。"
+ },
+ {
+  "name": "图特摩斯三世",
+  "title": "尼罗突击",
+  "cost": 4,
+  "hp": 260,
+  "dmg": 35,
+  "range": 1.25,
+  "speed": 1.65,
+  "role": "spear",
+  "ability": "charge",
+  "interval": 1.05,
+  "count": 1,
+  "civilization": "埃及文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.05 秒。首次攻击造成双倍伤害。"
+ },
+ {
+  "name": "埃及战车",
+  "title": "沙漠弓车",
+  "cost": 4,
+  "hp": 245,
+  "dmg": 30,
+  "range": 3.5,
+  "speed": 1.8,
+  "role": "chariot",
+  "ability": "",
+  "interval": 1.15,
+  "count": 1,
+  "civilization": "埃及文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.15 秒。普通攻击。"
+ },
+ {
+  "name": "法老卫队",
+  "title": "黄金盾卫",
+  "cost": 4,
+  "hp": 180,
+  "dmg": 23,
+  "range": 1.25,
+  "speed": 1.1,
+  "role": "shield",
+  "ability": "shield",
+  "interval": 1.15,
+  "count": 2,
+  "civilization": "埃及文明",
+  "stationary": false,
+  "desc": "双人部署。攻击间隔 1.15 秒。初始拥有一次敌兵远程普攻格挡。"
+ },
+ {
+  "name": "祭司",
+  "title": "圣河祝福",
+  "cost": 3,
+  "hp": 135,
+  "dmg": 12,
+  "range": 3,
+  "speed": 1.1,
+  "role": "staff",
+  "ability": "heal",
+  "interval": 1.7,
+  "count": 1,
+  "civilization": "埃及文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.7 秒。优先治疗 2.8 格内受伤友军，每次恢复 35 生命；无治疗目标时普通攻击。"
+ },
+ {
+  "name": "埃及弓箭手",
+  "title": "尼罗箭雨",
+  "cost": 3,
+  "hp": 75,
+  "dmg": 18,
+  "range": 3.8,
+  "speed": 1.35,
+  "role": "bow",
+  "ability": "",
+  "interval": 0.95,
+  "count": 2,
+  "civilization": "埃及文明",
+  "stationary": false,
+  "desc": "双人部署。攻击间隔 0.95 秒。普通攻击。"
+ },
+ {
+  "name": "铁木真",
+  "title": "苍狼突袭",
+  "cost": 5,
+  "hp": 320,
+  "dmg": 40,
+  "range": 1.25,
+  "speed": 2.3,
+  "role": "cavalry",
+  "ability": "rally",
+  "interval": 1.15,
+  "count": 1,
+  "civilization": "蒙古文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.15 秒。部署时令 2.5 格内友方移动单位速度提高 35%，持续 3 秒。"
+ },
+ {
+  "name": "速不台",
+  "title": "草原合围",
+  "cost": 4,
+  "hp": 0,
+  "dmg": 0,
+  "range": 2.3,
+  "speed": 0,
+  "role": "spell",
+  "ability": "slow",
+  "interval": 1,
+  "count": 1,
+  "civilization": "蒙古文明",
+  "stationary": false,
+  "spell": "slow",
+  "spellRadius": 2.3,
+  "desc": "半径 2.3 格内敌兵受到 65 伤害并减速 35%，持续 3 秒。"
+ },
+ {
+  "name": "蒙古弓骑兵",
+  "title": "骑射游击",
+  "cost": 4,
+  "hp": 165,
+  "dmg": 25,
+  "range": 3.6,
+  "speed": 2.15,
+  "role": "mountedBow",
+  "ability": "slow",
+  "interval": 1.1,
+  "count": 1,
+  "civilization": "蒙古文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.1 秒。攻击令敌兵减速 35%，持续 1.5 秒。"
+ },
+ {
+  "name": "怯薛军",
+  "title": "大汗亲卫",
+  "cost": 4,
+  "hp": 275,
+  "dmg": 33,
+  "range": 1.25,
+  "speed": 1.95,
+  "role": "cavalry",
+  "ability": "shield",
+  "interval": 1.1,
+  "count": 1,
+  "civilization": "蒙古文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.1 秒。初始拥有一次敌兵远程普攻格挡。"
+ },
+ {
+  "name": "蒙古重装骑兵",
+  "title": "铁蹄冲阵",
+  "cost": 5,
+  "hp": 350,
+  "dmg": 39,
+  "range": 1.3,
+  "speed": 1.8,
+  "role": "cavalry",
+  "ability": "charge",
+  "interval": 1.3,
+  "count": 1,
+  "civilization": "蒙古文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.3 秒。首次攻击造成双倍伤害。"
+ },
+ {
+  "name": "源义经",
+  "title": "八艘飞渡",
+  "cost": 4,
+  "hp": 245,
+  "dmg": 34,
+  "range": 1.2,
+  "speed": 1.85,
+  "role": "sword",
+  "ability": "execute",
+  "interval": 0.95,
+  "count": 1,
+  "civilization": "日本文明",
+  "stationary": false,
+  "desc": "攻击间隔 0.95 秒。对生命低于一半的敌兵造成双倍伤害。"
+ },
+ {
+  "name": "武田信玄",
+  "title": "风林火山",
+  "cost": 5,
+  "hp": 340,
+  "dmg": 39,
+  "range": 1.3,
+  "speed": 1.95,
+  "role": "cavalry",
+  "ability": "rally",
+  "interval": 1.2,
+  "count": 1,
+  "civilization": "日本文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.2 秒。部署时令 2.5 格内友方移动单位速度提高 35%，持续 3 秒。"
+ },
+ {
+  "name": "本多忠胜",
+  "title": "蜻蛉切",
+  "cost": 5,
+  "hp": 420,
+  "dmg": 46,
+  "range": 1.75,
+  "speed": 1.15,
+  "role": "spear",
+  "ability": "splash",
+  "interval": 1.3,
+  "count": 1,
+  "civilization": "日本文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.3 秒。攻击使目标周围 1.4 格内其他敌兵受到半额伤害。"
+ },
+ {
+  "name": "德川家康",
+  "title": "三河坚阵",
+  "cost": 4,
+  "hp": 310,
+  "dmg": 30,
+  "range": 1.25,
+  "speed": 1.25,
+  "role": "shield",
+  "ability": "shield",
+  "interval": 1.05,
+  "count": 1,
+  "civilization": "日本文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.05 秒。初始拥有一次敌兵远程普攻格挡。"
+ },
+ {
+  "name": "武士",
+  "title": "居合斩",
+  "cost": 3,
+  "hp": 215,
+  "dmg": 30,
+  "range": 1.15,
+  "speed": 1.55,
+  "role": "sword",
+  "ability": "execute",
+  "interval": 1.05,
+  "count": 1,
+  "civilization": "日本文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.05 秒。对生命低于一半的敌兵造成双倍伤害。"
+ },
+ {
+  "name": "足轻",
+  "title": "长枪合阵",
+  "cost": 2,
+  "hp": 80,
+  "dmg": 15,
+  "range": 1.55,
+  "speed": 1.35,
+  "role": "spear",
+  "ability": "",
+  "interval": 1.1,
+  "count": 2,
+  "civilization": "日本文明",
+  "stationary": false,
+  "desc": "双人部署。攻击间隔 1.1 秒。普通攻击。"
+ },
+ {
+  "name": "铁炮兵",
+  "title": "火绳枪齐射",
+  "cost": 4,
+  "hp": 105,
+  "dmg": 46,
+  "range": 4.4,
+  "speed": 1.05,
+  "role": "gun",
+  "ability": "",
+  "interval": 1.8,
+  "count": 1,
+  "civilization": "日本文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.8 秒。普通攻击。"
+ },
+ {
+  "name": "骑马武士",
+  "title": "马上突击",
+  "cost": 4,
+  "hp": 215,
+  "dmg": 35,
+  "range": 1.3,
+  "speed": 2.05,
+  "role": "cavalry",
+  "ability": "charge",
+  "interval": 1.15,
+  "count": 1,
+  "civilization": "日本文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.15 秒。首次攻击造成双倍伤害。"
+ },
+ {
+  "name": "理查一世",
+  "title": "狮心冲锋",
+  "cost": 5,
+  "hp": 370,
+  "dmg": 43,
+  "range": 1.3,
+  "speed": 1.8,
+  "role": "cavalry",
+  "ability": "charge",
+  "interval": 1.25,
+  "count": 1,
+  "civilization": "中世纪欧洲文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.25 秒。首次攻击造成双倍伤害。"
+ },
+ {
+  "name": "贞德",
+  "title": "圣旗鼓舞",
+  "cost": 4,
+  "hp": 245,
+  "dmg": 20,
+  "range": 1.3,
+  "speed": 1.35,
+  "role": "staff",
+  "ability": "heal",
+  "interval": 1.5,
+  "count": 1,
+  "civilization": "中世纪欧洲文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.5 秒。优先治疗 2.8 格内受伤友军，每次恢复 35 生命；无治疗目标时普通攻击。"
+ },
+ {
+  "name": "查理曼",
+  "title": "法兰克军威",
+  "cost": 5,
+  "hp": 390,
+  "dmg": 39,
+  "range": 1.25,
+  "speed": 1.25,
+  "role": "sword",
+  "ability": "rally",
+  "interval": 1.2,
+  "count": 1,
+  "civilization": "中世纪欧洲文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.2 秒。部署时令 2.5 格内友方移动单位速度提高 35%，持续 3 秒。"
+ },
+ {
+  "name": "亚瑟王",
+  "title": "王者圣剑",
+  "cost": 5,
+  "hp": 360,
+  "dmg": 46,
+  "range": 1.3,
+  "speed": 1.35,
+  "role": "sword",
+  "ability": "splash",
+  "interval": 1.25,
+  "count": 1,
+  "civilization": "中世纪欧洲文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.25 秒。攻击使目标周围 1.4 格内其他敌兵受到半额伤害。"
+ },
+ {
+  "name": "重甲骑士",
+  "title": "重甲冲锋",
+  "cost": 5,
+  "hp": 360,
+  "dmg": 41,
+  "range": 1.3,
+  "speed": 1.75,
+  "role": "cavalry",
+  "ability": "charge",
+  "interval": 1.3,
+  "count": 1,
+  "civilization": "中世纪欧洲文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.3 秒。首次攻击造成双倍伤害。"
+ },
+ {
+  "name": "长弓手",
+  "title": "百步长弓",
+  "cost": 3,
+  "hp": 100,
+  "dmg": 29,
+  "range": 4.8,
+  "speed": 1.2,
+  "role": "bow",
+  "ability": "",
+  "interval": 1.5,
+  "count": 1,
+  "civilization": "中世纪欧洲文明",
+  "stationary": false,
+  "desc": "攻击间隔 1.5 秒。普通攻击。"
+ },
+ {
+  "name": "十字军",
+  "title": "十字盾墙",
+  "cost": 4,
+  "hp": 175,
+  "dmg": 25,
+  "range": 1.25,
+  "speed": 1.15,
+  "role": "shield",
+  "ability": "shield",
+  "interval": 1.15,
+  "count": 2,
+  "civilization": "中世纪欧洲文明",
+  "stationary": false,
+  "desc": "双人部署。攻击间隔 1.15 秒。初始拥有一次敌兵远程普攻格挡。"
+ },
+ {
+  "name": "攻城投石车",
+  "title": "巨石投射",
+  "cost": 5,
+  "hp": 310,
+  "dmg": 53,
+  "range": 4.8,
+  "speed": 0,
+  "role": "catapult",
+  "ability": "splash",
+  "interval": 2,
+  "count": 1,
+  "civilization": "中世纪欧洲文明",
+  "stationary": true,
+  "desc": "部署固定机关，持续 28 秒。攻击间隔 2 秒。攻击使目标周围 1.4 格内其他敌兵受到半额伤害。"
+ }
+];
+for(const card of expansionCards)cards.push({...card,id:cards.length});
+export const civilizations=[...new Set(cards.map(c=>c.civilization))];
 export const cardType=c=>c.hp?'summon':'consumable';
 export const cardTypeName=c=>c.hp?'召唤卡':'消耗卡';
 export const marks=Array.from('矛羽弩翼霆風岳盾騎戍龍膽箭刃陣月岩踵衛魂弦砲烽锤戟骑弓阵狮镜猎斧焰冰火潮医战盾风');
+marks.push(...expansionCards.map(c=>c.name[0]));
 export const isHan=id=>cards[id]?.civilization==='华夏文明';
 export const startsUnlocked=id=>id<8||id===10||id===15||(id>=20&&id<=22);
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
@@ -56,8 +964,12 @@ export const arenas=[
 export const lane=(g,x)=>x<0?-g.arena.bridge:g.arena.bridge;
 const deck=(order=[0,1,2,3,4,5,6,7],levels=[])=>({energy:6,hand:order.slice(0,4),queue:order.slice(4),levels});
 export function battle(profile,arena=arenas[0]){
- const rival=arena===arenas[1]?[25,19,26,27,34,14,18,33]:
-  arena===arenas[2]?[28,29,30,1,35,31,37,32]:undefined;
+ const rivalPools=[
+  ['白起','秦弩兵','铁骑','孙武','凯撒','罗马军团','蝎弩','秦始皇'],
+  ['铁木真','蒙古弓骑兵','速不台','怯薛军','拉美西斯二世','祭司','法老卫队','埃及弓箭手'],
+  ['朗纳尔','盾斧兵','维京掷斧手','本多忠胜','铁炮兵','重甲骑士','长弓手','攻城投石车']
+ ];
+ const rival=rivalPools[Math.max(0,arenas.indexOf(arena))].map(name=>cards.find(c=>c.name===name).id);
  const buildings=[];
  for(const side of [1,-1])for(const x of [0,-arena.tower,arena.tower]){
  const core=x===0,hp=core?1450:820;
@@ -88,12 +1000,14 @@ export function deploymentZones(g,side,id){
  }
  return zones;
 }
-export const spellRadii={34:2,35:2.2,36:2.2,37:2.4,38:2.2,39:2};
+export const spellRadii={34:2,35:2.2,36:2.2,37:2.4,38:2.2,39:2,...Object.fromEntries(cards.filter(c=>c.spell).map(c=>[c.id,c.spellRadius]))};
+const spellMode=id=>cards[id]?.spell||({34:'fire',35:'slow',36:'heal',37:'haste',38:'shield',39:'push'})[id];
+const allySpell=id=>['heal','haste','shield'].includes(spellMode(id));
 export function spellTargets(g,side,id,p){
- const ally=id>=36&&id<=38;
- const pool=id===34?[...g.units,...g.buildings]:g.units;
+ const mode=spellMode(id),ally=allySpell(id);
+ const pool=mode==='fire'?[...g.units,...g.buildings]:g.units;
  return pool.filter(u=>u.hp>0&&u.side===(ally?side:-side)&&distance(u,p)<=spellRadii[id]&&
-  (id===36?u.hp<u.max:(id===37||id===38||id===39)?!u.stationary:true));
+  (mode==='heal'?u.hp<u.max:['haste','shield','push'].includes(mode)?!u.stationary:true));
 }
 export function valid(g,side,id,p){
  if(!cards[id]||!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
@@ -123,20 +1037,21 @@ export function play(g,side,slot,p){
  if(id===4){let last={x:p.x-.5,z:p.z-1};chain(g,side,p).forEach((u,i)=>{strike(g,null,u,'bolt',Math.round([95,65,45][i]*factor),last,i*.09);last=point(u)})}
  else if(id===5){const x=lane(g,p.x);g.winds=g.winds.filter(w=>w.side!==side||w.x!==x);g.winds.push({x,z:0,side,left:6*factor})}
  else if(spellRadii[id]){
-  const targets=spellTargets(g,side,id,p);
+  const mode=spellMode(id),targets=spellTargets(g,side,id,p);
   g.events.push({kind:'spell',spell:id,to:point(p),radius:spellRadii[id]});
   for(const u of targets){
-   if(id===36){const amount=Math.min(u.max-u.hp,Math.round(95*factor));u.hp+=amount;g.events.push({kind:'heal',target:u,to:point(u),hp:u.hp,amount,side})}
-   else if(id===37)u.haste=Math.max(u.haste||0,5*factor);
-   else if(id===38)u.shield=true;
+   if(mode==='heal'){const amount=Math.min(u.max-u.hp,Math.round(95*factor));u.hp+=amount;g.events.push({kind:'heal',target:u,to:point(u),hp:u.hp,amount,side})}
+   else if(mode==='haste')u.haste=Math.max(u.haste||0,5*factor);
+   else if(mode==='shield')u.shield=true;
    else{
-    strike(g,null,u,'bolt',Math.round((id===34?(u.building?35:100):id===35?55:45)*factor),p,0);
-    if(id===35&&!u.building)u.slow=Math.max(u.slow||0,3*factor);
-    if(id===39&&!u.stationary&&u.hp){const dx=u.x-p.x,dz=u.z-p.z,d=Math.hypot(dx,dz);u.push={x:d?dx/d:0,z:d?dz/d:-side,left:u.id===6?.6:1.2}}
+    strike(g,null,u,'bolt',Math.round((mode==='fire'?(u.building?35:100):mode==='slow'?(c.spell?65:55):45)*factor),p,0);
+    if(mode==='slow'&&!u.building)u.slow=Math.max(u.slow||0,3*factor);
+    if(mode==='push'&&!u.stationary&&u.hp){const dx=u.x-p.x,dz=u.z-p.z,d=Math.hypot(dx,dz);u.push={x:d?dx/d:0,z:d?dz/d:-side,left:u.id===6?.6:1.2}}
    }
   }
  }
- else for(let i=0;i<c.count;i++){const x=p.x+(c.count===2?(i-.5)*.54:0);g.units.push({...c,x,z:p.z,side,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,life:({20:30,21:28,22:24,32:26,33:25})[id],lane:lane(g,p.x),used:false,shield:[7,18,24,29].includes(id),haste:0,facing:{x:0,z:-side}})}
+ else for(let i=0;i<c.count;i++){const x=p.x+(c.count===2?(i-.5)*.54:0);g.units.push({...c,x,z:p.z,side,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,life:({20:30,21:28,22:24,32:26,33:25})[id]??(c.stationary?28:undefined),lane:lane(g,p.x),used:false,shield:[7,18,24,29].includes(id)||c.ability==='shield',haste:0,facing:{x:0,z:-side}})}
+ if(c.ability==='rally'&&c.hp){for(const u of g.units)if(u.side===side&&u.hp&&!u.stationary&&distance(u,p)<=2.5)u.haste=Math.max(u.haste||0,3*factor);g.events.push({kind:'haste',to:point(p)})}
  return true;
 }
 export function downwind(g,u){return (u.id===2||u.id===7)&&g.winds.some(w=>w.side===u.side&&distance(u,w)<=3)}
@@ -145,18 +1060,18 @@ function slide(g,u,dx,dz){
 }
 function attack(g,u,target,enemies){
  const intervals={12:1.6,13:.55,16:1.7,20:.65,21:2,23:1.5,24:.8,26:.65,32:1.3,33:1.1};
- u.cd=u.id===17&&u.hp<u.max/2?.6:intervals[u.id]||1;
+ u.cd=(u.id===17||u.ability==='rage')&&u.hp<u.max/2?.6:u.interval||intervals[u.id]||1;
  if(!u.building&&!u.stationary&&g.units.some(v=>v.id===22&&v.side===u.side&&v.hp>0&&distance(v,u)<=v.range))u.cd*=.75;
- const firstCharge=(u.id===11||u.id===25)&&!u.used;
- const siege=(u.id===14||u.id===31)&&(target.building||target.stationary);
- const execute=u.id===19&&!target.building&&target.hp<target.max/2;
+ const firstCharge=(u.id===11||u.id===25||u.ability==='charge')&&!u.used;
+ const siege=(u.id===14||u.id===31||u.ability==='siege')&&(target.building||target.stationary);
+ const execute=(u.id===19||u.ability==='execute')&&!target.building&&target.hp<target.max/2;
  const power=(firstCharge||siege||execute)?2*u.dmg:u.dmg;
  const kind=u.range>2?'shot':'hit';
  const blocked=target.shield&&kind==='shot'&&!u.building;
  strike(g,u,target,kind,power,point(u),0);
  if(firstCharge)u.used=true;
- if([15,30,33].includes(u.id)&&!target.building&&!blocked)target.slow=Math.max(target.slow||0,1.5);
- const radius=u.id===10?1.3:(u.id===16||u.id===21)?1.5:[28,32].includes(u.id)?1.4:0;
+ if(([15,30,33].includes(u.id)||u.ability==='slow')&&!target.building&&!blocked)target.slow=Math.max(target.slow||0,1.5);
+ const radius=u.id===10?1.3:(u.id===16||u.id===21)?1.5:([28,32].includes(u.id)||u.ability==='splash')?1.4:0;
  if(radius){
   for(const other of enemies)if(other!==target&&distance(other,target)<=radius){
    strike(g,u,other,kind,Math.round(u.dmg*.5),point(u),0);
@@ -177,6 +1092,10 @@ function act(g,u,dt){
  const hits=enemies.filter(v=>{let d=distance(u,v);return !v.stationary&&d<=2&&((v.x-u.x)*u.facing.x+(v.z-u.z)*u.facing.z)>=d*.5});
  if(hits.length){u.used=true;g.events.push({kind:'roar',to:point(u)});for(const v of hits){const d=distance(u,v)||1;v.push={x:(v.x-u.x)/d,z:(v.z-u.z)/d,left:v.id===6?.6:1.2}}}
  }
+ }
+ if(u.ability==='heal'&&u.cd<=0){
+  const ally=nearest(u,g.units.filter(v=>v!==u&&v.side===u.side&&v.hp>0&&v.hp<v.max&&distance(u,v)<=2.8));
+  if(ally){const amount=Math.min(ally.max-ally.hp,Math.round(35*(u.max/cards[u.id].hp)));ally.hp+=amount;u.cd=u.interval;g.events.push({kind:'heal',target:ally,to:point(ally),hp:ally.hp,amount,side:u.side});return}
  }
  const targets=(u.building||u.stationary)?enemies:enemies.concat(g.buildings.filter(v=>v.side!==u.side&&v.hp>0));
  const wind=downwind(g,u);
@@ -203,8 +1122,8 @@ function decide(g){
  function use(id,p,reserve=0){const slot=t.hand.indexOf(id);return slot>=0&&t.energy>=cards[id].cost+reserve&&play(g,s,slot,p)}
  for(const u of foes){if(chain(g,s,u).filter((v,i)=>v.hp<=[95,65,45][i]).length>=2&&use(4,u))return}
  for(const id of t.hand.filter(id=>spellRadii[id])){
-  const candidates=(id>=36&&id<=38)?allies:foes;
-  for(const u of candidates)if((spellTargets(g,s,id,u).length>=2||urgent&&id!==36&&id!==37&&id!==38)&&use(id,u))return;
+  const candidates=allySpell(id)?allies:foes;
+  for(const u of candidates)if((spellTargets(g,s,id,u).length>=2||urgent&&!allySpell(id))&&use(id,u))return;
  }
  const pressure=x=>foes.filter(u=>u.lane===x).length;
  const right=g.arena.bridge,left=-right;
@@ -253,10 +1172,46 @@ const motifs=[
  'M25 97q33-42 85-22t47-22q-5 36-47 34t-85 18z M26 125q45-28 85-7t48-14q-15 35-48 24t-85 4z M44 150q33-17 63-4l-3 10q-30-12-60 1z'
 ];
 export function cardArtStyle(id){
+ if(id>=40)return expansionArt(cards[id]);
  if(id<23)return 'background-position:'+(id%6)*20+'% '+(Math.floor(id/6)*100/3)+'%';
  const k=id-23,col=artColors[k];
  const unit='<path d="M47 164l12-64 37-20 37 20 12 64z" fill="#314e50"/><path d="M58 110l38 20 37-20-10 54H69z" fill="'+col+'"/><path d="M69 63l27-13 27 13 7 34-34 25-34-25z" fill="#d9b383"/><path d="M61 70l13-27 44-1 16 28-38 10z" fill="'+col+'"/><path d="M76 85h10m20 0h10" stroke="#35342e" stroke-width="6"/>';
  const tower='<path d="M41 158h110l-10 18H51z" fill="#797363"/><path d="M62 145V86h68v59z" fill="#916c4c"/><path d="M47 86l49-30 49 30-11 14H58z" fill="#526f70"/>';
  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="192" height="232" viewBox="0 0 192 232"><defs><radialGradient id="a"><stop stop-color="'+col+'"/><stop offset="1" stop-color="#293b3c"/></radialGradient></defs><rect width="192" height="232" fill="url(#a)"/><circle cx="96" cy="94" r="73" fill="none" stroke="#e7d3a0" opacity=".3" stroke-width="2"/><circle cx="96" cy="94" r="60" fill="none" stroke="#e7d3a0" opacity=".2"/><ellipse cx="96" cy="168" rx="66" ry="15" fill="#192d30" opacity=".5"/>'+(k<9?unit:k<11?tower:'')+'<path d="'+motifs[k]+'" fill="'+(k===9||k===11?'#ffbf68':k===10||k===12?'#b9edf8':'#e5dbb6')+'" stroke="#bca578" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+ return 'background-image:url(data:image/svg+xml,'+encodeURIComponent(svg).replace(/\(/g,'%28').replace(/\)/g,'%29')+');background-size:cover;background-position:center';
+}
+
+export const civilizationColors={'华夏文明':'#b66d50','希腊文明':'#517c9e','罗马文明':'#a44a42','维京文明':'#6d8791','埃及文明':'#ba9350','蒙古文明':'#67866d','日本文明':'#9d5262','中世纪欧洲文明':'#636d9a'};
+function expansionArt(c){
+ const col=civilizationColors[c.civilization],variant=c.id%5;
+ const horse=['cavalry','mountedBow','chariot'].includes(c.role)?'<path d="M25 153l28-38 78 1 32 30-13 22H37z" fill="#79593e"/><path d="M125 124l13-40 24 11 7 28-23 13z" fill="#ad8157"/><path d="M42 163v17m88-17v17" stroke="#432e29" stroke-width="9"/>':'';
+ const person='<path d="M47 164l12-64 37-20 37 20 12 64z" fill="#304747"/><path d="M58 110l38 20 37-20-10 54H69z" fill="'+col+'"/><path d="M69 63l27-13 27 13 7 34-34 25-34-25z" fill="#d9b383"/><path d="M61 70l13-27 44-1 16 28-38 10z" fill="'+col+'"/><path d="M76 85h10m20 0h10" stroke="#35342e" stroke-width="6"/>';
+ const helmets={
+  '罗马文明':'<path d="M68 48q27-32 58 0l-7 11H74z" fill="#b84837"/>',
+  '维京文明':'<path d="M62 65l13-28 43-1 16 29-20-8-18 17-18-17z" fill="#8f9da0"/>',
+  '埃及文明':'<path d="M66 51l30-13 30 13 9 49-20-8-19-40-20 40-19 8z" fill="#c6a45e"/><path d="M72 55l-7 35m55-35l7 35" stroke="#326e89" stroke-width="8"/>',
+  '蒙古文明':'<path d="M65 62l31-31 31 31-31 6z" fill="#71543b"/><path d="M66 65v27m60-27v27" stroke="#947f5f" stroke-width="9"/>',
+  '日本文明':'<path d="M61 66l12-27h46l12 27-16-5-19-20-19 20zM59 69l-10 20h28V69m56 0l10 20h-28V69" fill="#5a3438"/>',
+  '中世纪欧洲文明':'<path d="M69 43h54v50H69z" fill="#819098"/><path d="M76 72h40m-20-25v44" stroke="#34434a" stroke-width="6"/>'
+ };
+ const weapon={
+  sword:'<path d="M136 148l31-80-9-5-37 77zM119 137l26 11-4 8-26-11z" fill="#d6e0d6"/>',
+  spear:'<path d="M150 42l-16 30 15 13 15-13zM145 80h8v93h-8z" fill="#e1d6b1"/>',
+  shield:'<path d="M30 109l25-13 25 13v35l-25 27-25-27z" fill="#9baea8" stroke="#e7d4a0" stroke-width="5"/>',
+  axe:'<path d="M133 158l22-94" stroke="#b48b5e" stroke-width="10"/><path d="M135 51l22-13 24 18-11 38-32-14z" fill="#bac9c8"/>',
+  bow:'<path d="M141 53q50 50 0 101m0-101v101M101 104h68" fill="none" stroke="#e0c58c" stroke-width="6"/>',
+  crossbow:'<path d="M46 111q50 32 100 0M96 105v55M46 111h100" fill="none" stroke="#dfc798" stroke-width="7"/>',
+  mountedBow:'<path d="M141 53q50 50 0 101m0-101v101" fill="none" stroke="#e0c58c" stroke-width="6"/>',
+  cavalry:'<path d="M126 141l39-90" stroke="#e2d4ab" stroke-width="7"/><path d="M166 42l-20 25 14 7z" fill="#e1e9e3"/>',
+  chariot:'<circle cx="47" cy="159" r="20" fill="#513b32" stroke="#c7a375" stroke-width="7"/><circle cx="144" cy="159" r="20" fill="#513b32" stroke="#c7a375" stroke-width="7"/>',
+  throw:'<path d="M142 136l16-62M139 60l24-12 17 20-16 26-21-9z" fill="#bdc9c4" stroke="#8d6948" stroke-width="5"/>',
+  gun:'<path d="M40 118l104-39 7 11-104 44z" fill="#394449"/><path d="M40 119l-17 12 16 18 26-16z" fill="#9b6643"/>',
+  staff:'<path d="M143 55v115" stroke="#c4a16a" stroke-width="8"/><circle cx="143" cy="52" r="15" fill="#d0e9be" stroke="#ebd5a5" stroke-width="4"/>',
+  siege:'<path d="M44 145h104l-15 20H59zM77 130l58-65 10 10-50 67z" fill="#956d46"/><path d="M40 91q55 46 112 0M96 85v73" stroke="#dcc9a1" stroke-width="8" fill="none"/>',
+  catapult:'<path d="M40 160h110L128 94H67zM76 145l65-91" stroke="#bb935c" stroke-width="12" fill="none"/><circle cx="145" cy="49" r="15" fill="#899b9d"/>'
+ };
+ const spell=c.spell==='shield'?'<path d="M96 39l52 23v50q-10 34-52 54-42-20-52-54V62z" fill="#d5e0e6" stroke="#e9ce8a" stroke-width="7"/>':c.spell==='haste'?'<path d="M31 108l65-63 65 63-24 0-41-40-41 40zM31 146l65-63 65 63-24 0-41-40-41 40z" fill="#ecd49a"/>':'<path d="M27 116q45-65 89-39t49-22q10 67-35 88t-103-27z" fill="#b5dbe2"/>';
+ const marks=Array.from({length:variant+1},(_,i)=>'<path d="M'+(26+i*9)+' 193l4-7 4 7-4 7z" fill="#e2cf98"/>').join('');
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="192" height="232" viewBox="0 0 192 232"><defs><radialGradient id="a"><stop stop-color="'+col+'"/><stop offset="1" stop-color="#293b3c"/></radialGradient></defs><rect width="192" height="232" fill="url(#a)"/><circle cx="96" cy="95" r="72" fill="none" stroke="#e7d3a0" opacity=".3" stroke-width="2"/><ellipse cx="96" cy="171" rx="68" ry="15" fill="#182b2e" opacity=".55"/>'+(c.spell?spell:c.stationary?weapon[c.role]:horse+person+(helmets[c.civilization]||'')+(weapon[c.role]||''))+marks+'</svg>';
  return 'background-image:url(data:image/svg+xml,'+encodeURIComponent(svg).replace(/\(/g,'%28').replace(/\)/g,'%29')+');background-size:cover;background-position:center';
 }
