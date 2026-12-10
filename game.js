@@ -341,7 +341,6 @@ $('#refresh-assets').onclick=async e=>{
   const root=new URL('./',location.href).href;
   const urls=new Set(performance.getEntriesByType('resource').map(entry=>entry.name)
    .filter(url=>url.startsWith(root)&&/\.(js|css|webp)(\?|$)/.test(url)));
-  urls.add(new URL('portraits.webp',root).href);
   if(window.caches){
    for(const name of await caches.keys()){
     const cache=await caches.open(name);

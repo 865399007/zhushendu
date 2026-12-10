@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {activeCards,arenas,battle,cards,cardType,play,step,repairDeck,starterDeck} from './battle.js';
+assert.deepEqual(Object.values(cards),activeCards);
+assert.equal(cards[5],undefined);
 
 assert.deepEqual(['hero','troop','building','consumable'].map(type=>activeCards.filter(c=>cardType(c)===type).length),[40,10,5,7]);
 assert.deepEqual(repairDeck(starterDeck),starterDeck);

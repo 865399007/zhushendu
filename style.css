@@ -91,7 +91,7 @@ button.carried { position:fixed; z-index:5; pointer-events:none; transform:trans
 
 .card-wall{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:max-content;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:8px 5px;padding:4px 7px 12px;scrollbar-color:#ad966b #e6d4b8;scrollbar-width:thin}
 #panel .portrait-card{display:block;position:relative;min-width:0;aspect-ratio:192/232;padding:0;overflow:hidden;border:1px solid var(--gold);border-radius:6px;background:var(--ivory);isolation:isolate;box-shadow:0 2px 3px #4c312a33}
-.card-paint{position:absolute;inset:0;background-image:url('./portraits.webp');background-size:600% 400%;background-repeat:no-repeat}
+.card-paint{position:absolute;inset:0;background-size:600% 400%;background-repeat:no-repeat}
 .unowned .card-paint{filter:grayscale(.95) brightness(.77)}#panel .unowned{border-color:#78857b}
 .card-cost{position:absolute;top:3px;left:3px;background:var(--red);color:#ffe8b5;padding:1px 5px;border:1px solid #c9b17d;border-radius:3px;font:bold 12px Georgia,serif}
 .card-caption{position:absolute;bottom:0;left:0;right:0;padding:16px 1px 4px;background:linear-gradient(transparent,#331d18eb 55%);color:#fff3ce;text-align:center}

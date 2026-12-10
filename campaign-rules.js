@@ -77,7 +77,7 @@ function act(db,p,a,token){
 export function transact(db,key,a,token){
  let p=db.players[key],secret;
  if(!p||!Object.hasOwn(db.players,key)){if(key||a.action!=='state')fail('身份无效');secret=token();const id=token().slice(0,8);
- p=db.players[secret]={id,name:'守将'+id.slice(-4),coins:90,jade:15,trophies:0,wins:0,chests:1,deck:[...starterDeck],levels:cards.map((_,i)=>startsUnlocked(i)?1:0),copies:cards.map((_,i)=>i===0?2:0),bought:[],friends:[],guild:null}}
+ p=db.players[secret]={id,name:'守将'+id.slice(-4),coins:90,jade:15,trophies:0,wins:0,chests:1,deck:[...starterDeck],levels:Array.from({length:cards.length},(_,i)=>startsUnlocked(i)?1:0),copies:Array.from({length:cards.length},(_,i)=>i===0?2:0),bought:[],friends:[],guild:null}}
  for(let id=p.levels.length;id<cards.length;id++){p.levels[id]=startsUnlocked(id)?1:0;p.copies[id]=0}
  // Keep retired levels/copies in the save; they are not eligible for play, upgrade or acquisition.
  // Preserve valid positions and use already-owned active cards for replacement.
