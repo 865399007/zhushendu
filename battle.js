@@ -1339,7 +1339,7 @@ export function battle(profile,arena=arenas[0]){
  const core=x===0,hp=core?1450:820;
  buildings.push({side,x,z:side*(core?8:arena.depth),core,building:true,hp,max:hp,range:4.1,dmg:35,cd:0});
  }
- return {arena,buildings,units:[],pendingRain:[],plays:[],exchanges:[],engagements:new Map(),winds:[],events:[],teams:{1:deck(repairDeck(profile?.deck||starterDeck),profile?.levels),'-1':deck(rival)},time:120,ai:1,result:null};
+ return {arena,buildings,units:[],pendingRain:[],plays:[],exchanges:[],engagements:new Map(),winds:[],events:[],teams:{1:deck(repairDeck(profile?.deck||starterDeck),profile?.levels),'-1':deck(rival)},time:120,elapsed:0,overtime:false,ai:1,result:null};
 }
 export function chain(g,side,p){
  const pool=g.units.filter(u=>u.hp>0&&u.side!==side),first=nearest(p,pool);
@@ -1419,7 +1419,7 @@ function finishExchanges(g){
   if(attack&&defense&&!sides.has(-defender)&&g.buildings.some(b=>b.side===defender&&b.core&&b.hp>0)){
    const plays=[...group].filter(id=>!g.plays[id].accounted);
    const survivors=g.units.filter(u=>group.has(u.playIndex)).map(u=>({id:u.id,hp:u.hp,side:u.side}));
-   g.exchanges.push({time:120-g.time,defender,attack,defense,net:attack-defense,plays,survivors});
+   g.exchanges.push({time:g.elapsed,defender,attack,defense,net:attack-defense,plays,survivors});
    for(const id of plays)g.plays[id].accounted=true;
   }
   for(const id of group)g.engagements.delete(id);
@@ -1451,7 +1451,7 @@ export function play(g,side,slot,p){
  const team=g.teams[side],id=team.hand[slot],c=cards[id];
  if(g.result||!c||team.energy<c.cost||!valid(g,side,id,p))return false;
  const factor=1+((team.levels[id]||1)-1)*.08;
- g.plays.push({time:120-g.time,side,id,level:team.levels[id]||1,cost:c.cost,...point(p)});
+ g.plays.push({time:g.elapsed,side,id,level:team.levels[id]||1,cost:c.cost,...point(p)});
  team.energy-=c.cost;team.hand[slot]=team.queue.shift();team.queue.push(id);
  g.spellPlay=c.hp?null:g.plays.length-1;
  g.interrupting=id===4||spellMode(id)==='slow';
@@ -1671,8 +1671,9 @@ function separateUnits(g,dt){
 }
 export function step(g,dt){
  if(g.result)return;
+ g.elapsed+=dt;
  g.time=Math.max(0,g.time-dt);for(const t of Object.values(g.teams)){
-  t.energy=Math.min(10,t.energy+dt*.74);
+  t.energy=Math.min(10,t.energy+dt*.74*(g.overtime?2:1));
   if(t.hand.every(id=>cards[id].cost>t.energy))t.unaffordableTime+=dt;
  }
  g.ai-=dt;if(g.ai<=0){decide(g);g.ai+=1}
@@ -1693,11 +1694,18 @@ export function step(g,dt){
  g.units=g.units.filter(u=>u.hp>0);
  finishExchanges(g);
  const dead=g.buildings.filter(b=>b.core&&!b.hp);
- if(dead.length||g.time<=0){
- const total=s=>g.buildings.filter(b=>b.side===s).reduce((sum,b)=>sum+b.hp,0);
- const own=total(1),foe=total(-1);
- g.result={own,foe,winner:dead.length===2?0:dead.length?-dead[0].side:Math.sign(own-foe),reason:dead.length?'城池陷落':'时间到'};
+ if(!dead.length&&!g.overtime&&g.time>1e-8)return;
+ const standing=side=>g.buildings.filter(b=>b.side===side&&b.hp>0).length;
+ const lead=Math.sign(standing(1)-standing(-1));
+ if(!dead.length&&!lead){
+  if(g.time>1e-8)return;
+  if(!g.overtime){g.overtime=true;g.time=60;return}
  }
+ const total=side=>g.buildings.filter(b=>b.side===side).reduce((sum,b)=>sum+b.hp,0);
+ const own=total(1),foe=total(-1);
+ const winner=dead.length===2?0:dead.length?-dead[0].side:lead||Math.sign(own-foe);
+ const reason=dead.length?'城池陷落':lead?(g.overtime?'加时破塔':'常规时间结束 · 塔数领先'):'加时结束 · 比较城塔总生命';
+ g.result={own,foe,winner,reason};
 }
 
 const artColors=['#b78d56','#7c8f9e','#b68a55','#a15a65','#8a9981','#bb945a','#799aa4','#689d91','#986b54','#ca6d37','#75a9c5','#cf6940','#639eaf','#7da97a','#aa654d','#a7b3bd','#816aa8'];
