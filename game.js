@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=d37618b235e9';
-import * as T from './three.module.js?v=d37618b235e9';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=df2ed29ec4e2';
+import * as T from './three.module.js?v=df2ed29ec4e2';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -66,7 +66,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=d37618b235e9';
+import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=df2ed29ec4e2';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
