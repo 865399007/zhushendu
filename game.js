@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=5d6b4f1fa7c6';
-import * as T from './three.module.js?v=5d6b4f1fa7c6';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=5cc0cca5747b';
+import * as T from './three.module.js?v=5cc0cca5747b';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -66,7 +66,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=5d6b4f1fa7c6';
+import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=5cc0cca5747b';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -701,7 +701,7 @@ function showEnergy(value){
 function ui(){const n=Math.ceil(game.time);$('#extra-time').hidden=!game.overtime;$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy(game.teams[1].energy)}
 let chosenArena=arenas[0];
 function reset(){$('#overlay').classList.remove('victory');cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=battle(roster(),chosenArena);scene.add(terrain(chosenArena));slot=0;aim=null;sync(0);hand();ui()}
-function overlay(title,text,button){$('#overlay .settings-open').hidden=state==='end';$('#overlay').classList.remove('victory');cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
+function overlay(title,text,button){$('#overlay').classList.remove('victory');cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
 $('#home').onclick=()=>{state='ready';carry=0;openLobby()};
 $('#start').onclick=()=>{if(state==='end'){openLobby();return}unlockAudio();if(state!=='paused')reset();state='play';document.getElementById('pause').disabled=false;$('#overlay').hidden=true;$('#pause').textContent='暂停';preview()};
 $('#pause').onclick=()=>{if(state==='paused')$('#start').click();else if(state==='play'){state='paused';$('#pause').textContent='继续';overlay('战局暂停','两岸兵马暂歇，继续后恢复计时。','继续对战')}};
