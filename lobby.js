@@ -1,5 +1,5 @@
-import {chapters,canEnterStage,stageById} from './campaign-stages.js?v=ef058ffb647c';
-import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,rarityName,civilizations} from './battle.js?v=ef058ffb647c';
+import {chapters,canEnterStage,stageById} from './campaign-stages.js?v=1b9c8613c89e';
+import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,rarityName,civilizations} from './battle.js?v=1b9c8613c89e';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,replacing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -9,7 +9,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=ef058ffb647c';
+import {localRequest as sendRequest} from './local-campaign.js?v=1b9c8613c89e';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
