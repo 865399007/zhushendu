@@ -368,3 +368,15 @@ button:focus-visible{outline-color:#884a27}
  .campaign-world{height:1160px;min-height:1160px;max-height:none;max-width:420px}
  #panel .chapter-node{height:88px;min-height:88px}
 }
+/* Final illustrated bottom navigation: correct 4-column x 2-row sprite. */
+#tabs{display:flex;align-items:center;justify-content:space-around;gap:3px;min-height:72px;height:72px;box-sizing:border-box;padding:4px 6px 0;background:linear-gradient(180deg,#fbefd8 0%,#ecd8b4 100%);border-top:2px solid #b99a63;box-shadow:inset 0 1px 0 #fff7e4}
+#tabs button.nav-art{display:grid;place-items:center;flex:1;min-width:0;min-height:0;height:64px;padding:0;border:0;border-radius:9px;background:transparent;box-shadow:none;font-size:0;line-height:0;touch-action:manipulation}
+#tabs button.nav-art::before{content:'';display:block;width:min(64px,100%);height:64px;aspect-ratio:1;background-image:url('./nav-buttons-v2.webp?v=nav20261210');background-size:400% 200%;background-position:var(--nav-x) 0%;background-repeat:no-repeat;pointer-events:none;transition:transform .12s}
+#tabs button.nav-art[aria-current=true]{background:transparent;box-shadow:none}
+#tabs button.nav-art[aria-current=true]::before{background-position:var(--nav-x) 100%}
+#tabs button.nav-art:active::before{transform:scale(.94)}
+@media(orientation:landscape) and (max-height:590px){
+ #tabs{height:auto;min-height:0;padding:3px;gap:3px}
+ #tabs button.nav-art{height:64px;min-height:0;flex:none}
+ #tabs button.nav-art::before{width:58px;height:58px}
+}
