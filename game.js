@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=499567e97dda';
-import * as T from './three.module.js?v=499567e97dda';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=adbee93fa82b';
+import * as T from './three.module.js?v=adbee93fa82b';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -66,41 +66,110 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=499567e97dda';
+import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=adbee93fa82b';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
 function group(parent){const g=new T.Group();parent.add(g);return g}
 function flag(p,x,y,z,c){mesh('box',gold,x,y,z,.055,1,.055,p);mesh('box',c,x+.21,y+.27,z,.43,.33,.06,p)}
+// Curved hip roof: a short ridge fans out to four lifted eave corners.
+function hipRoof(width,depth,height){
+ const vertices=[];
+ const eaves=[[-1,-1],[1,-1],[1,1],[-1,1]];
+ function sample(edge,t,v){
+  const a=eaves[edge],b=eaves[(edge+1)%4];
+  const x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;
+  const curl=(Math.abs(x*z)**4)*.28;
+  return [width*x*(1-v+.46*v)/2,height*((1-v)*curl+v*v),depth*z*(1-v)/2];
+ }
+ for(let edge=0;edge<4;edge++)for(let i=0;i<8;i++)for(let j=0;j<3;j++){
+  const a=sample(edge,i/8,j/3),b=sample(edge,(i+1)/8,j/3);
+  const c=sample(edge,(i+1)/8,(j+1)/3),d=sample(edge,i/8,(j+1)/3);
+  vertices.push(...a,...d,...b,...b,...d,...c);
+ }
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.computeVertexNormals();return g;
+}
+const fortModels=new Map();
 function building(b,parent){
- const p=group(parent),c=tint(b.side),stone=0xb9ae8c,wood=0x663e32,roof=b.side===1?0x275659:0x813e3a;
- p.rotation.y=b.side===1?Math.PI:0;
- const box=(color,x,y,z,w,h,d)=>mesh('box',color,x,y,z,w,h,d,p);
- function pavilion(x,z,y,w){
- box(wood,x,y+.25,z,w*.64,.52,w*.58);
- mesh('roof',roof,x,y+.62,z,w*1.3,.4,w*1.2,p);
- box(gold,x,y+.85,z,w*.54,.07,.07);
+ const key=(b.core?'keep':'tower')+b.side;
+ if(!fortModels.has(key)){
+  const parts=new T.Group(),stone=0xb9aa8d,base=0x776e62,wood=0x703e2c,bronze=0xc58a46;
+  const tile=b.side===1?0x296166:0x934036,trim=b.side===1?0x44828a:0xbd6150;
+  const box=(color,x,y,z,w,h,d)=>mesh('box',color,x,y,z,w,h,d,parts);
+  function beam(color,a,b,size){
+   const start=new T.Vector3(...a),end=new T.Vector3(...b),delta=end.clone().sub(start);
+   const m=box(color,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,size,delta.length(),size);
+   m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());
+  }
+  function roof(x,y,z,w,d,h){
+   const surface=new T.Mesh(hipRoof(w,d,h),materials[tile]??=new T.MeshStandardMaterial({color:tile}));
+   surface.position.set(x,y,z);parts.add(surface);
+   box(bronze,x,y+h+.02,z,w*.49,.075,.09);
+   for(const k of [-1,1]){
+    beam(bronze,[x+k*w*.23,y+h,z],[x+k*w*.29,y+h+.09,z],.065);
+    for(const f of [-1,1])beam(trim,[x+k*w*.32,y+.03,z+f*d*.5],[x+k*w*.50,y+h*.28,z+f*d*.5],.08);
+   }
+  }
+  if(b.core){
+   box(base,0,.12,0,3.65,.24,2.45);box(stone,0,.36,0,3.42,.45,2.25);
+   for(const side of [-1,1]){
+    box(base,side*1.61,.72,0,.22,.55,2.18);
+    box(stone,0,.74,side*1.02,3.36,.54,.19);
+    for(let i=-4;i<=4;i++)box(stone,i*.36,1.08,side*1.02,.21,.20,.25);
+    for(const end of [-1,1]){
+     const x=side*1.47,z=end*.85;
+     box(wood,x,1.08,z,.54,.64,.52);roof(x,1.36,z,.89,.84,.27);
+    }
+   }
+   box(wood,0,1.09,-.14,1.86,1.08,1.12);
+   roof(0,1.53,-.14,2.70,1.86,.48);
+   box(wood,0,1.99,-.14,1.4,.53,.83);
+   for(const x of [-.53,0,.53])for(const f of [-1,1])box(bronze,x,2.02,-.14+f*.42,.08,.37,.055);
+   roof(0,2.22,-.14,2.12,1.42,.51);
+   box(0x49322b,0,.52,1.14,.76,.77,.09);
+   for(const x of [-.43,.43])box(bronze,x,.53,1.18,.12,.84,.18);
+   roof(0,.98,1.01,1.23,.82,.23);
+   for(let i=0;i<3;i++)box(stone,0,.06+i*.06,1.42-i*.12,1.0,.12+i*.10,.18);
+  }else{
+   mesh('round',base,0,.20,0,1.34,.40,1.31,parts);
+   box(stone,0,.53,0,1.06,.53,.98);
+   for(const x of [-.45,.45])for(const z of [-.39,.39]){
+    box(wood,x,1.14,z,.17,1.26,.17);
+    box(bronze,x,1.41,z,.21,.11,.21);
+   }
+   for(const k of [-1,1]){
+    beam(wood,[k*.45,.72,-.39],[k*.45,1.5,.39],.10);
+    beam(wood,[-.45,.72,k*.39],[.45,1.5,k*.39],.10);
+   }
+   box(wood,0,1.64,0,1.47,.21,1.44);
+   for(const k of [-1,1]){
+    box(tile,k*.65,1.88,0,.13,.34,1.27);
+    box(wood,k*.48,2.16,-.38,.13,1,.14);
+   }
+   roof(0,2.58,-.32,1.65,1.05,.39);
+   mesh('round',bronze,0,1.90,.19,.47,.32,.47,parts);
+   box(wood,0,2.12,.46,.22,.17,1.13);
+   for(const k of [-1,1]){
+    beam(bronze,[0,2.15,.74],[k*.57,2.17,.46],.11);
+    beam(0xf3d69c,[k*.57,2.17,.46],[0,2.15,.05],.035);
+   }
+   mesh('gem',0xd8ceaf,0,2.17,1.07,.13,.13,.39,parts);
+  }
+  // Bake static pieces into one shared vertex-coloured mesh per team and building type.
+  const pos=[],colors=[];
+  for(const part of parts.children){
+   part.updateMatrix();
+   const g=part.geometry.index?part.geometry.toNonIndexed():part.geometry.clone();
+   g.applyMatrix4(part.matrix);const attr=g.getAttribute('position'),c=part.material.color;
+   for(let i=0;i<attr.count;i++){pos.push(attr.getX(i),attr.getY(i),attr.getZ(i));colors.push(c.r,c.g,c.b)}
+   g.dispose();
+   if(!Object.values(geo).includes(part.geometry))part.geometry.dispose();
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
+  fortModels.set(key,new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide})));
  }
- if(b.core){
- box(0x616d65,0,.12,0,3.55,.26,2.38);
- box(0xb4a681,0,.37,0,3.3,.42,2.1);
- for(const x of [-1.46,1.46])box(stone,x,.67,0,.25,.78,1.96);
- box(stone,0,.73,-.94,3.1,.71,.22);
- for(const x of [-.99,.99])box(stone,x,.74,.94,.98,.73,.23);
- box(wood,0,.64,.95,.8,.68,.15);
- for(const x of [-1.47,1.47])for(const z of [-.9,.9])pavilion(x,z,.81,.76);
- pavilion(0,-.22,.71,2.08);pavilion(0,-.22,1.53,1.42);flag(p,.79,1.73,.73,c);
- for(let i=-3;i<=3;i++)box(stone,i*.38,1.17,.97,.2,.24,.25);
- }else{
- box(0x778477,0,.17,0,1.45,.34,1.4);
- for(const x of [-.46,.46])for(const z of [-.42,.42])box(wood,x,.92,z,.17,1.55,.17);
- for(const x of [-.46,.46])box(wood,x,.87,0,.11,1.1,.12).rotation.x=.64;
- box(stone,0,1.61,0,1.41,.2,1.34);box(wood,0,1.82,-.45,1.22,.36,.15);
- for(const x of [-.48,.48])box(wood,x,2.14,-.2,.12,1,.14);
- mesh('roof',roof,0,2.71,-.12,1.65,.53,1.55,p);
- box(gold,0,2.04,.36,.12,.12,1.18);for(const x of [-1,1])box(wood,x*.25,2,.48,.64,.12,.12).rotation.y=x*.35;
- flag(p,.61,2.57,-.43,c);
- }
+ const model=fortModels.get(key).clone();model.rotation.y=b.side===1?Math.PI:0;parent.add(model);
 }
 function emplacement(u,parent){
  const body=group(parent),c=tint(u.side);
