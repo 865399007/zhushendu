@@ -20,8 +20,9 @@ function terrain(arena){
  const tile=(shape,color,x,y,z,w,h,d)=>mesh(shape,color,x,y,z,w,h,d,root);
  const grass=sand?[0xbd905b,0xc79962]:ice?[0xa8c6cf,0xb7d2d7]:[0x608e79,0x689780];
  const road=sand?0xe1b77a:ice?0x879fab:0xa5ad91;
- tile('box',sand?0x795442:ice?0x536e85:0x34474a,0,-.7,0,14.4,1,20.5);
- for(let z=-9;z<=9;z++)for(let x=-6;x<=6;x++){
+ tile('box',sand?0x795442:ice?0x536e85:0x34474a,0,-.7,0,14.4,1,25);
+ // Extend the banks behind the keeps to the portrait viewport edges.
+ for(let z=-12;z<=12;z++)for(let x=-6;x<=6;x++){
   const river=Math.abs(z)<=1,blend=Math.min(1,Math.max(0,(Math.abs(z)-1.5)/(arena.depth-1.5)));
   const route=arena.bridge+(arena.tower-arena.bridge)*blend;
   const color=river?(sand?0x437e79:ice?0x396d91:0x277f94):Math.abs(Math.abs(x)-route)<1?road:grass[Math.abs(x+z)%2];
@@ -586,7 +587,16 @@ tray.onpointerup=e=>{
 };
 tray.onlostpointercapture=tray.onpointercancel=e=>{if(drag?.pointer===e.pointerId)cancelDrag()};
 window.addEventListener('blur',cancelDrag);
-function resize(){let w=field.clientWidth,h=field.clientHeight,span=Math.max(10.3,7.55*h/w);Object.assign(camera,{left:-span*w/h,right:span*w/h,top:span,bottom:-span,near:.1,far:90});camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+function resize(){
+ const w=field.clientWidth,h=field.clientHeight;
+ if(!w||!h)return;
+ const portrait=matchMedia('(orientation:portrait)').matches;
+ const halfHeight=portrait?9.8:Math.max(10.3,7.55*h/w);
+ const halfWidth=portrait?6.7:halfHeight*w/h;
+ Object.assign(camera,{left:-halfWidth,right:halfWidth,top:halfHeight,bottom:-halfHeight,near:.1,far:90});
+ camera.updateProjectionMatrix();
+ renderer.setSize(w,h,false);
+}
 new ResizeObserver(resize).observe(field);reset();resize();initLobby(()=>{state='ready';$('#start').click()},arena=>{chosenArena=arena;reset();resize();renderer.render(scene,camera);return canvas.toDataURL('image/webp',.82)});
 let prev=performance.now(),carry=0;
 renderer.setAnimationLoop(now=>{const dt=Math.min(.25,(now-prev)/1000);prev=now;

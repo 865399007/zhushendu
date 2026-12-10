@@ -399,6 +399,7 @@ button:focus-visible{outline-color:#884a27}
 #next { display:flex; align-items:center; gap:4px; font-size:12px }
 .next-art { display:none }
 @media (orientation:portrait) {
+  #game:has(#lobby[hidden]) { width:100%; padding-inline:0 }
   #game { grid-template:"field" minmax(0,1fr) "controls" auto / minmax(0,1fr) }
   .hud { grid-area:field; align-self:start; z-index:2; pointer-events:none; border:0;
     background:linear-gradient(#14201de8,transparent); padding-inline:10px; padding-bottom:12px }
