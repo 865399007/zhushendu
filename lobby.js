@@ -234,7 +234,7 @@ function social(){
  else content='<label>军团名称<input id="guild-name" maxlength="12" value="'+esc(search)+'" placeholder="输入名称搜索或创建"></label><div class="row">'+button('搜索','search')+button('创建军团','create')+'</div>'+p.guilds.filter(g=>g.name.includes(search)).map(g=>'<div class="entry"><b>'+esc(g.name)+'</b><small>'+g.members.length+' 人</small>'+button('加入','join-'+g.id)+'</div>').join('')+(p.guilds.some(g=>g.name.includes(search))?'':'<p>暂无符合条件的军团。</p>');
  }else if(socialTab==='好友')content='<label>守将编号<input id="friend-id" maxlength="8" placeholder="输入好友的八位编号"></label>'+button('添加好友','friend')+players(p.friends);
  else content=players(p.ranking);
- return title('军团会馆')+'<p>本机存档 · 跨设备社交请使用服务端版。</p>+'<div class="entry"><b>'+esc(p.name)+'</b><small>编号 '+p.id+'</small>'+button('改名','rename')+'</div>'+button('自由对战 · 战功晋升','begin')+'<div class="row">'+['军团','好友','排行'].map(v=>button(v,'social-'+v,v===socialTab)).join('')+'</div>'+content;
+ return title('军团会馆')+'<p>本机存档 · 跨设备社交请使用服务端版。</p>'+'<div class="entry"><b>'+esc(p.name)+'</b><small>编号 '+p.id+'</small>'+button('改名','rename')+'</div>'+button('自由对战 · 战功晋升','begin')+'<div class="row">'+['军团','好友','排行'].map(v=>button(v,'social-'+v,v===socialTab)).join('')+'</div>'+content;
 }
 function draw(){
  if(!profile)return;
