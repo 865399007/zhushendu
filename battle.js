@@ -829,7 +829,7 @@ const expansionCards=[
   "ability": "charge",
   "interval": 1.25,
   "count": 1,
-  "civilization": "中世纪欧洲文明",
+  "civilization": "欧洲文明",
   "stationary": false,
   "desc": "攻击间隔 1.25 秒。首次攻击造成双倍伤害。"
  },
@@ -845,7 +845,7 @@ const expansionCards=[
   "ability": "heal",
   "interval": 1.5,
   "count": 1,
-  "civilization": "中世纪欧洲文明",
+  "civilization": "欧洲文明",
   "stationary": false,
   "desc": "攻击间隔 1.5 秒。优先治疗 2.8 格内受伤友军，每次恢复 35 生命；无治疗目标时普通攻击。"
  },
@@ -861,7 +861,7 @@ const expansionCards=[
   "ability": "rally",
   "interval": 1.2,
   "count": 1,
-  "civilization": "中世纪欧洲文明",
+  "civilization": "欧洲文明",
   "stationary": false,
   "desc": "攻击间隔 1.2 秒。部署时令 2.5 格内友方移动单位速度提高 35%，持续 3 秒。"
  },
@@ -877,7 +877,7 @@ const expansionCards=[
   "ability": "splash",
   "interval": 1.25,
   "count": 1,
-  "civilization": "中世纪欧洲文明",
+  "civilization": "欧洲文明",
   "stationary": false,
   "desc": "攻击间隔 1.25 秒。攻击使目标周围 1.4 格内其他敌兵受到半额伤害。"
  },
@@ -893,7 +893,7 @@ const expansionCards=[
   "ability": "charge",
   "interval": 1.3,
   "count": 1,
-  "civilization": "中世纪欧洲文明",
+  "civilization": "欧洲文明",
   "stationary": false,
   "desc": "攻击间隔 1.3 秒。首次攻击造成双倍伤害。"
  },
@@ -909,7 +909,7 @@ const expansionCards=[
   "ability": "",
   "interval": 1.5,
   "count": 1,
-  "civilization": "中世纪欧洲文明",
+  "civilization": "欧洲文明",
   "stationary": false,
   "desc": "攻击间隔 1.5 秒。普通攻击。"
  },
@@ -925,7 +925,7 @@ const expansionCards=[
   "ability": "shield",
   "interval": 1.15,
   "count": 2,
-  "civilization": "中世纪欧洲文明",
+  "civilization": "欧洲文明",
   "stationary": false,
   "desc": "双人部署。攻击间隔 1.15 秒。初始拥有一次敌兵远程普攻格挡。"
  },
@@ -941,7 +941,7 @@ const expansionCards=[
   "ability": "splash",
   "interval": 2,
   "count": 1,
-  "civilization": "中世纪欧洲文明",
+  "civilization": "欧洲文明",
   "stationary": true,
   "desc": "部署固定机关，持续 28 秒。攻击间隔 2 秒。攻击使目标周围 1.4 格内其他敌兵受到半额伤害。"
  }
@@ -1203,7 +1203,7 @@ export function cardArtStyle(id){
  return 'background-image:url(data:image/svg+xml,'+encodeURIComponent(svg).replace(/\(/g,'%28').replace(/\)/g,'%29')+');background-size:cover;background-position:center';
 }
 
-export const civilizationColors={'华夏文明':'#b66d50','希腊文明':'#517c9e','罗马文明':'#a44a42','维京文明':'#6d8791','埃及文明':'#ba9350','蒙古文明':'#67866d','日本文明':'#9d5262','中世纪欧洲文明':'#636d9a'};
+export const civilizationColors={'华夏文明':'#b66d50','希腊文明':'#517c9e','罗马文明':'#a44a42','维京文明':'#6d8791','埃及文明':'#ba9350','蒙古文明':'#67866d','日本文明':'#9d5262','欧洲文明':'#636d9a'};
 function expansionArt(c){
  const col=civilizationColors[c.civilization]||'#9b8762',variant=c.id%5;
  const horse=['cavalry','mountedBow','chariot'].includes(c.role)?'<path d="M25 153l28-38 78 1 32 30-13 22H37z" fill="#79593e"/><path d="M125 124l13-40 24 11 7 28-23 13z" fill="#ad8157"/><path d="M42 163v17m88-17v17" stroke="#432e29" stroke-width="9"/>':'';
@@ -1214,7 +1214,7 @@ function expansionArt(c){
   '埃及文明':'<path d="M66 51l30-13 30 13 9 49-20-8-19-40-20 40-19 8z" fill="#c6a45e"/><path d="M72 55l-7 35m55-35l7 35" stroke="#326e89" stroke-width="8"/>',
   '蒙古文明':'<path d="M65 62l31-31 31 31-31 6z" fill="#71543b"/><path d="M66 65v27m60-27v27" stroke="#947f5f" stroke-width="9"/>',
   '日本文明':'<path d="M61 66l12-27h46l12 27-16-5-19-20-19 20zM59 69l-10 20h28V69m56 0l10 20h-28V69" fill="#5a3438"/>',
-  '中世纪欧洲文明':'<path d="M69 43h54v50H69z" fill="#819098"/><path d="M76 72h40m-20-25v44" stroke="#34434a" stroke-width="6"/>'
+  '欧洲文明':'<path d="M69 43h54v50H69z" fill="#819098"/><path d="M76 72h40m-20-25v44" stroke="#34434a" stroke-width="6"/>'
  };
  const weapon={
   sword:'<path d="M136 148l31-80-9-5-37 77zM119 137l26 11-4 8-26-11z" fill="#d6e0d6"/>',

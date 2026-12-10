@@ -1,6 +1,6 @@
 import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,civilizations} from './battle.js?v=19d521b56fab';
 const $=s=>document.querySelector(s);
-let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
+let profile,page='对战',focus=0,replacing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function remoteRequest(action,data){
@@ -133,9 +133,9 @@ function showCardDialog(infoOnly=false){
  const c=cards[focus],lv=profile.levels[focus],box=$('#card-dialog');
  box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p class="card-civilization-detail"><b>所属文明：</b>'+(c.civilization||'无（中立）')+'</p><p class="card-kind-detail"><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span> '+(c.stationary?'部署固定建筑':c.hp?'召唤战场单位':'直接释放效果，不召唤单位')+'</p><p>'+c.desc+'</p><small>'+
  (lv?'等级 '+lv+'　碎片 '+profile.copies[focus]+' / '+(2*lv):'花费 10 玉璧招募')+'</small>'+
- (infoOnly?'':editing?'<p>选择要交换的出战位</p><div class="deck-slots">'+profile.deck.map((id,i)=>button((i+1)+' '+cards[id].name,'swap-'+i)).join('')+'</div>'+button('取消','cancel'):
+ (infoOnly?'':replacing?'<p>选择替换位置</p><div class="deck-slots">'+profile.deck.map((id,i)=>button((i+1)+' '+cards[id].name,'replace-'+i)).join('')+'</div>'+button('取消','cancel'):
  '<div class="row">'+(lv?button('升级 · '+(lv*20)+' 钱','upgrade',lv>=10||profile.copies[focus]<lv*2||profile.coins<lv*20):button('招募','recruit',profile.jade<10))+
- (lv?button(profile.deck.includes(focus)?'调整顺序':'换入卡组','edit'):'')+'</div>');
+ (lv&&!profile.deck.includes(focus)?button('换入卡组','replace'):'')+'</div>');
  if(!box.open)box.showModal();
 }
 let mapIndex=Math.max(0,arenas.findIndex(a=>a.name===localStorage.getItem('crossing.arena')));
@@ -152,7 +152,7 @@ const chapters=[
  {id:'egypt',name:'埃及文明',title:'尼罗神殿',x:180,y:650,color:'#c7a263',next:['mongol'],landmark:'egypt'},
  {id:'mongol',name:'蒙古文明',title:'草原铁骑',x:180,y:795,color:'#82a16b',next:['japan'],landmark:'mongol'},
  {id:'japan',name:'日本文明',title:'战国烽烟',x:180,y:940,color:'#ba827c',next:['europe'],landmark:'japan'},
- {id:'europe',name:'中世纪欧洲文明',title:'王冠之战',x:180,y:1085,color:'#9391ad',next:[],landmark:'europe'}
+ {id:'europe',name:'欧洲文明',title:'王冠之战',x:180,y:1085,color:'#9391ad',next:[],landmark:'europe'}
 ].map((c,i)=>({...c,number:i+1,stages:Array.from({length:6},(_,j)=>({id:c.id+'-'+(j+1),number:j+1,status:'placeholder',config:null}))}));
 const landmarks={
  han:'<path d="M8 31h48v5H8zM15 22h34v9H15zM9 22l23-12 23 12zM19 11l13-8 13 8z" fill="#89614a"/><path d="M13 21l19-9 19 9M24 28v-6m16 6v-6" fill="none" stroke="#e3c697" stroke-width="2"/>',
@@ -249,7 +249,7 @@ export function openLobby(){page='对战';$('#lobby').hidden=false;draw()}
 export function initLobby(start,art){
  launch=start;
  const dialog=document.createElement('dialog');dialog.id='card-dialog';dialog.setAttribute('aria-label','兵符详情');$('#lobby').append(dialog);
- dialog.onclose=()=>{detailOpen=false;editing=false;$('.card-wall [data-act="tile-'+focus+'"]')?.focus({preventScroll:true})};
+ dialog.onclose=()=>{detailOpen=false;replacing=false;$('.card-wall [data-act="tile-'+focus+'"]')?.focus({preventScroll:true})};
  dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};
 
  function previewMap(){const image=art(arenas[mapIndex]);$('#lobby').style.setProperty('--arena','url('+image+')')}
@@ -262,7 +262,7 @@ export function initLobby(start,art){
  busy=true;msg('');
  try{
  const [type,arg]=action.split('-'),n=Number(arg);
- if(type==='page'){page=arg;battleMode='modes';campaignView='select';chapterId=null;selectedStage=null;opening=null;editing=false;wallOffset=0;await request('state')}
+ if(type==='page'){page=arg;battleMode='modes';campaignView='select';chapterId=null;selectedStage=null;opening=null;replacing=false;wallOffset=0;await request('state')}
  else if(type==='retry')await request('state');
  else if(type==='campaign'){battleMode='campaign';campaignView='select';chapterId=null;selectedStage=null}
  else if(type==='campaignmodes'){battleMode='campaign';campaignView='select';chapterId=null;selectedStage=null}
@@ -274,9 +274,9 @@ export function initLobby(start,art){
  else if(type==='stage-start')return;
  else if(type==='map'){mapIndex=n;localStorage.setItem('crossing.arena',arenas[n].name);previewMap()}
  else if(type==='begin'){const r=await request('begin');match=r.match;battleMode='training';campaignView='select';chapterId=null;selectedStage=null;$('#lobby').hidden=true;launch();return}
- else if(type==='tile'){focus=n;editing=false;detailOpen=true;wallOffset=$('.card-wall').scrollTop;showCardDialog();return}
+ else if(type==='tile'){focus=n;replacing=false;detailOpen=true;wallOffset=$('.card-wall').scrollTop;showCardDialog();return}
  else if(type==='closecard'){$('#card-dialog').close();return}
- else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'图鉴';editing=false;detailOpen=false;wallOffset=0;opening=null}
+ else if(type==='decktab'||type==='alltab'){tab=type==='decktab'?'出战':'图鉴';replacing=false;detailOpen=false;wallOffset=0;opening=null}
  else if(type==='slot'||type==='owned'){
   const reserve=type==='owned';
   if(!reserve&&picked!==null){placeOpening(picked,n);return}
@@ -302,8 +302,12 @@ export function initLobby(start,art){
   if(!opening||opening.includes(null))return;
   await request('deck',{deck:opening.slice()});prepareOpening();msg('已保存 8 张出战卡牌');
  }
- else if(type==='edit'||type==='cancel')editing=type==='edit';
- else if(type==='swap'){const order=[...profile.deck],old=order.indexOf(focus);if(old>=0)order[old]=order[n];order[n]=focus;await request('deck',{deck:order});editing=false;detailOpen=false;$('#card-dialog').close();wallOffset=0;opening=null;tab='出战'}
+ else if(type==='replace'&&!arg)replacing=true;
+ else if(type==='cancel')replacing=false;
+ else if(type==='replace'&&Number.isInteger(n)&&n>=0&&n<profile.deck.length){
+  const order=[...profile.deck];if(order.includes(focus))return;order[n]=focus;
+  await request('deck',{deck:order});replacing=false;detailOpen=false;$('#card-dialog').close();wallOffset=0;opening=null;tab='出战'
+ }
  else if(type==='upgrade'||type==='recruit'){await request(type,{id:focus});msg(type==='upgrade'?'升级成功':'新兵符已入册')}
  else if(type==='chest')msg((await request('chest')).message);
  else if(type==='buy'||type==='refresh'){
