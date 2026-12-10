@@ -1,4 +1,4 @@
-import {arenas,cards} from './battle.js?v=ce9bb534cd60';
+import {arenas,cards,cardType,cardTypeName} from './battle.js?v=2473f04d779d';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -8,7 +8,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=ce9bb534cd60';
+import {localRequest as sendRequest} from './local-campaign.js?v=2473f04d779d';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -25,7 +25,7 @@ function cardFace(id,action='tile-'+id,equipped=false){
  const position=(id%6)*20+'% '+(Math.floor(id/6)*100/3)+'%';
  return '<button class="portrait-card'+(level?'':' unowned')+(equipped?' equipped':'')+'" data-act="'+action+'">'+
   '<span class="card-paint" style="background-position:'+position+'"></span>'+
-  '<span class="card-cost" aria-label="'+c.cost+' 星能">'+c.cost+'</span>'+
+  '<span class="card-cost" aria-label="'+c.cost+' 星能">'+c.cost+'</span>'+'<span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span>'+
   '<span class="card-caption"><b>'+c.name+'</b><small>'+(equipped?'已上阵':level?'等级 '+level:'待招募')+'</small></span></button>';
 }
 let opening=null,libraryY=0,picked=null;
@@ -130,7 +130,7 @@ function collection(){
 }
 function showCardDialog(infoOnly=false){
  const c=cards[focus],lv=profile.levels[focus],box=$('#card-dialog');
- box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p>'+c.desc+'</p><small>'+
+ box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p class="card-kind-detail"><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span> '+(c.stationary?'部署固定建筑':c.hp?'召唤战场单位':'直接释放效果，不召唤单位')+'</p><p>'+c.desc+'</p><small>'+
  (lv?'等级 '+lv+'　碎片 '+profile.copies[focus]+' / '+(2*lv):'花费 10 玉璧招募')+'</small>'+
  (infoOnly?'':editing?'<p>选择要交换的出战位</p><div class="deck-slots">'+profile.deck.map((id,i)=>button((i+1)+' '+cards[id].name,'swap-'+i)).join('')+'</div>'+button('取消','cancel'):
  '<div class="row">'+(lv?button('升级 · '+(lv*20)+' 钱','upgrade',lv>=10||profile.copies[focus]<lv*2||profile.coins<lv*20):button('招募','recruit',profile.jade<10))+
@@ -163,7 +163,7 @@ function shop(){
   if(o.kind==='jade')return '<article><div class="market-portrait market-jade" aria-hidden="true"><i></i></div><b>'+o.count+' 玉璧</b><small>每日赠礼</small>'+
    button(sold?'已领取':'免费领取','buy-'+i,sold)+'</article>';
   const position=(o.id%6)*20+'% '+(Math.floor(o.id/6)*100/3)+'%';
-  return '<article><div class="market-portrait"><span class="card-paint" style="background-position:'+position+'"></span></div><b>'+cards[o.id].name+'</b><small>碎片 ×'+o.count+'</small>'+
+  return '<article><div class="market-portrait"><span class="card-paint" style="background-position:'+position+'"></span><span class="card-type '+cardType(cards[o.id])+'">'+cardTypeName(cards[o.id])+'</span></div><b>'+cards[o.id].name+'</b><small>碎片 ×'+o.count+'</small>'+
    button(sold?'已购买':o.price+' 铜钱','buy-'+i,sold||p.coins<o.price)+'</article>';
  }).join('');
  return '<section class="market"><div class="chest-stall">'+title('军需宝箱')+

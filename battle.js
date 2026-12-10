@@ -23,6 +23,8 @@ export const cards=[
  ['霹雳炮台','固定建筑','持续 28 秒，每 2 秒开炮，弹着点周围 1.5 格内的敌兵受到半额伤害。',5,310,55,4,0],
  ['烽火台','支援建筑','持续 24 秒，周围 2.8 格内友军攻击间隔缩短 25%，同类效果不叠加。',2,170,0,2.8,0]
 ].map(([name,title,desc,cost,hp,dmg,range,speed,count=1],id)=>({id,name,title,desc,cost,hp,dmg,range,speed,count,stationary:speed===0}));
+export const cardType=c=>c.hp?'summon':'consumable';
+export const cardTypeName=c=>c.hp?'召唤卡':'消耗卡';
 export const marks=Array.from('矛羽弩翼霆風岳盾騎戍龍膽箭刃陣月岩踵衛魂弦砲烽');
 export const isHan=id=>[0,1,2,5,8,10,11,12,13,14,20,21,22].includes(id);
 export const startsUnlocked=id=>id<8||id===10||id===15||id>=20;
