@@ -126,7 +126,7 @@ function collection(){
  return '<div class="collection-head"><nav class="book-tabs" aria-label="兵符册">'+
   button('卡组','decktab',deckTab)+button('收藏','alltab',!deckTab)+'</nav>'+
   '<div class="book-banner"><i aria-hidden="true">符</i><h2>'+(deckTab?'出战卡组':'全部收藏')+'</h2><small>'+count+'</small></div></div>'+
-  (deckTab?deckEditor():'<div class="card-wall" aria-label="全部收藏">'+cards.map(c=>cardFace(c.id)).join('')+'</div>');
+  (deckTab?deckEditor():'<div class="card-wall" aria-label="全部收藏">'+[...cards].sort((a,b)=>Number(Boolean(p.levels[b.id]))-Number(Boolean(p.levels[a.id]))||a.id-b.id).map(c=>cardFace(c.id)).join('')+'</div>');
 }
 function showCardDialog(infoOnly=false){
  const c=cards[focus],lv=profile.levels[focus],box=$('#card-dialog');
