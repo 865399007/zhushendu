@@ -407,10 +407,11 @@ button:focus-visible{outline-color:#884a27}
   .hud #clock { order:1; padding:2px 6px; border-radius:4px; background:#192028df }
   #pause { pointer-events:auto; color:white }
   .controls { display:grid; grid-template:"next info" auto "next cards" auto "next energy" auto / clamp(45px,14%,75px) minmax(0,1fr);
-    gap:4px 8px; background:linear-gradient(#225789,#112f53); color:white; border-top:3px solid #639dd2 }
+    gap:2px 8px; padding-block:4px calc(5px + env(safe-area-inset-bottom,0px)); background:linear-gradient(#225789,#112f53); color:white; border-top:3px solid #639dd2 }
   .controls .info { grid-area:info; padding:0 }
   .controls .info strong,.controls .info p { color:#f1e7ce }
   .controls #cards { grid-area:cards }
+  #cards button,button.carried { height:clamp(64px,9.5dvh,88px) }
   .controls .energy { grid-area:energy; color:#f2caff; margin:0 }
   #next { grid-area:next; flex-direction:column; justify-content:center; text-align:center;
     border-right:1px solid #7396b7; padding-right:5px }
