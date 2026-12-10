@@ -225,7 +225,7 @@ button:focus-visible{outline-color:#884a27}
  body{height:100vh;height:100dvh}
  #game{padding-block:0;min-height:0}
  .hud{padding-top:calc(2px + env(safe-area-inset-top,0px))}
- .controls{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+
  #lobby{padding-block:0;grid-template-rows:auto minmax(0,1fr) auto auto}
  #lobby>header{grid-row:1;padding-top:calc(3px + env(safe-area-inset-top,0px));padding-bottom:3px}
  #panel{grid-row:2;min-height:0}
@@ -415,7 +415,7 @@ button:focus-visible{outline-color:#884a27}
   .hud #clock { text-shadow:0 1px 3px #30251a }
   #pause { pointer-events:auto; color:white }
   .controls { display:grid; grid-template:"next info" auto "next cards" auto "next energy" auto / clamp(45px,14%,75px) minmax(0,1fr);
-    gap:2px 8px; padding-block:4px calc(5px + env(safe-area-inset-bottom,0px)); background:linear-gradient(#225789,#112f53); color:white; border-top:3px solid #639dd2 }
+    gap:2px 8px; padding-block:4px 5px; background:linear-gradient(#225789,#112f53); color:white; border-top:3px solid #639dd2 }
   .controls .info { grid-area:info; padding:0 }
   .controls .info p { color:#f1e7ce }
   .controls #cards { grid-area:cards }
@@ -498,7 +498,7 @@ button:focus-visible{outline-color:#884a27}
 @media (orientation:portrait) {
   .hud { padding:env(safe-area-inset-top,0px) 5px 0; background:linear-gradient(#1d202452,transparent) }
   .controls { position:relative; grid-template:"next cards" auto "energy energy" auto / clamp(48px,15%,78px) minmax(0,1fr);
-    padding:10px 8px calc(6px + env(safe-area-inset-bottom,0px)); gap:6px; border-top:1px solid #755839;
+    padding:10px 8px 4px; gap:6px; border-top:1px solid #755839;
     background:linear-gradient(142deg,#d8b57b 0 8px,transparent 9px) top left / 20px 20px no-repeat,linear-gradient(218deg,#d8b57b 0 8px,transparent 9px) top right / 20px 20px no-repeat,linear-gradient(155deg,#39383a,#212731 62%,#352e2a) }
   .controls .info { position:absolute; bottom:calc(100% + var(--hand-pull)); left:50%; transform:translateX(-50%); width:max-content; max-width:96%; pointer-events:none }
   .controls .info:has(#detail:empty) { display:none }
@@ -532,3 +532,28 @@ button:focus-visible{outline-color:#884a27}
 .market-portrait[data-rarity], .next-art[data-rarity], .exchange-card[data-rarity] {
   border:2px solid var(--rarity-frame);
 }
+/* Metal edging and heraldic crests sit above the art, below the cost badge. */
+[data-rarity] { --metal-light:#edf4f6; --metal-dark:#53616a; --enamel:#35434a;
+  --crest-width:18%; --crest-height:5px;
+  --crest-shape:polygon(0 0,100% 0,78% 55%,50% 100%,22% 55%) }
+[data-rarity="rare"] { --metal-light:#d2f4ff; --metal-dark:#294a79; --enamel:#173b63;
+  --crest-width:26%; --crest-height:8px;
+  --crest-shape:polygon(0 0,100% 0,85% 45%,68% 45%,50% 100%,32% 45%,15% 45%) }
+[data-rarity="epic"] { --metal-light:#f5d3ff; --metal-dark:#653981; --enamel:#48265d;
+  --crest-width:33%; --crest-height:10px;
+  --crest-shape:polygon(0 0,100% 0,90% 54%,76% 34%,50% 100%,24% 34%,10% 54%) }
+[data-rarity="legendary"] { --metal-light:#fff1ad; --metal-dark:#87501d; --enamel:#533055;
+  --crest-width:40%; --crest-height:12px;
+  --crest-shape:polygon(0 0,100% 0,91% 42%,81% 32%,71% 76%,62% 45%,50% 100%,38% 45%,29% 76%,19% 32%,9% 42%) }
+[data-rarity]::before, [data-rarity]::after { content:""; position:absolute; pointer-events:none; z-index:1 }
+[data-rarity]::before { inset:0; border-radius:inherit;
+  box-shadow:inset 1px 1px var(--metal-light),inset -1px -2px var(--metal-dark);
+  background:linear-gradient(225deg,var(--metal-light),var(--rarity-frame) 45%,var(--metal-dark) 48% 62%,transparent 64%) top right / 10% 9% no-repeat,
+    linear-gradient(45deg,var(--metal-light),var(--rarity-frame) 45%,var(--metal-dark) 48% 62%,transparent 64%) bottom left / 10% 9% no-repeat }
+[data-rarity]::after { top:0; left:50%; transform:translateX(-50%); width:var(--crest-width); height:var(--crest-height);
+  clip-path:var(--crest-shape); background:conic-gradient(from 45deg at 50% 35%,var(--metal-dark),var(--rarity-frame) 25%,var(--metal-light) 50%,var(--rarity-frame) 75%,var(--metal-dark)) }
+[data-rarity] :is(.hand-caption,.card-caption) { inset:auto 3% 2px; padding:2px 3px;
+  border-block:1px solid var(--rarity-frame); clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%);
+  background:linear-gradient(var(--enamel),#201c26); text-shadow:0 1px 2px #19131c }
+#cards [data-rarity] em,.carried[data-rarity] em,[data-rarity] .card-cost { z-index:2 }
+.next-art[data-rarity]::after { height:calc(var(--crest-height) * .7) }
