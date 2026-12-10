@@ -268,3 +268,45 @@ button:focus-visible{outline-color:#884a27}
  #tabs button.nav-art{height:auto;flex:1;min-height:0}
  #tabs button.nav-art::before{width:min(56px,calc((100dvh - 80px)/4),100%)}
 }
+
+/* Civilization campaign: interactive world map and 48 unimplemented stage slots. */
+.campaign-shell{width:min(100%,520px);margin:0 auto;display:grid;gap:8px;align-content:start}
+.campaign-shell .campaign-heading{margin:0;gap:7px;min-height:34px}
+.campaign-shell .campaign-heading strong{flex:1;text-align:center;font-size:16px}
+.campaign-shell .campaign-heading small{white-space:nowrap}
+#panel .campaign-shell .campaign-heading button{min-height:36px;padding:4px 8px}
+.campaign-overview{text-align:center;padding:3px 4px}
+#panel .campaign-overview h2{margin:0;font-size:clamp(20px,5.5vw,27px);letter-spacing:.06em}
+#panel .campaign-overview p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+.campaign-world{position:relative;width:100%;aspect-ratio:360/438;max-height:58dvh;min-height:350px;border:1px solid #aa966d;border-radius:12px;overflow:hidden;isolation:isolate;box-shadow:0 3px 9px #62492f28}
+.campaign-map-bg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#panel .chapter-node{position:absolute;left:var(--chapter-x);top:var(--chapter-y);transform:translate(-50%,-50%);width:38%;max-width:158px;min-height:0;height:18%;padding:2px 3px;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;align-content:center;gap:1px;line-height:1.13;background:linear-gradient(180deg,#fff1dce8,#f0d7b4f5);border:1px solid var(--chapter-color);border-radius:8px;box-shadow:0 2px 5px #354b4455;color:var(--ink)}
+#panel .chapter-node.origin{border:2px solid #a84233;box-shadow:0 0 0 2px #f4d49b,0 2px 5px #354b4455;background:linear-gradient(#fff4d8,#edd0a3)}
+.chapter-node svg{width:53px;height:100%;min-height:0;max-height:37px;overflow:visible}
+.chapter-node b{font:bold clamp(11px,3vw,15px)/1.1 KaiTi,serif;white-space:nowrap}
+#lobby .chapter-node small{font-size:10px;color:#715643}
+#panel .chapter-node:active{transform:translate(-50%,-50%) scale(.96)}
+#panel .campaign-footnote{font-size:11px;text-align:center;margin:0;color:var(--muted)}
+.chapter-hero{min-height:128px;border-radius:10px;border:1px solid var(--gold);background:radial-gradient(ellipse at 50% 20%,#fff5dc,var(--chapter-color));display:grid;justify-items:center;align-content:center;gap:4px;padding:10px;color:#442f26;text-shadow:0 1px #fff3dc66}
+.chapter-hero svg{width:96px;height:57px}
+#panel .chapter-hero h2{margin:0;font-size:24px;color:var(--ink);letter-spacing:.06em}
+#lobby .chapter-hero small{color:var(--ink);font-weight:bold}
+.chapter-hero span{font-size:12px}
+.stage-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;padding:7px 0}
+#panel .stage-node{display:grid;justify-items:center;align-content:center;min-height:102px;gap:5px;padding:8px 3px;background:linear-gradient(#fffaf0,#eedac0);border:1px solid #c8ae81;border-radius:9px;color:var(--ink);box-shadow:0 2px 3px #8b65451c}
+.stage-index{display:grid;place-items:center;min-width:42px;height:38px;border:1px solid var(--gold);border-radius:50%;background:#e8d0a8;font:bold 17px Georgia,serif}
+#panel .stage-node.selected{border:2px solid var(--red);background:#fff0d0;box-shadow:0 0 0 2px #e6c591}
+#panel .stage-node.selected .stage-index{background:var(--red);color:var(--ivory)}
+#lobby .stage-node small{font-size:11px}
+.stage-info{min-height:110px;text-align:center;border:1px solid var(--gold);border-radius:8px;padding:10px;background:var(--paper)}
+.stage-info h3{margin:0;color:var(--red)}
+#panel .stage-info p{font-size:13px;margin:6px 0;color:var(--muted)}
+#panel .stage-info button{min-width:52%;background:var(--red);color:var(--ivory)}
+#panel .training-mode{background:linear-gradient(110deg,#f8ead0,#e8cc9f);border-color:#b39661;color:var(--ink)}
+@media(orientation:landscape) and (max-height:590px){
+ .campaign-world{max-height:none;min-height:345px;max-width:420px;justify-self:center}
+ .campaign-shell{padding-bottom:4px}
+ .chapter-hero{min-height:100px;padding:6px}
+ .chapter-hero svg{height:36px;width:62px}
+ #panel .stage-node{min-height:75px;gap:3px}
+}
