@@ -403,8 +403,8 @@ button:focus-visible{outline-color:#884a27}
   #game { grid-template:"field" minmax(0,1fr) "controls" auto / minmax(0,1fr) }
   .hud { grid-area:field; align-self:start; z-index:2; pointer-events:none; border:0;
     background:linear-gradient(#14201de8,transparent); padding-inline:10px; padding-bottom:12px }
-  .hud .score { margin-left:auto }
-  .hud #clock { order:1; padding:2px 6px; border-radius:4px; background:#192028df }
+
+  .hud #clock { text-shadow:0 1px 3px #30251a }
   #pause { pointer-events:auto; color:white }
   .controls { display:grid; grid-template:"next info" auto "next cards" auto "next energy" auto / clamp(45px,14%,75px) minmax(0,1fr);
     gap:2px 8px; padding-block:4px calc(5px + env(safe-area-inset-bottom,0px)); background:linear-gradient(#225789,#112f53); color:white; border-top:3px solid #639dd2 }
@@ -423,8 +423,8 @@ button:focus-visible{outline-color:#884a27}
 .card-type.hero{background:#245d51;border-color:#c3ac79;color:#fff4d8}
 .card-type.troop{background:#516b82;border-color:#c0d4de;color:#fff5de}
 
-.battle-timer{display:grid;text-align:center}.battle-timer small{font-weight:bold;font-size:11px;color:#ffe08b;background:#49331e;border-radius:3px;white-space:nowrap}
-@media(orientation:portrait){.battle-timer{order:1}}
+.battle-timer{margin-left:auto;display:grid;text-align:center}.battle-timer small{font-weight:bold;font-size:11px;color:#ffe08b;background:#49331e;border-radius:3px;white-space:nowrap}
+
 
 .victory-crown{display:none}
 #overlay.victory{border:2px solid #d5a248;background:radial-gradient(ellipse at top,#fff2bc,#ffefd8 70%);animation:victory-arrive .55s ease-out both}
