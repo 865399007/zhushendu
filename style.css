@@ -52,7 +52,7 @@ h2 { font-size: 30px; margin: 0 }#desc { margin: 7px 0 12px; line-height: 1.55 }
 #field { overflow: hidden }
 #field canvas, .damage-layer { transform: translate(var(--shake-x,0px),var(--shake-y,0px)) }
 .damage-layer { position:absolute; inset:0; pointer-events:none; overflow:hidden }
-.damage-layer span { position:absolute; white-space:nowrap; font:900 clamp(15px,3.8vw,22px)/1 system-ui,sans-serif; text-shadow:0 2px 2px #241913,1px 0 #382821,-1px 0 #382821; transform-origin:center }
+.damage-layer span { position:absolute; white-space:nowrap; font:900 clamp(12px,3vw,17px)/1 system-ui,sans-serif; text-shadow:0 1px 1px #241913,1px 0 #382821,-1px 0 #382821; transform-origin:center }
 .damage-layer .enemy { color:#ffde90 }.damage-layer .ally { color:#ffad98 }.damage-layer .thunder { color:#fff1b2 }.damage-layer .guard { color:#90f3eb }
 
 #cards button { touch-action:none; user-select:none; -webkit-touch-callout:none }
