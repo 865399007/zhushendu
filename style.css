@@ -241,3 +241,5 @@ button:focus-visible{outline-color:#884a27}
 #cards .card-type,button.carried .card-type{font-size:clamp(9px,2.4vw,11px);top:3px;right:3px}
 .card-kind-detail{display:flex;align-items:center;gap:6px;color:var(--muted)}
 .card-kind-detail .card-type{position:static;font-size:12px}
+
+.damage-layer .healing{color:#a7f2a2}

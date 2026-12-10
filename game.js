@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=2473f04d779d';
-import * as T from './three.module.js?v=2473f04d779d';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=aa8790ae40bf';
+import * as T from './three.module.js?v=aa8790ae40bf';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -65,7 +65,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid,deploymentZones,cardType,cardTypeName} from './battle.js?v=2473f04d779d';
+import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid,deploymentZones,cardType,cardTypeName,spellRadii,cardArtStyle} from './battle.js?v=aa8790ae40bf';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -110,6 +110,9 @@ function emplacement(u,parent){
   part('box',c,0,.8,0,.99,.17,.87);
   for(const x of [-.22,0,.22])part('box',gold,x,1,.22,.07,.07,.86);
   for(const sign of [-1,1])part('box',0x684431,sign*.29,1,.28,.66,.12,.15).rotation.y=sign*.4;
+ }else if(u.id===32||u.id===33){
+  part('round',0x796c56,0,.49,0,.9,.68,.9);part('round',c,0,.91,0,.78,.2,.78);part('gem',u.id===32?0xff963b:0x9ce5ff,0,1.35,0,.63,.88,.63);
+  for(const x of [-.32,.32])part('cone',u.id===32?0xffc15c:0xd9f4ff,x,1.09,0,.2,.52,.2);
  }else if(u.id===21){
   part('round',c,0,.41,0,.88,.43,.88);
   part('round',0x424e50,0,.78,.12,.59,1.16,.59).rotation.x=1.12;
@@ -123,14 +126,14 @@ function emplacement(u,parent){
 }
 function soldier(u,p){
  if(u.stationary)return emplacement(u,p);
- const c=tint(u.side),h=u.id===6?1.26:u.id===0?1.08:.87;
+ const c=tint(u.side),h=[6,23,28,31].includes(u.id)?1.18:u.id===0?1.08:.87;
  const body=group(p);body.scale.setScalar(h);const m=(shape,col,x,y,z,w,h,d)=>mesh(shape,col,x,y,z,w,h,d,body);
  m('round',u.id===6?0xa78a60:c,0,.43,0,.6,.67,.52);
  m('ball',0xe8c29a,0,.92,0,.47,.44,.46);
  m('round',u.id>=3?gold:0x354752,0,1.09,0,.47,.19,.46);
  if(u.id===6){m('ball',0x626e71,0,1.48,-.12,1.35,1.02,1);for(const x of [-.4,.4])m('ball',0xc8a27a,x,.86,0,.32,.7,.36)}
  else if(u.id===3){for(const x of [-.24,.24])m('cone',0xffe6a3,x,.26,-.12,.31,.52,.21).rotation.z=-x*2}
- else if(u.id===12||u.id===15){
+ else if([12,15,26,30].includes(u.id)){
   const bow=u.id===15?0xbedef1:0xba9152;
   for(const sign of [-1,1])m('box',bow,sign*.23,.66,.29,.12,.12,.59).rotation.y=sign*.74;
   m('box',gold,0,.68,.33,.06,.06,.69);
@@ -145,7 +148,7 @@ function soldier(u,p){
  else{m('box',0x6a4832,.35,.82,0,.08,1.4,.08);m('gem',0xdce9da,.35,1.6,0,.22,.46,.17);
  if(u.id===1)m('cone',0xffedc9,0,1.31,-.12,.19,.45,.16);
  if(u.id===0)m('cone',0x282e2d,0,.8,.15,.4,.32,.33);
- if(u.id===8){
+ if(u.id===8||u.id===25){
   m('ball',0x945d3e,0,.33,-.12,.8,.69,1.2);
   m('ball',0x945d3e,0,.68,.39,.39,.61,.59);
   for(const x of [-.23,.23])for(const z of [-.4,.22])m('box',0x49382f,x,.13,z,.16,.34,.17);
@@ -155,7 +158,15 @@ function soldier(u,p){
  if(u.id===14)m('box',0x676758,-.31,.61,.18,.55,.92,.19);
  if(u.id===17){m('cone',0xc87e50,0,1.24,0,.22,.41,.42);m('round',gold,-.31,.64,.18,.61,.15,.61).rotation.x=Math.PI/2}
  if(u.id===9)m('box',0xb3945b,-.29,.62,.2,.39,.82,.16);
- if(u.id===7||u.id===18)body.userData.shield=m('round',gold,-.29,.6,.14,.56,.14,.56);if(body.userData.shield)body.userData.shield.rotation.x=Math.PI/2}
+ if([7,18,24,29].includes(u.id))body.userData.shield=m('round',gold,-.29,.6,.14,.56,.14,.56);if(body.userData.shield)body.userData.shield.rotation.x=Math.PI/2}
+ if(u.id>=23){
+  const colors=[0xb78d56,0x7c8f9e,0xb68a55,0xa15a65,0x8a9981,0xbb945a,0x799aa4,0x689d91,0x986b54];
+  m('round',colors[u.id-23]||gold,0,1.12,0,.55,.16,.53);
+  if([23,28,31].includes(u.id)){m('box',0x78523b,.45,.84,.16,.1,1.3,.1);m(u.id===31?'gem':'box',0x728287,.45,1.48,.16,.62,.44,.48)}
+  if([24,27].includes(u.id))for(const x of [-.43,.43]){m('box',0x825c40,x,.72,.15,.07,1.35,.07);m('gem',0xdce9da,x,1.48,.15,.25,.42,.18)}
+  if(u.id===31)for(const x of [-.3,.3])m('cone',0xf3dcad,x,1.29,0,.21,.45,.23).rotation.z=-x*2;
+  if(u.id===30){m('ball',0x94613d,0,.3,-.24,.75,.56,1.12);for(const x of [-.22,.22])for(const z of [-.55,.14])m('box',0x5c4332,x,.13,z,.13,.36,.15)}
+ }
  return body;
 }
 function piece(u){
@@ -191,7 +202,7 @@ function preview(){
  if(!aim||!valid(game,1,id,aim))return;
  if(id===4){chain(game,1,aim).forEach((v,i)=>{jumpMarkers[i].position.set(v.x,.21,v.z);jumpMarkers[i].visible=true});return}
  marker.visible=true;marker.position.set(id===5?lane(game,aim.x):aim.x,.24,id===5?0:aim.z);
- rangeRing.scale.setScalar(id===5?3:id===0?2:cards[id].range);
+ rangeRing.scale.setScalar(spellRadii[id]|| (id===5?3:id===0?2:cards[id].range));
 }
 const flashMaterial=new T.MeshBasicMaterial({color:0xffffff});
 let audioContext,output,freeze=0,shake=0,accentCooldown=0,numberIndex=0;
@@ -291,6 +302,16 @@ function showNumber(e){
 }
 function displayEvent(e){
  const p=group(scene);
+ if(e.kind==='heal'){
+  const v=pieces.get(e.target)||piece(e.target);v.hp=Math.min(e.target.max,v.hp+e.amount);
+  const el=document.createElement('span');el.className='healing';el.textContent='+'+e.amount;numberLayer.append(el);
+  numbers.push({el,target:e.target,age:0,offset:0});scene.remove(p);return;
+ }
+ if(e.kind==='spell'){
+  const color=({34:0xff9b47,35:0x9fe5ff,36:0x8ce5a2,37:0xffc36a,38:0xc2e8ff,39:0xcbb1fa})[e.spell];
+  ring(e.radius,color,p);ring(e.radius*.68,color,p);p.position.set(e.to.x,.35,e.to.z);
+  sound('spell','triangle',620,240,.22,.11);fx.push({p,e,age:0,duration:.55});return;
+ }
  if(!e.target){
  ring(e.kind==='roar'?2:2.5,e.kind==='haste'?teal:gold,p);p.position.set(e.to.x,.31,e.to.z);
  fx.push({p,e,age:0,duration:.32});return;
@@ -302,7 +323,7 @@ function displayEvent(e){
  if(source && !e.source.building && !e.source.stationary)source.attack={age:0,x:dx/d,z:dz/d,travel};
  const weapon=group(p);
  if(e.kind==='shot'){
- if(e.source.id===21)mesh('ball',0xe8a55a,0,0,0,.42,.42,.42,weapon);
+ if([21,32,33].includes(e.source.id))mesh('ball',0xe8a55a,0,0,0,.42,.42,.42,weapon);
  else {mesh('box',gold,0,0,0,.085,.085,.67,weapon);
  mesh('gem',0xfaebbb,0,0,.32,.16,.13,.26,weapon);}
  weapon.rotation.y=Math.atan2(dx,dz);
@@ -319,7 +340,7 @@ function displayEvent(e){
  fx.push({p,e,weapon,travel,age:-(e.delay||0),duration:travel+.26,dx:dx/d,dz:dz/d});
 }
 function contact(f){
- const {e}=f,v=pieces.get(e.target);v.pending--;v.hp=Math.min(v.hp,e.hp);
+ const {e}=f,v=pieces.get(e.target);v.pending--;v.hp=Math.max(0,v.hp-e.damage);
  const heavy=e.kind==='bolt'||e.source?.id===6||!e.hp;
  v.reaction={age:0,x:f.dx,z:f.dz,power:e.blocked?.52:heavy?1.25:1};
  for(const [o] of v.surfaces)o.material=flashMaterial;
@@ -391,7 +412,7 @@ function sync(dt){
   v.bar.scale.x=v.w*ratio;
   v.bar.position.x=-v.w*(1-ratio)/2;
   pose(v,u,dt);
- if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){v.body.rotation.y=Math.atan2(u.facing.x,u.facing.z);if(v.body.userData.shield)v.body.userData.shield.visible=u.shield;
+ if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){v.body.rotation.y=Math.atan2(u.facing.x,u.facing.z);if(u.shield&&!v.body.userData.shield){const shield=mesh('round',gold,-.29,.6,.14,.56,.14,.56,v.body);shield.rotation.x=Math.PI/2;v.body.userData.shield=shield}if(v.body.userData.shield)v.body.userData.shield.visible=u.shield;
  v.body.position.y=u.haste>0?.09*Math.abs(Math.sin(game.time*21)):0}
  }
  for(const [w,p] of windViews)if(!game.winds.includes(w)){scene.remove(p);windViews.delete(w)}
@@ -404,14 +425,14 @@ function sync(dt){
 for(const card of cards){
  const guide=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('p');
  guide.className='size-guide';guide.setAttribute('aria-hidden','true');
- name.textContent=card.name+' · '+card.title;detail.textContent=card.desc;
+ name.textContent=cardTypeName(card)+' · '+card.name+' · '+card.title;detail.textContent=card.desc;
  guide.append(name,detail);$('.info').append(guide);
 }
 function hand(){
  const team=game.teams[1];$('#cards').replaceChildren();team.hand.forEach((id,i)=>{
  const c=cards[id],b=document.createElement('button');b.className=(isHan(id)?'han':'greek')+(i===slot?' active':'');
- const artPosition=(id%6)*20+'% '+(Math.floor(id/6)*100/3)+'%';
- b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="background-position:'+artPosition+'"></span><em>'+c.cost+'</em><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span><span class="hand-caption"><b>'+c.name+'</b><sub>'+c.title+'</sub></span>';b.title=c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
+ const artPosition=cardArtStyle(id);
+ b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="'+artPosition+'"></span><em>'+c.cost+'</em><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span><span class="hand-caption"><b>'+c.name+'</b><sub>'+c.title+'</sub></span>';b.title=c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
  const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=cardTypeName(c)+' · '+c.name+' · '+c.title;$('#next').textContent='下张　'+cards[team.queue[0]].name;$('#deploy-error').textContent='';preview();
 }
 const energyMeter=$('#meter');
@@ -448,7 +469,7 @@ canvas.onpointerup=e=>{if(state==='play'&&!drag&&e.isPrimary)deploy(locate(e))};
 let deployErrorTimer;
 function deploy(p){const c=cards[game.teams[1].hand[slot]];
  if(p&&play(game,1,slot,p)){aim=null;hand();ui();sync(0)}
- else {clearTimeout(deployErrorTimer);$('#deploy-error').textContent=game.teams[1].energy<c.cost?'星能不足 · 等待恢复':c.id===4?'请选择敌方士兵':c.id===5?'请点在左桥或右桥上':'请点高亮部署区域内的空地';
+ else {clearTimeout(deployErrorTimer);$('#deploy-error').textContent=game.teams[1].energy<c.cost?'星能不足 · 等待恢复':c.id===4?'请选择敌方士兵':c.id===5?'请点在左桥或右桥上':spellRadii[c.id]?'请选择有有效目标的技能区域':'请点高亮部署区域内的空地';
   deployErrorTimer=setTimeout(()=>{$('#deploy-error').textContent=''},1500);
  }}
 const tray=$('#cards'),ghosts=new Map(),ghostMaterials=new Map();
