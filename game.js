@@ -66,7 +66,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,deploymentZones,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js';
+import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -260,23 +260,55 @@ function ring(radius,color,parent=scene){
  const mat=materials['flat'+color]??=new T.MeshBasicMaterial({color,side:T.DoubleSide});
  const o=new T.Mesh(geoRing,mat);o.rotation.x=-Math.PI/2;parent.add(o);return o;
 }
-function fieldZone(x,z,w,d,color,parent){
- const mat=new T.MeshBasicMaterial({color,transparent:true,opacity:.13,depthWrite:false});
- const o=new T.Mesh(geo.box,mat);o.position.set(x,.22,z);o.scale.set(w,.014,d);parent.add(o);return o;
+// Sample the same placement rule used on release, including occupied ground and spell targets.
+const cols=40,rows=60,fieldWidth=13,fieldDepth=19;
+const legalCells=new Uint8Array(cols*rows);
+const pixels=new Uint8Array(cols*rows*4);
+const zoneTexture=new T.DataTexture(pixels,cols,rows,T.RGBAFormat);
+zoneTexture.colorSpace=T.SRGBColorSpace;
+const zoneMap=new T.Mesh(new T.PlaneGeometry(fieldWidth,fieldDepth),new T.MeshBasicMaterial({
+ map:zoneTexture,transparent:true,depthWrite:false
+}));
+zoneMap.rotation.x=-Math.PI/2;zoneMap.position.y=.23;landmarks.add(zoneMap);
+let zoneCard=null,zoneReady=false,zoneUpdated=0;
+function updateZones(id,ready){
+ const now=performance.now();
+ if(id===zoneCard&&ready===zoneReady&&now-zoneUpdated<120)return;
+ zoneCard=id;zoneReady=ready;zoneUpdated=now;
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  const x=((col+.5)/cols-.5)*fieldWidth,z=(.5-(row+.5)/rows)*fieldDepth;
+  legalCells[row*cols+col]=valid(game,1,id,{x,z})?1:0;
+ }
+ for(let i=0;i<legalCells.length;i++){
+  const legal=legalCells[i],col=i%cols;
+  const edge=legal&&(!col||col===cols-1||!legalCells[i-1]||!legalCells[i+1]||!legalCells[i-cols]||!legalCells[i+cols]);
+  const k=i*4;
+  pixels[k]=legal?(ready?(edge?169:42):255):83;
+  pixels[k+1]=legal?(ready?246:181):28;
+  pixels[k+2]=legal?(ready?154:57):41;
+  pixels[k+3]=legal?(edge?207:99):88;
+ }
+ zoneTexture.needsUpdate=true;
 }
-const deployZones=Array.from({length:3},()=>fieldZone(0,0,1,1,teal,landmarks)),bridgeZones=[-3,3].map(x=>fieldZone(x,0,2.38,3.3,gold,landmarks));
 const marker=group(landmarks), rangeRing=ring(1,gold,marker);
 const jumpMarkers=[1,2,3].map((n)=>{const a=group(landmarks);ring(.5,gold,a);for(let i=0;i<n;i++)mesh('box',gold,(i-(n-1)/2)*.14,.28,0,.085,.38,.085,a);return a});
 let game,state='ready',slot=0,aim=null;
 function preview(){
  const id=game.teams[1].hand[slot];landmarks.visible=state==='play';
- const zones=cards[id].hp>0?deploymentZones(game,1,id):[];
- deployZones.forEach((o,i)=>{
-  const r=zones[i];o.visible=Boolean(r);
-  if(r){o.position.x=(r.xmin+r.xmax)/2;o.position.z=(r.zmin+r.zmax)/2;o.scale.x=r.xmax-r.xmin;o.scale.z=r.zmax-r.zmin}
- });
- bridgeZones.forEach(o=>o.visible=id===5);marker.visible=false;jumpMarkers.forEach(o=>o.visible=false);
- if(!aim||!valid(game,1,id,aim))return;
+ const showZones=state==='play'&&Boolean(drag?.card||aim);
+ zoneMap.visible=showZones;
+ if(showZones)updateZones(id,game.teams[1].energy>=cards[id].cost);
+ else zoneCard=null;
+ marker.visible=false;jumpMarkers.forEach(o=>o.visible=false);
+ const legal=aim&&valid(game,1,id,aim);
+ if(drag?.ghost&&aim){
+  const index=legal&&game.teams[1].energy>=cards[id].cost?0:1;
+  if(drag.ghostIndex!==index){
+   drag.ghost.traverse(o=>{if(o.isMesh)o.material=o.userData.previewMaterials[index]});
+   drag.ghostIndex=index;
+  }
+ }
+ if(!legal)return;
  if(id===4){chain(game,1,aim).forEach((v,i)=>{jumpMarkers[i].position.set(v.x,.21,v.z);jumpMarkers[i].visible=true});return}
  marker.visible=true;marker.position.set(id===5?lane(game,aim.x):aim.x,.24,id===5?0:aim.z);
  rangeRing.scale.setScalar(spellRadii[id]|| (id===5?3:id===0?2:cards[id].range));
@@ -600,7 +632,7 @@ function showEnergy(value){
 }
 function ui(){const n=Math.ceil(game.time);$('#extra-time').hidden=!game.overtime;$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy(game.teams[1].energy)}
 let chosenArena=arenas[0];
-function reset(){$('#overlay').classList.remove('victory');cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=battle(roster(),chosenArena);scene.add(terrain(chosenArena));bridgeZones.forEach((o,i)=>o.position.x=(i?1:-1)*chosenArena.bridge);slot=0;aim=null;sync(0);hand();ui()}
+function reset(){$('#overlay').classList.remove('victory');cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=battle(roster(),chosenArena);scene.add(terrain(chosenArena));slot=0;aim=null;sync(0);hand();ui()}
 function overlay(title,text,button){$('#overlay').classList.remove('victory');cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
 $('#home').onclick=()=>{state='ready';carry=0;openLobby()};
 $('#start').onclick=()=>{if(state==='end'){openLobby();return}unlockAudio();if(state!=='paused')reset();state='play';document.getElementById('pause').disabled=false;$('#overlay').hidden=true;$('#pause').textContent='暂停';preview()};
@@ -613,7 +645,7 @@ function locate(e){let r=canvas.getBoundingClientRect();ray.setFromCamera(new T.
 canvas.onpointermove=e=>{if(state==='play'&&!drag&&e.isPrimary)aim=locate(e)};canvas.onpointerleave=()=>aim=null;
 canvas.onpointerdown=e=>{if(state!=='play'||drag||!e.isPrimary)return;canvas.setPointerCapture(e.pointerId);aim=locate(e);preview()};
 canvas.onpointercancel=()=>aim=null;
-canvas.onpointerup=e=>{if(state==='play'&&!drag&&e.isPrimary)deploy(locate(e))};
+canvas.onpointerup=e=>{if(state==='play'&&!drag&&e.isPrimary){aim=null;deploy(locate(e));preview()}};
 let deployErrorTimer;
 function deploy(p){const c=cards[game.teams[1].hand[slot]];
  if(p&&play(game,1,slot,p)){aim=null;hand();ui();sync(0)}
@@ -669,9 +701,7 @@ function updateDrag(e){
  if(d.ghost){
   d.ghost.visible=Boolean(aim);
   if(aim){
-   const id=game.teams[1].hand[slot],legal=valid(game,1,id,aim)&&game.teams[1].energy>=cards[id].cost;
    d.ghost.position.set(aim.x,.14,aim.z);
-   d.ghost.traverse(o=>{if(o.isMesh)o.material=o.userData.previewMaterials[legal?0:1]});
   }
  }else if(aim)d.card.hidden=valid(game,1,game.teams[1].hand[slot],aim);
  preview();
