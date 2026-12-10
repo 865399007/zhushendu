@@ -18,11 +18,11 @@ const hash=createHash('sha256');
 for(const source of sources)hash.update(source).update('\0');
 const release=hash.digest('hex').slice(0,12);
 for(const [i,name] of assets.entries()){
- const versioned=sources[i].replace(/(from\s+['"]\.\/)([\w.-]+\.js)(['"])/g,(match,prefix,file,quote)=>
+ const versioned=sources[i].replace(/(from\s+['"]\.\/)([\w.-]+\.js)(?:\?v=[\w-]+)?(['"])/g,(match,prefix,file,quote)=>
   assets.includes(file)?prefix+file+'?v='+release+quote:match);
  if(versioned!==sources[i])await writeFile(new URL(name,dir),versioned);
 }
 const html=await readFile(new URL('index.html',dir),'utf8');
-await writeFile(new URL('index.html',dir),html.replace('href="style.css"','href="style.css?v='+release+'"').replace('src="game.js"','src="game.js?v='+release+'"'));
+await writeFile(new URL('index.html',dir),html.replace(/href="style\.css(?:\?v=[\w-]+)?"/,'href="style.css?v='+release+'"').replace(/src="game\.js(?:\?v=[\w-]+)?"/,'src="game.js?v='+release+'"'));
 console.log('Pages release '+release);
 
