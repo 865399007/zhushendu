@@ -469,7 +469,11 @@ function hand(){
  const c=cards[id],b=document.createElement('button');b.className=(c.civilization?(isHan(id)?'han':'greek'):'neutral-hand')+(i===slot?' active':'');
  const artPosition=cardArtStyle(id);
  b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="'+artPosition+'"></span><em>'+c.cost+'</em><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span><span class="hand-caption"><b>'+c.name+'</b><sub>'+c.title+'</sub></span>';b.title=cardCivilizationName(c)+' · '+cardTypeName(c)+' · '+c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
- const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=cardCivilizationName(c)+' · '+cardTypeName(c)+' · '+c.name+' · '+c.title;$('#next').textContent='下张　'+cards[team.queue[0]].name;$('#deploy-error').textContent='';preview();
+ const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=cardCivilizationName(c)+' · '+cardTypeName(c)+' · '+c.name+' · '+c.title;
+ const nextId=team.queue[0];
+ $('#next-name').textContent=cards[nextId].name;
+ $('#next .card-paint').style.cssText=cardArtStyle(nextId);
+ $('#deploy-error').textContent='';preview();
 }
 const energyMeter=$('#meter');
 const energyCells=Array.from({length:10},()=>energyMeter.appendChild(document.createElement('span')));
