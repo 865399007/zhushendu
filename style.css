@@ -422,3 +422,6 @@ button:focus-visible{outline-color:#884a27}
 /* Civilized heroes and neutral troops use distinct card labels. */
 .card-type.hero{background:#245d51;border-color:#c3ac79;color:#fff4d8}
 .card-type.troop{background:#516b82;border-color:#c0d4de;color:#fff5de}
+
+.battle-timer{display:grid;text-align:center}.battle-timer small{font-weight:bold;font-size:11px;color:#ffe08b;background:#49331e;border-radius:3px;white-space:nowrap}
+@media(orientation:portrait){.battle-timer{order:1}}

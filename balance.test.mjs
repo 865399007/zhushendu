@@ -85,7 +85,7 @@ for(const id of [8,1]){
  assert.equal(g.events.find(e=>e.source===pike).damage,id===8?32:19);
 }
 for(const arena of arenas){
- const g=battle(null,arena);tick(g,3610);
+ const g=battle(null,arena);tick(g,5410);
  assert.ok(g.result);assert.ok(g.plays.length);
  assert.ok(g.plays.every(play=>activeCards.includes(cards[play.id])));
 }
@@ -165,4 +165,29 @@ console.log('V1.2 spell thresholds and all 3,844 ordered deployment pairs passed
  tank.z=-8;tank.speed=0;duelist.speed=0;tick(g,75);
  tank.x=duelist.x;tank.z=duelist.z-.7;tick(g,24);
  assert.equal(g.events.filter(e=>e.source===duelist).at(-1).damage,42);
+}
+
+// Regulation tower ties carry the live field into a single double-energy overtime.
+{
+ const g=battle();g.ai=Infinity;g.time=1/30;
+ const troop=deploy(g,1,1,3,3);
+ g.buildings[0].hp-=50;
+ tick(g,1);assert.equal(g.overtime,true);assert.equal(g.result,null);
+ assert.equal(g.time,60);assert.ok(g.units.includes(troop));
+ for(const team of Object.values(g.teams))team.energy=0;
+ tick(g,30);
+ for(const team of Object.values(g.teams))assert.ok(Math.abs(team.energy-1.48)<1e-8);
+ g.buildings.find(b=>b.side===-1&&!b.core).hp=0;
+ tick(g,1);assert.equal(g.result.winner,1);
+}
+for(const equalHP of [false,true]){
+ const g=battle();g.ai=Infinity;g.time=1/30;
+ tick(g,1);g.time=1/30;
+ if(!equalHP)g.buildings[0].hp-=1;
+ tick(g,1);assert.equal(g.result.winner,equalHP?0:-1);
+}
+{
+ const g=battle();g.ai=Infinity;g.time=1/30;
+ g.buildings.find(b=>b.side===1&&!b.core).hp=0;
+ tick(g,1);assert.equal(g.overtime,false);assert.equal(g.result.winner,-1);
 }

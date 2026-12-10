@@ -483,7 +483,7 @@ function pose(v,u,dt){
  }
  let height=0;
  if(v.body?.userData.wings){
-  const phase=(120-game.time)*8+u.playIndex*1.7;
+  const phase=game.elapsed*8+u.playIndex*1.7;
   const lift=Math.min(1,Math.max(0,1-u.deployTime/.5));
   height=lift*(flightHeight(u)+.11*Math.sin(phase));
   v.body.userData.wings.forEach((hinge,i)=>hinge.rotation.z=(i?1:-1)*(.13+.64*Math.cos(phase)));
@@ -565,7 +565,7 @@ function showEnergy(value){
   if(cell.style.getPropertyValue('--fill')!==fill)cell.style.setProperty('--fill',fill);
  });
 }
-function ui(){let n=Math.ceil(game.time);$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy(game.teams[1].energy)}
+function ui(){const n=Math.ceil(game.time);$('#extra-time').hidden=!game.overtime;$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy(game.teams[1].energy)}
 let chosenArena=arenas[0];
 function reset(){cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=battle(roster(),chosenArena);scene.add(terrain(chosenArena));bridgeZones.forEach((o,i)=>o.position.x=(i?1:-1)*chosenArena.bridge);slot=0;aim=null;sync(0);hand();ui()}
 function overlay(title,text,button){cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
@@ -665,7 +665,7 @@ function recordBattle(g){
  const teams=Object.values(g.teams).map(t=>t.order.map(id=>({id,level:t.levels[id]||1})));
  const towers=g.buildings.map(b=>({side:b.side,x:b.x,damage:b.max-b.hp}));
  const unaffordableSeconds=Object.fromEntries(Object.entries(g.teams).map(([side,t])=>[side,t.unaffordableTime]));
- const record={version:'1.2',unaffordableSeconds,map:g.arena.name,teams,plays:g.plays,winner:g.result.winner,duration:120-g.time,towers,exchanges:g.exchanges};
+ const record={version:'1.2',unaffordableSeconds,map:g.arena.name,teams,plays:g.plays,winner:g.result.winner,duration:g.elapsed,overtime:g.overtime,towers,exchanges:g.exchanges};
  try{
   const key='zhushendu.balance.v1',history=JSON.parse(localStorage.getItem(key)||'[]');
   localStorage.setItem(key,JSON.stringify([...history.slice(-99),record]));
