@@ -1,4 +1,4 @@
-import {cards,activeCards,isActiveCard,starterDeck,repairDeck,startsUnlocked} from './battle.js?v=18681de99517';
+import {cards,activeCards,isActiveCard,starterDeck,repairDeck,startsUnlocked} from './battle.js?v=388d1c068775';
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
 
 const fail=m=>{throw Error(m)};
@@ -81,7 +81,7 @@ export function transact(db,key,a,token){
  for(let id=p.levels.length;id<cards.length;id++){p.levels[id]=startsUnlocked(id)?1:0;p.copies[id]=0}
  // Keep retired levels/copies in the save; they are not eligible for play, upgrade or acquisition.
  // Preserve valid positions and use already-owned active cards for replacement.
- if(activeCards.filter(c=>p.levels[c.id]>0).length<8){for(const id of starterDeck){p.levels[id]||=1;p.copies[id]??=0}}
+ for(const {id} of activeCards){p.levels[id]||=1;p.copies[id]??=0}
  p.deck=repairDeck(p.deck,p.levels);
  const day=today();if(p.market?.day!==day)restock(p,day);
  else{

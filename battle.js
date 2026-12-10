@@ -1317,7 +1317,7 @@ export function repairDeck(order,levels){
 export const marks=Array.from('矛羽弩翼霆風岳盾騎戍龍膽箭刃陣月岩踵衛魂弦砲烽锤戟骑弓阵狮镜猎斧焰冰火潮医战盾风');
 marks.push(...expansionCards.map(c=>c.name[0]),...newHeroes.map(c=>c.name[0]),...additions.map(c=>c.name[0]));
 export const isHan=id=>cards[id]?.civilization==='华夏文明';
-export const startsUnlocked=id=>isActiveCard(id)&&(starterDeck.includes(id)||id===21);
+export const startsUnlocked=isActiveCard;
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const nearest=(a,targets)=>targets.reduce((pick,b)=>!pick||distance(a,b)<distance(a,pick)?b:pick,null);
 export const arenas=[
