@@ -1,10 +1,11 @@
-import {cards,startsUnlocked} from './battle.js?v=cb3c20f47728';
+import {cards,startsUnlocked} from './battle.js?v=b41c0a7de5a0';
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
 
 const fail=m=>{throw Error(m)};
 function publicPlayer(p){return {id:p.id,name:p.name,trophies:p.trophies,online:Date.now()-p.seen<90000}}
 const prices={single:10,ten:90,refresh:2};
-const maxDailyRefresh=3;
+const maxDailyRefresh=5;
+const refreshCost=round=>prices.refresh*(Math.max(0,Math.min(maxDailyRefresh-1,round))+1);
 function restock(p,day){
  const previous=p.market;
  const pool=cards.filter(c=>!previous?.offers.some(o=>o.id===c.id));
@@ -21,7 +22,7 @@ function giveCard(p,id,count){
 }
 function view(db,p){
  const {day,round,offers,bought}=p.market;
- return {...publicPlayer(p),coins:p.coins,jade:p.jade,deck:p.deck,levels:p.levels,copies:p.copies,wins:p.wins,chests:p.chests,offers,bought,day,round,prices,refreshLimit:maxDailyRefresh,refreshRemaining:Math.max(0,maxDailyRefresh-round),guild:p.guild,
+ return {...publicPlayer(p),coins:p.coins,jade:p.jade,deck:p.deck,levels:p.levels,copies:p.copies,wins:p.wins,chests:p.chests,offers,bought,day,round,prices:{...prices,refresh:refreshCost(round)},refreshLimit:maxDailyRefresh,refreshRemaining:Math.max(0,maxDailyRefresh-round),guild:p.guild,
  guilds:Object.values(db.guilds).map(g=>({...g,members:Object.values(db.players).filter(a=>a.guild===g.id).map(publicPlayer)})),
  friends:p.friends.map(id=>Object.values(db.players).find(a=>a.id===id)).filter(Boolean).map(publicPlayer),
  ranking:Object.values(db.players).sort((a,b)=>b.trophies-a.trophies).slice(0,30).map(publicPlayer)};
@@ -38,8 +39,9 @@ function act(db,p,a,token){
   if(a.day!==market.day||a.round!==market.round)fail('货架已更新，请重新选择');
   if(a.action==='refresh'){
    if(market.round>=maxDailyRefresh)fail('今日刷新次数已用完');
-   if(p.jade<prices.refresh)fail('玉璧不足');
-   p.jade-=prices.refresh;restock(p,market.day);break;
+   const cost=refreshCost(market.round);
+   if(p.jade<cost)fail('玉璧不足');
+   p.jade-=cost;restock(p,market.day);break;
   }
   const offer=market.offers[id];
   if(!Number.isInteger(id)||!offer||market.bought.includes(id)||p.coins<offer.price)fail('已购买或铜钱不足');
