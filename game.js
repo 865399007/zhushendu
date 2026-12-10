@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=139b5e01b4be';
-import * as T from './three.module.js?v=139b5e01b4be';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=2c10272bd5b5';
+import * as T from './three.module.js?v=2c10272bd5b5';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -66,7 +66,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,deploymentZones,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=139b5e01b4be';
+import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,deploymentZones,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=2c10272bd5b5';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -421,6 +421,27 @@ function displayEvent(e){
  p.visible=false;
  fx.push({p,e,weapon,travel,age:-(e.delay||0),duration:travel+.26,dx:dx/d,dz:dz/d});
 }
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+function shatterTower(target,view){
+ if(view.shattered)return;
+ view.shattered=true;
+ view.root.position.set(target.x,0,target.z);
+ view.root.updateMatrixWorld(true);
+ const debris=group(scene);
+ for(const [part,material] of view.surfaces){
+  const shard=new T.Mesh(part.geometry,material);
+  part.matrixWorld.decompose(shard.position,shard.quaternion,shard.scale);
+  debris.add(shard);
+  const angle=Math.atan2(shard.position.z-target.z,shard.position.x-target.x)+(Math.random()-.5);
+  const speed=.7+Math.random()*1.7;
+  shard.userData.velocity=new T.Vector3(speed*Math.cos(angle),1+Math.random()*2,speed*Math.sin(angle));
+  shard.userData.spin=(Math.random()-.5)*8;
+ }
+ view.root.visible=false;
+ fx.push({p:debris,e:{kind:'collapse'},age:0,duration:reducedMotion.matches?.22:.85});
+ if(!reducedMotion.matches)shake=Math.max(shake,target.core?3:2.4);
+ sound('collapse','triangle',120,30,.32,.2);
+}
 function contact(f){
  const {e}=f,v=pieces.get(e.target);v.pending--;v.hp=Math.max(0,v.hp-e.damage);
  const heavy=e.kind==='bolt'||e.source?.id===6||!e.hp;
@@ -431,7 +452,8 @@ function contact(f){
  for(let i=0;i<6;i++){const angle=i*Math.PI/3+.26;
  const spark=mesh('gem',e.blocked?teal:i%2?gold:0xfff4d0,0,0,0,.13,.46,.13,burst);
  spark.userData.dir=new T.Vector3(Math.cos(angle),.42+(i%3)*.35,Math.sin(angle));spark.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),spark.userData.dir.clone().normalize())}
- if(accentCooldown<=0){freeze=heavy?.042:.026;if(!e.target.building&&!e.target.stationary)shake=heavy?.58:.30;accentCooldown=heavy?.26:.18}
+ if(accentCooldown<=0){freeze=heavy?.042:.026;if(!e.target.building&&!e.target.stationary)shake=Math.max(shake,heavy?.58:.30);accentCooldown=heavy?.26:.18}
+ if(e.hp===0&&e.damage>0&&(e.target.building||e.target.stationary))shatterTower(e.target,v);
  if(e.blocked)sound('guard','sine',1250,520,.12,.1);
  else{sound('impact','triangle',heavy?161:238,heavy?38:61,heavy?.16:.105,heavy?.25:.17);sound('crack','square',660,95,.039,.037)}
 }
@@ -441,7 +463,18 @@ function animateEffects(dt){
  field.style.setProperty('--shake-x',(wave*1.05).toFixed(2)+'px');field.style.setProperty('--shake-y',(Math.sin(shake*38)*shake*.58).toFixed(2)+'px');
  for(let i=fx.length-1;i>=0;i--){
  const f=fx[i],e=f.e;f.age+=dt;f.p.visible=f.age>=0;if(f.age<0)continue;
- if(e.target){
+ if(e.kind==='collapse'){
+  for(const shard of f.p.children){
+   const {velocity,spin}=shard.userData;
+   if(!reducedMotion.matches){
+    velocity.y-=dt*12;
+    shard.position.addScaledVector(velocity,dt);
+    shard.position.y=Math.max(.08,shard.position.y);
+    shard.rotation.x+=dt*spin;shard.rotation.z+=dt*spin*.65;
+   }
+   if(f.age>f.duration*.6)shard.scale.multiplyScalar(Math.exp(-dt*12));
+  }
+ }else if(e.target){
  if(!f.started){f.started=true;
  if(e.kind==='bolt')sound('cast','sawtooth',880,190,.11,.06);
  else if(e.kind==='shot')sound('release','triangle',1400,450,.068,.095);
@@ -567,8 +600,8 @@ function showEnergy(value){
 }
 function ui(){const n=Math.ceil(game.time);$('#extra-time').hidden=!game.overtime;$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy(game.teams[1].energy)}
 let chosenArena=arenas[0];
-function reset(){cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=battle(roster(),chosenArena);scene.add(terrain(chosenArena));bridgeZones.forEach((o,i)=>o.position.x=(i?1:-1)*chosenArena.bridge);slot=0;aim=null;sync(0);hand();ui()}
-function overlay(title,text,button){cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
+function reset(){$('#overlay').classList.remove('victory');cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=battle(roster(),chosenArena);scene.add(terrain(chosenArena));bridgeZones.forEach((o,i)=>o.position.x=(i?1:-1)*chosenArena.bridge);slot=0;aim=null;sync(0);hand();ui()}
+function overlay(title,text,button){$('#overlay').classList.remove('victory');cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
 $('#home').onclick=()=>{state='ready';carry=0;openLobby()};
 $('#start').onclick=()=>{if(state==='end'){openLobby();return}unlockAudio();if(state!=='paused')reset();state='play';document.getElementById('pause').disabled=false;$('#overlay').hidden=true;$('#pause').textContent='暂停';preview()};
 $('#pause').onclick=()=>{if(state==='paused')$('#start').click();else if(state==='play'){state='paused';$('#pause').textContent='继续';overlay('战局暂停','两岸兵马暂歇，继续后恢复计时。','继续对战')}};
@@ -685,7 +718,7 @@ new ResizeObserver(resize).observe(field);reset();resize();initLobby(()=>{state=
 let prev=performance.now(),carry=0;
 renderer.setAnimationLoop(now=>{const dt=Math.min(.25,(now-prev)/1000);prev=now;
  if(state==='play'){const stopped=Math.min(dt,freeze);freeze-=stopped;carry+=dt-stopped;while(carry>=1/30&&!game.result){step(game,1/30);carry-=1/30}sync(dt);ui();
- if(game.result&&!fx.length&&!numbers.length){const r=game.result;recordBattle(game);state='end';document.getElementById("pause").disabled=true;carry=0;overlay(r.winner===1?'守将大捷':r.winner===-1?'渡口失守':'双方平局',r.reason+' · 建筑总生命　我方 '+r.own+' ／ 敌方 '+r.foe,'回营整备');$('#home').hidden=true;const resultText=$('#desc').textContent;reward(r.winner).then(message=>{if(state==='end')$('#desc').textContent=resultText+' · '+message}).catch(()=>{if(state==='end')$('#desc').textContent=resultText+' · 奖励未同步'})}}
+ if(game.result&&!fx.length&&!numbers.length){const r=game.result;recordBattle(game);state='end';document.getElementById("pause").disabled=true;carry=0;overlay(r.winner===1?'守将大捷':r.winner===-1?'渡口失守':'双方平局',r.reason+' · 建筑总生命　我方 '+r.own+' ／ 敌方 '+r.foe,'回营整备');$('#overlay').classList.toggle('victory',r.winner===1);$('#home').hidden=true;const resultText=$('#desc').textContent;reward(r.winner).then(message=>{if(state==='end')$('#desc').textContent=resultText+' · '+message}).catch(()=>{if(state==='end')$('#desc').textContent=resultText+' · 奖励未同步'})}}
  if($('#lobby').hidden)renderer.render(scene,camera)});
 
 
