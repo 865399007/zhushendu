@@ -310,3 +310,24 @@ button:focus-visible{outline-color:#884a27}
  .chapter-hero svg{height:36px;width:62px}
  #panel .stage-node{min-height:75px;gap:3px}
 }
+
+/* Campaign mode selector: single-player chapter map and co-op placeholder. */
+.campaign-mode-select{gap:12px}
+#panel .campaign-choice{display:grid;grid-template-columns:64px minmax(0,1fr) 20px;align-items:center;gap:12px;width:100%;min-height:106px;padding:12px 14px;text-align:left;border:1px solid #b39661;border-radius:10px;box-shadow:0 3px 7px #5a38201a}
+#panel .campaign-choice span:nth-child(2){display:grid;gap:6px}
+#panel .campaign-choice b{font:bold 21px KaiTi,serif}
+#panel .campaign-choice small{font-size:12px;line-height:1.45;white-space:normal}
+#panel .choice-icon{width:58px;height:58px;display:grid;place-items:center;border-radius:9px;background:#ffffff20}
+#panel .choice-icon svg{width:48px;height:48px}
+#panel .choice-arrow{font-size:28px;opacity:.7}
+#panel .single-choice{background:linear-gradient(110deg,#b84d3b,#87352d);color:#fff0cf}
+#panel .coop-choice{background:linear-gradient(110deg,#e9d3ae,#c7a77b);color:#4b372b}
+#panel .campaign-choice small{color:inherit;opacity:.86}
+.coop-placeholder{min-height:100%;align-content:center;justify-items:center;text-align:center}
+.coop-emblem{width:132px;height:112px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#fff4dc,#dfc18e);border:1px solid var(--gold);color:#8b4939;margin:12px auto}
+.coop-emblem svg{width:112px;height:86px}
+#panel .coop-placeholder h2{margin:4px 0;color:#8d342b}
+#panel .coop-placeholder>p{max-width:340px;margin:6px auto 12px;color:var(--muted);font-size:13px}
+.coop-status{width:min(100%,330px);display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--gold);border-radius:8px;background:var(--paper);color:var(--ink)}
+.coop-status span{font-size:12px;color:#a16c3f}
+#panel .coop-placeholder>button{min-width:55%;background:var(--red);color:var(--ivory)}
