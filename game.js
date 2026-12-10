@@ -1,4 +1,4 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=impactsoft20261210';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=europeui20261210';
 import * as T from './node_modules/three/build/three.module.js';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
@@ -192,7 +192,7 @@ function expansionModel(u,p){
  else if(u.civilization==='日本文明'){m('round',color,0,1.14+lift,0,.65,.2,.6);for(const x of [-.3,.3])m('box',color,x,.99+lift,0,.12,.27,.39)}
  else if(u.civilization==='埃及文明'){m('box',gold,0,1.12+lift,-.02,.52,.2,.51);for(const x of [-.22,.22])m('box',0x43849d,x,.94+lift,0,.12,.42,.3)}
  else if(u.civilization==='蒙古文明')m('cone',wood,0,1.26+lift,0,.5,.38,.48);
- else if(u.civilization==='中世纪欧洲文明'){m('box',steel,0,1.04+lift,0,.45,.43,.43);m('box',0x263839,0,1.08+lift,.225,.33,.06,.025)}
+ else if(u.civilization==='欧洲文明'){m('box',steel,0,1.04+lift,0,.45,.43,.43);m('box',0x263839,0,1.08+lift,.225,.33,.06,.025)}
  else if(u.civilization==='维京文明')m('ball',0x98633d,0,.8+lift,.15,.37,.31,.25);
  else m('cone',gold,0,1.28+lift,0,.19,.41,.19);
  if(['bow','mountedBow','chariot','crossbow'].includes(u.role)){for(const s of [-1,1])m('box',wood,s*.24,.72+lift,.29,.12,.1,.61).rotation.y=s*.75;m('box',gold,0,.74+lift,.32,.06,.06,.68)}
