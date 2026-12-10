@@ -523,3 +523,12 @@ button:focus-visible{outline-color:#884a27}
   .controls #cards { padding:0; grid-template-columns:repeat(4,minmax(0,1fr)) }
   .controls #cards button { height:125px; aspect-ratio:auto }
 }
+
+[data-rarity="common"] { --rarity-frame:#b5c1cb }
+[data-rarity="rare"] { --rarity-frame:#389ce9 }
+[data-rarity="epic"] { --rarity-frame:#b372ef }
+[data-rarity="legendary"] { --rarity-frame:#efa934 }
+#panel .portrait-card[data-rarity], #cards button[data-rarity], .carried[data-rarity],
+.market-portrait[data-rarity], .next-art[data-rarity], .exchange-card[data-rarity] {
+  border:2px solid var(--rarity-frame);
+}

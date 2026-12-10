@@ -1,5 +1,5 @@
-import {chapters,canEnterStage,stageById} from './campaign-stages.js?v=0e3eee7f6d40';
-import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,civilizations} from './battle.js?v=0e3eee7f6d40';
+import {chapters,canEnterStage,stageById} from './campaign-stages.js?v=11f7b4b18967';
+import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,rarityName,civilizations} from './battle.js?v=11f7b4b18967';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,replacing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -9,7 +9,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=0e3eee7f6d40';
+import {localRequest as sendRequest} from './local-campaign.js?v=11f7b4b18967';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -24,7 +24,7 @@ let detailOpen=false,wallOffset=0,civilizationFilter='全部阵营';
 function cardFace(id,action='tile-'+id,equipped=false){
  const c=cards[id],level=profile.levels[id];
  const position=cardArtStyle(id);
- return '<button class="portrait-card'+(level?'':' unowned')+(equipped?' equipped':'')+'" data-act="'+action+'">'+
+ return '<button class="portrait-card'+(level?'':' unowned')+(equipped?' equipped':'')+'" data-rarity="'+c.rarity+'" data-act="'+action+'">'+
   '<span class="card-paint" style="'+position+'"></span>'+
   '<span class="card-cost" aria-label="'+c.cost+' 星能">'+c.cost+'</span>'+
   '<span class="card-caption"><b>'+c.name+'</b><small>'+cardCivilizationName(c)+' · '+(equipped?'已上阵':level?'等级 '+level:'待招募')+'</small></span></button>';
@@ -140,7 +140,7 @@ function showCardDialog(infoOnly=false){
   if(c.speed)fields.push('移速 '+c.speed);
   if(c.lifetime)fields.push('寿命 '+c.lifetime+' 秒');
  }
- box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p class="card-civilization-detail"><b>所属阵营：</b>'+(c.civilization||'无（中立）')+'</p><p class="card-kind-detail"><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span> '+(c.stationary?'部署固定建筑':c.hp?'召唤战场单位':'直接释放效果，不召唤单位')+'</p><p>一级 · '+fields.join('　')+'</p><p>'+c.desc+'</p><small>'+
+ box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p class="card-civilization-detail"><b>所属阵营：</b>'+(c.civilization||'无（中立）')+'</p><p class="card-kind-detail"><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span> · '+rarityName[c.rarity]+' · '+(c.stationary?'部署固定建筑':c.hp?'召唤战场单位':'直接释放效果，不召唤单位')+'</p><p>一级 · '+fields.join('　')+'</p><p>'+c.desc+'</p><small>'+
  (lv?'等级 '+lv+'　碎片 '+profile.copies[focus]+' / '+(2*lv):'花费 10 玉璧招募')+'</small>'+
  (infoOnly?'':replacing?'<p>选择替换位置</p><div class="deck-slots">'+profile.deck.map((id,i)=>button((i+1)+' '+cards[id].name,'replace-'+i)).join('')+'</div>'+button('取消','cancel'):
  '<div class="row">'+(lv?button('升级 · '+(lv*20)+' 钱','upgrade',lv>=10||profile.copies[focus]<lv*2||profile.coins<lv*20):button('招募','recruit',profile.jade<10))+
@@ -219,7 +219,7 @@ function shop(){
   if(o.kind==='jade')return '<article><div class="market-portrait market-jade" aria-hidden="true"><i></i></div><b>'+o.count+' 玉璧</b><small>每日赠礼</small>'+
    button(sold?'已领取':'免费领取','buy-'+i,sold)+'</article>';
   const position=cardArtStyle(o.id);
-  return '<article><div class="market-portrait"><span class="card-paint" style="'+position+'"></span></div><b>'+cards[o.id].name+'</b><small>'+cardCivilizationName(cards[o.id])+' · 碎片 ×'+o.count+'</small>'+
+  return '<article><div class="market-portrait" data-rarity="'+cards[o.id].rarity+'"><span class="card-paint" style="'+position+'"></span></div><b>'+cards[o.id].name+'</b><small>'+cardCivilizationName(cards[o.id])+' · 碎片 ×'+o.count+'</small>'+
    button(sold?'已购买':o.price+' 铜钱','buy-'+i,sold||p.coins<o.price)+'</article>';
  }).join('');
  return '<section class="market"><div class="chest-stall">'+title('军需宝箱')+

@@ -1,6 +1,6 @@
-import {stages} from './campaign-stages.js?v=0e3eee7f6d40';
-import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=0e3eee7f6d40';
-import * as T from './three.module.js?v=0e3eee7f6d40';
+import {stages} from './campaign-stages.js?v=11f7b4b18967';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=11f7b4b18967';
+import * as T from './three.module.js?v=11f7b4b18967';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -85,7 +85,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=0e3eee7f6d40';
+import {arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=11f7b4b18967';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -777,6 +777,7 @@ const handTips={
 function hand(clearError=true){
  const team=game.teams[1];$('#cards').replaceChildren();team.hand.forEach((id,i)=>{
  const c=cards[id],b=document.createElement('button');b.className=(c.civilization?(isHan(id)?'han':'greek'):'neutral-hand')+(i===slot?' active':'');
+ b.dataset.rarity=c.rarity;
  const artPosition=cardArtStyle(id);
  b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="'+artPosition+'"></span><em>'+c.cost+'</em><span class="hand-caption"><b>'+c.name+'</b></span>';b.title=cardCivilizationName(c)+' · '+cardTypeName(c)+' · '+c.desc;b.onclick=e=>{if(!e.detail&&state==='play'&&!drag){slot=slot===i?null:i;aim=null;hand()}};$('#cards').append(b)});
  const c=cards[team.hand[slot]];$('#detail').textContent=c?c.title+' · '+(handTips[c.id]??c.desc):'';
@@ -784,6 +785,7 @@ function hand(clearError=true){
  if(c)energyMeter.style.setProperty('--card-cost',c.cost);
  const nextId=team.queue[0];
  $('#next').setAttribute('aria-label','下一张：'+cards[nextId].name);
+ $('#next .next-art').dataset.rarity=cards[nextId].rarity;
  $('#next .card-paint').style.cssText=cardArtStyle(nextId);
  if(clearError)$('#deploy-error').textContent='';preview();
 }
