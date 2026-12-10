@@ -425,15 +425,15 @@ function sync(dt){
 for(const card of cards){
  const guide=document.createElement('div'),name=document.createElement('strong'),detail=document.createElement('p');
  guide.className='size-guide';guide.setAttribute('aria-hidden','true');
- name.textContent=cardTypeName(card)+' · '+card.name+' · '+card.title;detail.textContent=card.desc;
+ name.textContent=card.civilization+' · '+cardTypeName(card)+' · '+card.name+' · '+card.title;detail.textContent=card.desc;
  guide.append(name,detail);$('.info').append(guide);
 }
 function hand(){
  const team=game.teams[1];$('#cards').replaceChildren();team.hand.forEach((id,i)=>{
  const c=cards[id],b=document.createElement('button');b.className=(isHan(id)?'han':'greek')+(i===slot?' active':'');
  const artPosition=cardArtStyle(id);
- b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="'+artPosition+'"></span><em>'+c.cost+'</em><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span><span class="hand-caption"><b>'+c.name+'</b><sub>'+c.title+'</sub></span>';b.title=c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
- const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=cardTypeName(c)+' · '+c.name+' · '+c.title;$('#next').textContent='下张　'+cards[team.queue[0]].name;$('#deploy-error').textContent='';preview();
+ b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="'+artPosition+'"></span><em>'+c.cost+'</em><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span><span class="hand-caption"><b>'+c.name+'</b><sub>'+c.title+'</sub></span>';b.title=c.civilization+' · '+cardTypeName(c)+' · '+c.desc;b.onclick=()=>{if(!drag){slot=i;aim=null;hand()}};$('#cards').append(b)});
+ const c=cards[team.hand[slot]];$('#detail').textContent=c.desc;$('#selected').textContent=c.civilization+' · '+cardTypeName(c)+' · '+c.name+' · '+c.title;$('#next').textContent='下张　'+cards[team.queue[0]].name;$('#deploy-error').textContent='';preview();
 }
 const energyMeter=$('#meter');
 const energyCells=Array.from({length:10},()=>energyMeter.appendChild(document.createElement('span')));

@@ -1,3 +1,4 @@
+const hanCardIds=new Set([0,1,2,5,8,10,11,12,13,14,20,21,22,23,24,25,26,27,32,34,36,39]);
 export const cards=[
  ['张飞','丈八蛇矛','怒吼击退前方敌兵，首次接敌触发。',4,300,32,1,1.4],
  ['白毦兵','白羽双卫','双人近战，可拦截敌军或支援另一座桥。',2,75,14,1,1.6,2],
@@ -39,11 +40,11 @@ export const cards=[
  ['阿瑞斯','战神号令','半径 2.4 格友方移动单位速度提高 35%，持续 5 秒。',3],
  ['雅典娜','神盾庇护','半径 2.2 格友方移动单位获得一次远程格挡。',3],
  ['司马懿','幽风退阵','半径 2 格敌方移动单位受到 45 伤害并被推开 1.2 格。',3]
-].map(([name,title,desc,cost,hp,dmg,range,speed,count=1],id)=>({id,name,title,desc,cost,hp,dmg,range,speed,count,stationary:speed===0}));
+].map(([name,title,desc,cost,hp,dmg,range,speed,count=1],id)=>({id,name,title,desc,cost,hp,dmg,range,speed,count,stationary:speed===0,civilization:hanCardIds.has(id)?'华夏文明':'希腊文明'}));
 export const cardType=c=>c.hp?'summon':'consumable';
 export const cardTypeName=c=>c.hp?'召唤卡':'消耗卡';
 export const marks=Array.from('矛羽弩翼霆風岳盾騎戍龍膽箭刃陣月岩踵衛魂弦砲烽锤戟骑弓阵狮镜猎斧焰冰火潮医战盾风');
-export const isHan=id=>[0,1,2,5,8,10,11,12,13,14,20,21,22,23,24,25,26,27,32,34,36,39].includes(id);
+export const isHan=id=>cards[id]?.civilization==='华夏文明';
 export const startsUnlocked=id=>id<8||id===10||id===15||(id>=20&&id<=22);
 export const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const nearest=(a,targets)=>targets.reduce((pick,b)=>!pick||distance(a,b)<distance(a,pick)?b:pick,null);

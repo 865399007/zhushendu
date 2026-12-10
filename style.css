@@ -243,3 +243,7 @@ button:focus-visible{outline-color:#884a27}
 .card-kind-detail .card-type{position:static;font-size:12px}
 
 .damage-layer .healing{color:#a7f2a2}
+
+.card-civilization-detail{display:flex;align-items:center;gap:4px;color:var(--ink)}
+.card-civilization-detail b{color:var(--red)}
+.card-caption small{white-space:nowrap;letter-spacing:-.15px;font-size:clamp(8px,2.4vw,10px)!important}
