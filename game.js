@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=europeui20261210';
-import * as T from './three.module.js?v=fb260196b3c0';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=96d25c81cf04';
+import * as T from './three.module.js?v=96d25c81cf04';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -66,7 +66,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,deploymentZones,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=fb260196b3c0';
+import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,deploymentZones,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=96d25c81cf04';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -126,7 +126,7 @@ function emplacement(u,parent){
  return body;
 }
 function soldier(u,p){
- if(u.id>=40)return expansionModel(u,p);
+ if(u.id>=40||u.troop)return expansionModel(u,p);
  if(u.stationary)return emplacement(u,p);
  const c=tint(u.side),h=[6,23,28,31].includes(u.id)?1.18:u.id===0?1.08:.87;
  const body=group(p);body.scale.setScalar(h);const m=(shape,col,x,y,z,w,h,d)=>mesh(shape,col,x,y,z,w,h,d,body);
@@ -172,7 +172,7 @@ function soldier(u,p){
  return body;
 }
 function expansionModel(u,p){
- const body=group(p),side=tint(u.side),color=parseInt(civilizationColors[u.civilization].slice(1),16),steel=0xa7bab8,wood=0x875b3e;
+ const body=group(p),side=tint(u.side),color=parseInt((civilizationColors[u.civilization]||'#8b897b').slice(1),16),steel=0xa7bab8,wood=0x875b3e;
  const m=(shape,col,x,y,z,w,h,d)=>mesh(shape,col,x,y,z,w,h,d,body);
  const pole=(x=.36)=>{m('box',wood,x,.78,.06,.07,1.4,.07);m('gem',steel,x,1.54,.06,.18,.38,.16)};
  if(u.stationary){
@@ -195,14 +195,18 @@ function expansionModel(u,p){
  else if(u.civilization==='蒙古文明')m('cone',wood,0,1.26+lift,0,.5,.38,.48);
  else if(u.civilization==='欧洲文明'){m('box',steel,0,1.04+lift,0,.45,.43,.43);m('box',0x263839,0,1.08+lift,.225,.33,.06,.025)}
  else if(u.civilization==='维京文明')m('ball',0x98633d,0,.8+lift,.15,.37,.31,.25);
+ else if(u.troop)m('round',0x777a72,0,1.12+lift,0,.55,.18,.54);
  else m('cone',gold,0,1.28+lift,0,.19,.41,.19);
+ if(u.id===96){for(const x of [-.22,.22])m('box',0xb64238,x,1.55+lift,-.02,.075,.65,.08).rotation.z=-x*2.1}
+ if([101,103].includes(u.id)){const col=u.id===101?0x38434b:0x85564e;for(const x of [-.16,.16])m('cone',col,x,1.37+lift,0,.18,.48,.17);m('box',col,0,.91+lift,.24,.27,.21,.32)}
+ if(u.id===102){m('ball',0xd9d9ca,0,.97+lift,0,.48,.43,.46);m('cone',gold,0,.91+lift,.27,.19,.27,.18).rotation.x=Math.PI/2}
  if(['bow','mountedBow','chariot','crossbow'].includes(u.role)){for(const s of [-1,1])m('box',wood,s*.24,.72+lift,.29,.12,.1,.61).rotation.y=s*.75;m('box',gold,0,.74+lift,.32,.06,.06,.68)}
  else if(u.role==='gun'){m('box',wood,.28,.7+lift,.25,.13,.12,.72);m('box',steel,.28,.77+lift,.35,.09,.09,.91)}
  else if(u.role==='axe'||u.role==='throw'){m('box',wood,.35,.79+lift,0,.08,1.05,.08);m('box',steel,.44,1.2+lift,.02,.4,.32,.14)}
  else if(u.role==='staff'){pole();m('gem',0xa3d9ba,.36,1.54,.06,.31,.34,.31)}
  else if(u.role==='sword'){m('gem',steel,.36,.99+lift,.13,.16,.82,.15).rotation.z=-.38;m('box',gold,.31,.65+lift,.13,.3,.07,.07)}
  else pole();
- if(u.role==='shield'||u.ability==='shield'){const shield=m(u.civilization==='罗马文明'?'box':'round',gold,-.32,.66+lift,.18,.57,.15,.57);shield.rotation.x=Math.PI/2; if(u.ability==='shield')body.userData.shield=shield}
+ if(u.role==='shield'||['shield','wall','bulwark'].includes(u.ability)){const shield=m(u.civilization==='罗马文明'?'box':'round',gold,-.32,.66+lift,.18,.57,.15,.57);shield.rotation.x=Math.PI/2; if(['shield','wall','bulwark'].includes(u.ability))body.userData.shield=shield}
  if(u.id%5===0)m('cone',color,0,1.32+lift,-.08,.16,.28,.18);
  return body;
 }

@@ -418,3 +418,7 @@ button:focus-visible{outline-color:#884a27}
   .next-art { display:block; position:relative; width:min(80%,50px); aspect-ratio:192/232;
     border:1px solid #bbcad3; overflow:hidden; border-radius:4px }
 }
+
+/* Civilized heroes and neutral troops use distinct card labels. */
+.card-type.hero{background:#245d51;border-color:#c3ac79;color:#fff4d8}
+.card-type.troop{background:#516b82;border-color:#c0d4de;color:#fff5de}
