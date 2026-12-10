@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=34a210188ed1';
-import * as T from './three.module.js?v=34a210188ed1';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=499567e97dda';
+import * as T from './three.module.js?v=499567e97dda';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -66,7 +66,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=34a210188ed1';
+import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=499567e97dda';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -341,7 +341,6 @@ $('#refresh-assets').onclick=async e=>{
   const root=new URL('./',location.href).href;
   const urls=new Set(performance.getEntriesByType('resource').map(entry=>entry.name)
    .filter(url=>url.startsWith(root)&&/\.(js|css|webp)(\?|$)/.test(url)));
-  urls.add(new URL('portraits.webp',root).href);
   if(window.caches){
    for(const name of await caches.keys()){
     const cache=await caches.open(name);
