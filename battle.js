@@ -1392,7 +1392,7 @@ const point=u=>({x:u.x,z:u.z});
 const mounted=u=>['cavalry','mountedBow','chariot'].includes(u.role);
 const mobile=u=>u.hp>0&&!u.building&&!u.stationary;
 const nearAllies=(g,u,r)=>g.units.filter(v=>v.side===u.side&&mobile(v)&&distance(v,u)<=r);
-function restore(g,u,amount){const n=Math.min(u.max-u.hp,Math.round(amount));if(n<=0)return;u.hp+=n;g.events.push({kind:'heal',target:u,to:point(u),hp:u.hp,amount:n,side:u.side})}
+function restore(g,u,amount,source=u){const n=Math.min(u.max-u.hp,Math.round(amount));if(n<=0)return;u.hp+=n;g.observeHeal?.(source.playIndex,u,n);g.events.push({kind:'heal',target:u,to:point(u),hp:u.hp,amount:n,side:u.side})}
 // Group interacting deployments, counting a multi-unit card only once.
 function trackExchange(g,source,target){
  const ids=[source?.playIndex??g.spellPlay,target.playIndex].filter(id=>id!=null);
@@ -1434,7 +1434,9 @@ function strike(g,source,target,kind,power,from,delay,feedback=''){
  if(target.ability==='wall'&&kind==='hit')modifiers.push(.75);
  if(target.ability==='bulwark'&&target.hp<target.max/2)modifiers.push(.75);
  if(!blocked&&target.ability==='parry'&&kind==='hit'){target.parryHits=(target.parryHits||0)+1;if(target.parryHits%3===0)modifiers.push(.5)}
- const damage=blocked?0:Math.min(Math.max(0,Math.round(power*Math.max(.55,modifiers.reduce((a,v)=>a*v,1))*(target.marked>0?1.15:1))),target.hp);
+ const incoming=Math.max(0,Math.round(power*Math.max(.55,modifiers.reduce((a,v)=>a*v,1))*(target.marked>0?1.15:1)));
+ const damage=blocked?0:Math.min(incoming,target.hp);
+ g.observeStrike?.({source,target,playIndex:source?.playIndex??g.spellPlay,kind,damage,overflow:blocked?0:incoming-damage,absorbed:blocked?incoming:0});
  if(blocked)target.shield=false;
  trackExchange(g,source,target);
  target.hp-=damage;
@@ -1462,7 +1464,7 @@ export function play(g,side,slot,p){
   const mode=spellMode(id),targets=spellTargets(g,side,id,p);
   g.events.push({kind:'spell',spell:id,to:point(p),radius:spellRadii[id]});
   for(const u of targets){
-   if(mode==='heal'){const amount=Math.min(u.max-u.hp,Math.round(85*factor));u.hp+=amount;g.events.push({kind:'heal',target:u,to:point(u),hp:u.hp,amount,side})}
+   if(mode==='heal'){const amount=Math.min(u.max-u.hp,Math.round(85*factor));u.hp+=amount;g.observeHeal?.(g.spellPlay,u,amount);g.events.push({kind:'heal',target:u,to:point(u),hp:u.hp,amount,side})}
    else if(mode==='haste')u.orderHaste=Math.max(u.orderHaste||0,4);
    else if(mode==='shield')u.shield=true;
    else{
@@ -1585,7 +1587,7 @@ function act(g,u,dt){
  }
  if(['heal','groupHeal'].includes(u.ability)&&u.cd<=0){
   const allies=g.units.filter(v=>v!==u&&!v.stationary&&v.side===u.side&&v.hp>0&&v.hp<v.max&&distance(u,v)<=2.8).sort((a,b)=>distance(u,a)-distance(u,b)).slice(0,u.ability==='groupHeal'?2:1);
-  if(allies.length){for(const ally of allies)restore(g,ally,(u.ability==='groupHeal'?28:32)*u.factor);u.cd=u.interval;return}
+  if(allies.length){for(const ally of allies)restore(g,ally,(u.ability==='groupHeal'?28:32)*u.factor,u);u.cd=u.interval;return}
  }
  let targets=(u.building||u.stationary)?enemies:enemies.concat(g.buildings.filter(v=>v.side!==u.side&&v.hp>0));
  if(u.structuresOnly){

@@ -22,3 +22,7 @@ npm start
 打开 http://127.0.0.1:8350/ 。同一局域网的手机可以通过 `npm run mobile` 启动后在终端显示的局域网地址进入。服务端存档默认位于用户目录下的 `.hszz`。
 
 执行 `npm run build:pages` 可生成用于静态托管的 `dist/`。
+
+## 开发者数值平衡实验室
+
+在项目根目录运行 `npm run balance:smoke` 可启动无渲染对局，`npm run balance:lab` 启动本机分析界面。完整的实验命令、指标口径、已测范围及仓库差异见 [实验室说明](balance-lab/README.md)。

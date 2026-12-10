@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>诸神渡 · 数值平衡实验室</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#faf6ec;color:#392e24;font:15px/1.5 system-ui}main{max-width:1100px;margin:auto;padding:20px}header{border-bottom:2px solid #a44332}h1{font: bold 30px serif}section{background:#fffdf7;border:1px solid #d9cbb1;padding:16px;margin:12px 0;border-radius:8px}label{display:inline-grid;gap:3px;margin:5px}input,select,button{font:inherit;padding:5px;border:1px solid #bdad99;border-radius:4px}input[type=number]{width:86px}button{cursor:pointer;background:#803a2e;color:white}pre{max-height:320px;overflow:auto;white-space:pre-wrap}canvas{width:min(270px,90%);background:#f0e3cd}a{margin:5px;color:#813d30}table{border-collapse:collapse}td,th{padding:4px;border:1px solid #dbcfba}#grid{overflow:auto}</style>
+<main><header><h1>诸神渡 · 数值平衡实验室</h1></header>
+<section><form id="experiment"><label>实验<select name="cmd"><option value="sim">成对对局</option><option value="matrix">文明矩阵</option><option value="counter">单卡克制矩阵</option><option value="scenario">单卡场景</option><option value="synergy">双卡协同</option><option value="campaign">战役审计</option><option value="optimize">候选搜索</option></select></label>
+<label>种子<input name="seed" type="number" value="42"></label><label>成对种子数<input name="pairs" type="number" min="1" max="5000" value="5"></label><label>AI<select name="ai"><option>random</option><option>tactical</option><option>strategic</option></select></label>
+<label>对局卡组<select name="policy"><option value="random">随机合法</option><option value="fixed">正式初始牌组</option></select></label><label>卡牌等级<input type="number" name="level" min="1" max="10" value="1"></label><label>对局地图<select name="map"></select></label><label>文明矩阵范围<select name="civ"><option value="">全部文明</option></select></label><label>卡牌 A<select name="a"></select></label><label>卡牌 B<select name="b"></select></label><label>部署场景<select name="mode"><option value="duel">同路对抗</option><option value="equal-cost">等费对抗</option><option value="distance">距离对照</option><option value="swarm">对抗人海</option><option value="siege">建筑牵引</option><option value="spell">消耗解场</option><option value="support">支援对照</option><option value="split">双路部署</option></select></label>
+<label>搜索属性<select name="key"><option value="hp">生命</option><option value="dmg">伤害</option></select></label><button>运行</button> <button type="button" id="stop">取消</button></form><output id="status"></output></section>
+<section><h2>实验报告</h2><label>运行记录<select id="runs"></select></label><div id="files"></div><div id="grid"></div><pre id="summary"></pre>
+<label>按种子查找<input id="lookupSeed" type="number" value="42"></label><button id="lookup">查找</button><label>对局编号<input id="match" type="number" value="0" min="0"></label><button id="watch">校验并回放</button><div id="viewer" hidden><canvas width="240" height="320"></canvas><br><input type="range" id="frame" min="0" value="0"><output id="tick"></output></div></section>
+<section><h2>版本对比</h2><label>基线目录<input id="baseDir" placeholder="p0-one"></label><label>候选目录<input id="candidateDir" placeholder="p0-four"></label><button id="compare">比较</button><pre id="difference"></pre></section><section><details><summary>卡牌数据库</summary><input id="search" placeholder="名称、文明或 ID"><pre id="catalog"></pre></details></section></main>
+<script type="module">
+const $=s=>document.querySelector(s);
+async function api(path,options){const r=await fetch(path,options);if(!r.ok)throw Error(await r.text());return r.json()}
+const data=await api('/catalog'),form=$('#experiment');
+for(const c of data.cards)for(const name of ['a','b'])form.elements[name].add(new Option(c.name+' · '+c.id,c.id));
+form.elements.b.value=4;data.arenas.forEach((m,i)=>form.elements.map.add(new Option(m.name,i)));data.civilizations.forEach(c=>form.elements.civ.add(new Option(c,c)));
+function list(){const q=$('#search').value;$('#catalog').textContent=data.cards.filter(c=>[c.name,c.civilization,String(c.id)].some(v=>v?.includes(q))).map(c=>[c.id,c.name,c.civilization||'中立',c.cost+' 星能',c.hp+' 生命',c.dmg+' 伤害'].join('　')).join('\n')}list();$('#search').oninput=list;
+const runs=$('#runs');let selected='',lastFiles='',frames=[];
+async function update(){
+ const d=await api('/runs?run='+encodeURIComponent(selected));$('#status').textContent=d.status;
+ for(const r of d.runs)if(![...runs.options].some(o=>o.value===r))runs.add(new Option(r,r));
+ if(!selected&&runs.value){selected=d.runs.includes('civilizations')?'civilizations':runs.value;runs.value=selected;return update()}
+ const key=selected+d.files.join();if(key===lastFiles)return;lastFiles=key;
+ $('#files').replaceChildren();$('#grid').replaceChildren();$('#summary').textContent='';$('#viewer').hidden=true;
+ const link=f=>'/file?run='+encodeURIComponent(selected)+'&file='+f;
+ for(const f of d.files){const a=document.createElement('a');a.href=link(f);a.download=f;a.textContent=f;$('#files').append(a)}
+ const report=['summary.json','scenario.json','campaign.json','optimization.json','synergy.json'].find(f=>d.files.includes(f));
+ if(report)$('#summary').textContent=JSON.stringify(await api(link(report)),null,2);
+ if(d.files.includes('counter.json')){
+  const rows=await api(link('counter.json'));
+  for(const r of rows){const cell=document.createElement('button');cell.textContent=r.name+' · '+(r.deploymentHpLoss??'N/A');
+   cell.title='双方换位后的平均有效伤害';cell.style.color='#392e24';cell.style.backgroundColor=r.status==='ok'?'hsl(34 68% '+(92-Math.min(40,r.deploymentHpLoss/20))+'%)':'#eee';
+   cell.onclick=()=>$('#summary').textContent=JSON.stringify(r.details,null,2);$('#grid').append(cell)}
+ }
+ if(d.files.includes('matrix.json')){
+  const cells=await api(link('matrix.json')),table=document.createElement('table');
+  const civs=[...new Set(cells.flatMap(c=>c.pair.split('/')))];
+  for(const row of ['',...civs]){const tr=table.insertRow();for(const col of ['',...civs]){
+   const td=tr.insertCell();if(!row||!col){td.textContent=row||col;continue}
+   const cell=cells.find(c=>[row+'/'+col,col+'/'+row].includes(c.pair));if(!cell||cell.score==null){td.textContent='N/A';continue}
+   const v=cell.pair.startsWith(row+'/')?cell.score:1-cell.score;td.textContent=(v*100).toFixed(1)+'%';td.title='得分率 · '+cell.n+' 局';td.style.backgroundColor='hsl('+Math.round(v*100)+' 48% 84%)';
+  }}$('#grid').append(table)
+ }
+}
+runs.onchange=()=>{selected=runs.value;update()};await update();setInterval(()=>update().catch(e=>$('#status').textContent=e.message),1500);
+form.onsubmit=async e=>{e.preventDefault();try{const q=new URLSearchParams(new FormData(form));const {id}=await api('/start?'+q,{method:'POST'});selected=id;if(![...runs.options].some(o=>o.value===id))runs.add(new Option(id,id));runs.value=id;await update()}catch(e){$('#status').textContent=e.message}};
+$('#stop').onclick=()=>api('/cancel',{method:'POST'});
+function paint(){const f=frames[+$('#frame').value],ctx=$('canvas').getContext('2d');ctx.clearRect(0,0,240,320);ctx.fillStyle='#a0c1c4';ctx.fillRect(0,155,240,10);for(const [x,z,s,hp] of f.towers){if(!hp)continue;ctx.fillStyle=s===1?'#426c98':'#a54a36';ctx.fillRect(115+x*15,155+z*15,10,10)}for(const [x,z,s] of f.units){ctx.fillStyle=s===1?'#426c98':'#a54a36';ctx.beginPath();ctx.arc(120+x*15,160+z*15,3,0,7);ctx.fill()}$('#tick').textContent='tick '+f.tick}
+$('#compare').onclick=async()=>{try{$('#difference').textContent=JSON.stringify(await api('/compare?'+new URLSearchParams({run:$('#baseDir').value,candidate:$('#candidateDir').value})),null,2)}catch(e){$('#difference').textContent=e.message}};
+$('#lookup').onclick=async()=>{try{const hits=await api('/lookup?'+new URLSearchParams({run:selected,seed:$('#lookupSeed').value}));$('#summary').textContent=JSON.stringify(hits,null,2);if(hits.length)$('#match').value=hits[0].id}catch(e){$('#summary').textContent=e.message}};
+$('#frame').oninput=paint;$('#watch').onclick=async()=>{try{const r=await api('/replay?run='+encodeURIComponent(selected)+'&id='+$('#match').value);frames=r.frames;$('#viewer').hidden=false;$('#frame').max=frames.length-1;$('#frame').value=0;paint()}catch(e){$('#summary').textContent=e.message}};
+</script></html>

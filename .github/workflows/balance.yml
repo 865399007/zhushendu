@@ -1,0 +1,24 @@
+name: Balance regression
+on:
+  push:
+    paths: ['battle.js', 'balance-lab/**', 'balance.test.mjs', '.github/workflows/balance.yml']
+  pull_request:
+    paths: ['battle.js', 'balance-lab/**', 'balance.test.mjs', '.github/workflows/balance.yml']
+jobs:
+  fixed-seeds:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm test
+      - run: npm run balance:test
+      - run: npm run balance:smoke -- 10 2 reports/ci 42
+      - run: npm run balance -- replay dir=reports/ci id=0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: balance-reports
+          path: reports/

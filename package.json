@@ -7,7 +7,11 @@
     "test": "node balance.test.mjs",
     "start": "node mobile-server.js 127.0.0.1",
     "mobile": "node mobile-server.js",
-    "build:pages": "node build-pages.js"
+    "build:pages": "node build-pages.js",
+    "balance:smoke": "node balance-lab/sim.mjs",
+    "balance:lab": "node balance-lab/server.mjs",
+    "balance": "node balance-lab/cli.mjs",
+    "balance:test": "node balance-lab/p0.test.mjs && node balance-lab/p1.test.mjs && node balance-lab/p2.test.mjs && node balance-lab/p3.test.mjs"
   },
   "keywords": [],
   "author": "",
