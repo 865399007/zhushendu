@@ -1272,13 +1272,13 @@ const balanceV12={
  89:{"cost":4,"hp":230,"desc":"最多2人治疗28/人；间隔1.5秒；治疗替代普攻。"},
  91:{"cost":5,"hp":345,"dmg":43,"desc":"第三击100%溅射，半径1.4；持续输出弱于吕布。"},
  90:{"cost":4,"hp":300,"dmg":32,"desc":"范围攻速-20%持续4秒；不与烽火台叠乘。"},
- 109:{"cost":4,"hp":295,"desc":"对骑兵170%；射程1.7。对非骑兵普通伤害。"},
+ 109:{"cost":4,"hp":295,"desc":"对骑兵造成170%伤害并减速35%，持续1.2秒。射程1.7格。"},
  1:{"cost":2,"hp":52,"interval":0.95,"count":4,"desc":"总生命208，DPS50.5；单次低伤害。箭雨60清除同级4人；寒潮45不秒。"},
- 85:{"cost":3,"hp":115,"desc":"骑乘倍率1.7（单人32伤害）；双人抗骑，怕范围攻击。"},
+ 85:{"cost":3,"hp":115,"desc":"对骑兵造成170%伤害并减速35%，持续1.2秒。双人枪阵怕范围攻击。"},
  59:{"cost":3,"hp":125,"dmg":18,"desc":"各1次远程格挡；全队总生命250；防射手但怕重击。"},
  74:{"cost":3,"hp":80,"desc":"双人DPS约37.9；箭雨后各剩20，烈焰轰击可清除。"},
  2:{"cost":3,"dmg":14,"interval":0.65,"desc":"双人DPS约43.1；射程3.2短于弓箭手；箭雨后各剩5。"},
- 8:{"cost":3,"hp":175,"dmg":27,"speed":2.3,"desc":"快速切后排，非冲锋倍率、非建筑专属；怕枪兵和建筑火力。"},
+ 8:{"cost":3,"hp":175,"dmg":27,"speed":2.3,"desc":"对远程移动单位造成150%伤害；遭枪兵拦截时容易被集火。"},
  92:{"cost":5,"hp":340,"desc":"首击1.8倍；承伤推进，怕长枪兵与聚能塔。"},
  73:{"cost":3,"desc":"治疗32；最近受伤友军，不能治疗自己或任何建筑。"},
  110:{"cost":4,"hp":310,"dmg":90,"desc":"仅攻击建筑，移速2.0；明确标记为非骑兵，不触发反骑倍率；中置建筑牵引。"},
@@ -1336,8 +1336,8 @@ export function battle(profile,arena=arenas[0]){
  const rival=rivalPools[Math.max(0,arenas.indexOf(arena))].map(name=>cards.find(c=>c.name===name).id);
  const buildings=[];
  for(const side of [1,-1])for(const x of [0,-arena.tower,arena.tower]){
- const core=x===0,hp=core?1450:820;
- buildings.push({side,x,z:side*(core?8:arena.depth),core,building:true,hp,max:hp,range:4.1,dmg:35,cd:0});
+ const core=x===0,hp=core?1450:620;
+ buildings.push({side,x,z:side*(core?8:arena.depth),core,building:true,hp,max:hp,range:4.1,dmg:core?35:26,cd:0});
  }
  return {arena,buildings,units:[],pendingRain:[],plays:[],exchanges:[],engagements:new Map(),winds:[],events:[],teams:{1:deck(repairDeck(profile?.deck||starterDeck),profile?.levels),'-1':deck(rival)},time:120,elapsed:0,overtime:false,ai:1,result:null};
 }
@@ -1425,7 +1425,7 @@ function finishExchanges(g){
   for(const id of group)g.engagements.delete(id);
  }
 }
-function strike(g,source,target,kind,power,from,delay){
+function strike(g,source,target,kind,power,from,delay,feedback=''){
  const blocked=Boolean(target.shield) && kind==='shot' && !source?.building;
  const modifiers=[];
 
@@ -1444,7 +1444,7 @@ function strike(g,source,target,kind,power,from,delay){
   if(target.building)play.towerDamage=(play.towerDamage||0)+damage;
   if(damage>0&&target.hp===0)play.kills=(play.kills||0)+1;
  }
- g.events.push({kind,source,target,from,to:point(target),side:-target.side,stage:source?.role==='focus'?(source.focusHits<=2?0:source.focusHits<=4?1:2):0,delay,damage,hp:target.hp,blocked});
+ g.events.push({kind,source,target,from,to:point(target),side:-target.side,stage:source?.role==='focus'?(source.focusHits<=2?0:source.focusHits<=4?1:2):0,delay,damage,hp:target.hp,blocked,feedback});
  if(source&&damage>0&&target.hp===0&&!target.building&&!target.stationary&&source.hp>0){if(source.ability==='killHaste')source.killHaste=4;if(source.ability==='soul')restore(g,source,50*source.factor)}
 }
 export function play(g,side,slot,p){
@@ -1522,14 +1522,17 @@ function attack(g,u,target,enemies){
  if(skill==='duel'){u.duelCount=u.duelTarget===target&&u.duelIdle<2?Math.min(3,(u.duelCount||0)+1):0;u.duelTarget=target;u.duelIdle=0;multiplier*=1+.2*u.duelCount}
  if(skill==='volley'&&third)multiplier*=1.5;
  if(skill==='dual'&&u.attackCount%2===0)multiplier*=1.5;
- if((skill==='antiCav'||skill==='pike')&&mounted(target))multiplier*=1.7;
+ const brace=(skill==='antiCav'||skill==='pike')&&mounted(target);
+ const flank=u.id===8&&mobile(target)&&target.range>2;
+ if(brace){multiplier*=1.7;target.slow=Math.max(target.slow||0,1.2)}
+ if(flank)multiplier*=1.5;
  if(skill==='momentum'){multiplier*=1+Math.min(.6,(u.momentum||0)*.2);u.momentum=0}
  if(u.role==='focus'){
   u.focusHits++;
   multiplier=u.focusHits<=2?1:u.focusHits<=4?2:55/15;
  }
  const kind=u.role==='focus'?'beam':u.range>2?'shot':'hit',blocked=target.shield&&kind==='shot'&&!u.building;
- strike(g,u,target,kind,u.role==='focus'?Math.round(15*multiplier*u.factor):Math.round(multiplier*u.dmg),point(u),0);
+ strike(g,u,target,kind,u.role==='focus'?Math.round(15*multiplier*u.factor):Math.round(multiplier*u.dmg),point(u),0,brace?'反骑':flank?'切后排':'');
  if(charge)u.used=true;
  if(!target.building&&!blocked&&target.hp>0){
   if(([15,30,33].includes(u.id)||skill==='slow'))target.slow=Math.max(target.slow||0,u.id===33?1.2:1.5);
@@ -1540,7 +1543,7 @@ function attack(g,u,target,enemies){
  if(third&&['slam','storm','royal'].includes(skill)){radius=skill==='royal'?1.4:1.6;ratio=skill==='royal'?1:skill==='slam'?.8:.75}
  if(radius)for(const other of enemies)if(other!==target&&other.hp>0&&distance(other,target)<=radius){
   const guarded=other.shield&&kind==='shot'&&!u.building;
-  strike(g,u,other,kind,Math.round(u.dmg*ratio),point(u),0);
+  strike(g,u,other,kind,Math.round(u.dmg*ratio),point(u),0,'溅射');
   if(skill==='storm'&&!guarded&&other.hp>0&&!other.stationary)other.slow=Math.max(other.slow||0,2);
  }
  if(skill==='pierce'||skill==='line')for(const v of lineVictims(u,target,enemies,skill==='pierce'?1.7:1.6,skill==='pierce'?1:2))strike(g,u,v,kind,Math.round(u.dmg*(skill==='pierce'?.7:.6)),point(u),0);
@@ -1555,6 +1558,10 @@ function siegeRoute(g,u,target){
 }
 function reach(u,v){return u.range+(v.building?(v.core?1.45:.66):0)}
 function act(g,u,dt){
+ if(u.core&&!u.awake){
+  u.awake=u.hp<u.max||g.buildings.some(b=>b.side===u.side&&!b.core&&!b.hp);
+  if(!u.awake)return;
+ }
  if(u.deployTime>0){
   u.deployTime-=dt;
   if(u.deployTime>1e-9)return;
@@ -1654,6 +1661,12 @@ export function decide(g,s=-1){
  for(const u of allies){if(u.z*s<0&&u.range<2){for(const id of t.hand.filter(id=>cards[id].range>2))if(use(id,deploy(u.lane),2))return}
  if(u.range>2&&Math.abs(u.z)<2.8&&foes.some(v=>distance(u,v)<4.4)&&!downwind(g,u)&&use(5,deploy(u.lane,0),2))return}
  if(pressure(defended)>=2&&!pressure(-defended)&&use(3,deploy(-defended),2))return;
+ // When a lane is already screened, pressure the open bridge with a mobile win condition.
+ if(!urgent&&pressure(defended)>pressure(-defended)&&allies.some(u=>u.lane===defended&&u.hp>0)){
+  for(const id of t.hand){
+   if((cards[id].structuresOnly||mounted(cards[id]))&&use(id,deploy(-defended,-2.4)))return;
+  }
+ }
  const x=foes.length?defended:(Math.floor(g.time/9)%2?right:left);
  for(const id of [...new Set([6,0,1,3,7,2,...t.hand.filter(id=>cards[id].hp)])])if(use(id,deploy(x),2))return;
 }

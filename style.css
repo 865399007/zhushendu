@@ -434,3 +434,5 @@ button:focus-visible{outline-color:#884a27}
 @keyframes victory-crown{0%{opacity:0;transform:translateY(-13px) scale(.7)}70%{transform:translateY(2px) scale(1.09)}100%{opacity:1;transform:none}}
 @keyframes victory-rays{from{transform:rotate(-30deg) scale(.5);opacity:0}to{transform:rotate(0) scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){#overlay.victory,.victory .victory-crown,.victory-crown::before{animation:none}}
+
+#overlay .settings-open[hidden]{display:none}

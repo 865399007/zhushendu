@@ -82,7 +82,10 @@ for(const id of [8,1]){
  g.units=g.units.filter(u=>u===foe||u===pike);
  tick(g,1);
  tick(g,26);
- assert.equal(g.events.find(e=>e.source===pike).damage,id===8?32:19);
+ const hit=g.events.find(e=>e.source===pike);
+ assert.equal(hit.damage,id===8?32:19);
+ assert.equal(hit.feedback,id===8?'反骑':'');
+ if(id===8)assert.ok(foe.slow>0);
 }
 for(const arena of arenas){
  const g=battle(null,arena);tick(g,5410);
@@ -190,4 +193,15 @@ for(const equalHP of [false,true]){
  const g=battle();g.ai=Infinity;g.time=1/30;
  g.buildings.find(b=>b.side===1&&!b.core).hp=0;
  tick(g,1);assert.equal(g.overtime,false);assert.equal(g.result.winner,-1);
+}
+
+for(const id of [74,85]){
+ const g=battle();g.ai=Infinity;
+ for(const tower of g.buildings)tower.cd=999;
+ const rider=deploy(g,1,8,3,2),foe=deploy(g,-1,id,3,-2);
+ g.units=[rider,foe];rider.z=.35;foe.x=rider.x;foe.z=-.35;
+ tick(g,32);
+ const hit=g.events.find(e=>e.source===rider);
+ assert.equal(hit.feedback,id===74?'切后排':'');
+ assert.equal(hit.damage,id===74?41:27);
 }
