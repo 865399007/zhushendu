@@ -1,4 +1,4 @@
-import {arenas,cards,cardType,cardTypeName,cardArtStyle} from './battle.js';
+import {arenas,cards,cardType,cardTypeName,cardArtStyle,civilizations} from './battle.js';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('crossing.identity');
@@ -19,7 +19,7 @@ export async function reward(winner){return (await request('finish',{winner,matc
 const button=(text,action,disabled=false)=>'<button data-act="'+action+'" '+(disabled?'disabled':'')+'>'+text+'</button>';
 function msg(s){$('#notice').textContent=s}
 function title(s){return '<h2>'+s+'</h2>'}
-let detailOpen=false,wallOffset=0;
+let detailOpen=false,wallOffset=0,civilizationFilter='全部文明';
 function cardFace(id,action='tile-'+id,equipped=false){
  const c=cards[id],level=profile.levels[id];
  const position=cardArtStyle(id);
@@ -121,12 +121,13 @@ function collection(){
  const deckTab=tab==='出战',p=profile;
  if(deckTab&&!opening)prepareOpening();
  const filled=deckTab?opening.filter(id=>id!==null):[];
+ const shown=cards.filter(c=>civilizationFilter==='全部文明'||c.civilization===civilizationFilter);
  const count=deckTab?(filled.length?'均费 '+(filled.reduce((sum,id)=>sum+cards[id].cost,0)/filled.length).toFixed(1):'均费 —'):
-  '已获得 '+p.levels.filter(Boolean).length+' / '+cards.length;
+  '已获得 '+shown.filter(c=>p.levels[c.id]).length+' / '+shown.length;
  return '<div class="collection-head"><nav class="book-tabs" aria-label="兵符册">'+
   button('卡组','decktab',deckTab)+button('收藏','alltab',!deckTab)+'</nav>'+
-  '<div class="book-banner"><i aria-hidden="true">符</i><h2>'+(deckTab?'出战卡组':'全部收藏')+'</h2><small>'+count+'</small></div></div>'+
-  (deckTab?deckEditor():'<div class="card-wall" aria-label="全部收藏">'+[...cards].sort((a,b)=>Number(Boolean(p.levels[b.id]))-Number(Boolean(p.levels[a.id]))||a.id-b.id).map(c=>cardFace(c.id)).join('')+'</div>');
+  '<div class="book-banner"><i aria-hidden="true">符</i><h2>'+(deckTab?'出战卡组':'全部收藏')+'</h2><small>'+count+'</small></div>'+(deckTab?'':'<div class="civilization-filter"><label for="civilization-filter">文明</label><select id="civilization-filter">'+['全部文明',...civilizations].map(v=>'<option'+(v===civilizationFilter?' selected':'')+'>'+v+'</option>').join('')+'</select></div>')+'</div>'+
+  (deckTab?deckEditor():'<div class="card-wall" aria-label="全部收藏">'+shown.sort((a,b)=>Number(Boolean(p.levels[b.id]))-Number(Boolean(p.levels[a.id]))||a.id-b.id).map(c=>cardFace(c.id)).join('')+'</div>');
 }
 function showCardDialog(infoOnly=false){
  const c=cards[focus],lv=profile.levels[focus],box=$('#card-dialog');
@@ -191,6 +192,7 @@ function draw(){
  const rail=$('.owned-rail');if(rail){bindDeckDrag(rail);rail.querySelector('[data-act="owned-'+picked+'"]')?.classList.add('draft-picked')}
  const wall=$('.card-wall');
  if(wall){
+  const filter=$('#civilization-filter');if(filter)filter.onchange=()=>{civilizationFilter=filter.value;wallOffset=0;detailOpen=false;draw()};
   wall.scrollTop=wallOffset;
   wall.onscroll=()=>{if(wall.isConnected)wallOffset=wall.scrollTop};
   if(detailOpen)showCardDialog();

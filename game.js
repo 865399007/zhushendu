@@ -65,7 +65,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid,deploymentZones,cardType,cardTypeName,spellRadii,cardArtStyle} from './battle.js';
+import {arenas,lane,battle,cards,isHan,chain,downwind,play,step,valid,deploymentZones,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -125,6 +125,7 @@ function emplacement(u,parent){
  return body;
 }
 function soldier(u,p){
+ if(u.id>=40)return expansionModel(u,p);
  if(u.stationary)return emplacement(u,p);
  const c=tint(u.side),h=[6,23,28,31].includes(u.id)?1.18:u.id===0?1.08:.87;
  const body=group(p);body.scale.setScalar(h);const m=(shape,col,x,y,z,w,h,d)=>mesh(shape,col,x,y,z,w,h,d,body);
@@ -167,6 +168,41 @@ function soldier(u,p){
   if(u.id===31)for(const x of [-.3,.3])m('cone',0xf3dcad,x,1.29,0,.21,.45,.23).rotation.z=-x*2;
   if(u.id===30){m('ball',0x94613d,0,.3,-.24,.75,.56,1.12);for(const x of [-.22,.22])for(const z of [-.55,.14])m('box',0x5c4332,x,.13,z,.13,.36,.15)}
  }
+ return body;
+}
+function expansionModel(u,p){
+ const body=group(p),side=tint(u.side),color=parseInt(civilizationColors[u.civilization].slice(1),16),steel=0xa7bab8,wood=0x875b3e;
+ const m=(shape,col,x,y,z,w,h,d)=>mesh(shape,col,x,y,z,w,h,d,body);
+ const pole=(x=.36)=>{m('box',wood,x,.78,.06,.07,1.4,.07);m('gem',steel,x,1.54,.06,.18,.38,.16)};
+ if(u.stationary){
+  m('box',0x716c5c,0,.14,0,1.15,.28,1.05);
+  for(const x of [-.38,.38])m('box',wood,x,.42,0,.14,.56,.84);
+  m('round',side,0,.63,0,.82,.16,.82);
+  if(u.role==='catapult'){m('box',wood,0,.65,.04,.16,1.18,.16).rotation.x=.65;m('ball',steel,0,1.25,-.28,.45,.45,.45)}
+  else{m('box',wood,0,.9,.16,.15,.13,.94);m('box',steel,0,.94,.18,.96,.09,.13);m('gem',gold,0,.98,.62,.18,.14,.25)}
+  return body;
+ }
+ const mounted=['cavalry','mountedBow','chariot'].includes(u.role);
+ const lift=mounted?.3:0;
+ if(mounted){m('ball',0x90603f,0,.35,-.1,.78,.65,1.2);m('ball',0x9f724b,0,.72,.4,.36,.56,.48);for(const x of [-.23,.23])for(const z of [-.4,.2])m('box',0x523c2d,x,.13,z,.16,.34,.16)}
+ if(u.role==='chariot'){m('box',wood,0,.27,-.55,.93,.35,.74);for(const x of [-.47,.47])m('round',0x644d36,x,.28,-.55,.48,.13,.48).rotation.z=Math.PI/2}
+ m('round',color,0,.43+lift,0,.63,.67,.53);m('box',side,0,.45+lift,.24,.49,.12,.08);
+ m('ball',0xe8c29a,0,.92+lift,0,.47,.44,.46);m('round',steel,0,1.09+lift,0,.49,.19,.48);
+ if(u.civilization==='罗马文明')m('box',0xad4237,0,1.23+lift,0,.1,.26,.45);
+ else if(u.civilization==='日本文明'){m('round',color,0,1.14+lift,0,.65,.2,.6);for(const x of [-.3,.3])m('box',color,x,.99+lift,0,.12,.27,.39)}
+ else if(u.civilization==='埃及文明'){m('box',gold,0,1.12+lift,-.02,.52,.2,.51);for(const x of [-.22,.22])m('box',0x43849d,x,.94+lift,0,.12,.42,.3)}
+ else if(u.civilization==='蒙古文明')m('cone',wood,0,1.26+lift,0,.5,.38,.48);
+ else if(u.civilization==='中世纪欧洲文明'){m('box',steel,0,1.04+lift,0,.45,.43,.43);m('box',0x263839,0,1.08+lift,.225,.33,.06,.025)}
+ else if(u.civilization==='维京文明')m('ball',0x98633d,0,.8+lift,.15,.37,.31,.25);
+ else m('cone',gold,0,1.28+lift,0,.19,.41,.19);
+ if(['bow','mountedBow','chariot','crossbow'].includes(u.role)){for(const s of [-1,1])m('box',wood,s*.24,.72+lift,.29,.12,.1,.61).rotation.y=s*.75;m('box',gold,0,.74+lift,.32,.06,.06,.68)}
+ else if(u.role==='gun'){m('box',wood,.28,.7+lift,.25,.13,.12,.72);m('box',steel,.28,.77+lift,.35,.09,.09,.91)}
+ else if(u.role==='axe'||u.role==='throw'){m('box',wood,.35,.79+lift,0,.08,1.05,.08);m('box',steel,.44,1.2+lift,.02,.4,.32,.14)}
+ else if(u.role==='staff'){pole();m('gem',0xa3d9ba,.36,1.54,.06,.31,.34,.31)}
+ else if(u.role==='sword'){m('gem',steel,.36,.99+lift,.13,.16,.82,.15).rotation.z=-.38;m('box',gold,.31,.65+lift,.13,.3,.07,.07)}
+ else pole();
+ if(u.role==='shield'||u.ability==='shield'){const shield=m(u.civilization==='罗马文明'?'box':'round',gold,-.32,.66+lift,.18,.57,.15,.57);shield.rotation.x=Math.PI/2; if(u.ability==='shield')body.userData.shield=shield}
+ if(u.id%5===0)m('cone',color,0,1.32+lift,-.08,.16,.28,.18);
  return body;
 }
 function piece(u){
@@ -308,7 +344,7 @@ function displayEvent(e){
   numbers.push({el,target:e.target,age:0,offset:0});scene.remove(p);return;
  }
  if(e.kind==='spell'){
-  const color=({34:0xff9b47,35:0x9fe5ff,36:0x8ce5a2,37:0xffc36a,38:0xc2e8ff,39:0xcbb1fa})[e.spell];
+  const color=({34:0xff9b47,35:0x9fe5ff,36:0x8ce5a2,37:0xffc36a,38:0xc2e8ff,39:0xcbb1fa})[e.spell]??({haste:0xffc36a,shield:0xc2e8ff,slow:0x9fe5ff})[cards[e.spell]?.spell]??gold;
   ring(e.radius,color,p);ring(e.radius*.68,color,p);p.position.set(e.to.x,.35,e.to.z);
   sound('spell','triangle',620,240,.22,.11);fx.push({p,e,age:0,duration:.55});return;
  }
@@ -323,7 +359,7 @@ function displayEvent(e){
  if(source && !e.source.building && !e.source.stationary)source.attack={age:0,x:dx/d,z:dz/d,travel};
  const weapon=group(p);
  if(e.kind==='shot'){
- if([21,32,33].includes(e.source.id))mesh('ball',0xe8a55a,0,0,0,.42,.42,.42,weapon);
+ if([21,32,33].includes(e.source.id)||e.source.role==='catapult')mesh('ball',0xe8a55a,0,0,0,.42,.42,.42,weapon);
  else {mesh('box',gold,0,0,0,.085,.085,.67,weapon);
  mesh('gem',0xfaebbb,0,0,.32,.16,.13,.26,weapon);}
  weapon.rotation.y=Math.atan2(dx,dz);

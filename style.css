@@ -247,3 +247,7 @@ button:focus-visible{outline-color:#884a27}
 .card-civilization-detail{display:flex;align-items:center;gap:4px;color:var(--ink)}
 .card-civilization-detail b{color:var(--red)}
 .card-caption small{white-space:nowrap;letter-spacing:-.15px;font-size:clamp(8px,2.4vw,10px)!important}
+
+.civilization-filter{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 8px;background:var(--ivory);border-bottom:1px solid var(--gold)}
+#panel .civilization-filter label{margin:0;font-weight:bold}
+.civilization-filter select{min-height:32px;max-width:70%;padding:3px 12px;border:1px solid var(--gold);border-radius:5px;background:var(--paper);color:var(--ink);font:inherit}
