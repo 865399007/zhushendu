@@ -4,7 +4,7 @@
   "description": "三国与希腊神话题材的三维双桥战术对抗",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node balance.test.mjs",
     "start": "node mobile-server.js 127.0.0.1",
     "mobile": "node mobile-server.js",
     "build:pages": "node build-pages.js"

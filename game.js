@@ -175,11 +175,18 @@ function expansionModel(u,p){
  const body=group(p),side=tint(u.side),color=parseInt((civilizationColors[u.civilization]||'#8b897b').slice(1),16),steel=0xa7bab8,wood=0x875b3e;
  const m=(shape,col,x,y,z,w,h,d)=>mesh(shape,col,x,y,z,w,h,d,body);
  const pole=(x=.36)=>{m('box',wood,x,.78,.06,.07,1.4,.07);m('gem',steel,x,1.54,.06,.18,.38,.16)};
+ if(u.role==='ram'||u.role==='catapult'&&!u.stationary){
+  m('box',wood,0,.44,0,.72,.28,1.08);
+  for(const x of [-.4,.4])for(const z of [-.34,.34])m('round',steel,x,.24,z,.42,.12,.42).rotation.z=Math.PI/2;
+  m('box',wood,0,.78,0,.26,.26,1.48).rotation.x=u.role==='ram'?0:.6;
+  m('ball',steel,0,u.role==='ram'?.78:1.15,u.role==='ram'?.73:-.52,.38,.38,.38);return body;
+ }
  if(u.stationary){
   m('box',0x716c5c,0,.14,0,1.15,.28,1.05);
   for(const x of [-.38,.38])m('box',wood,x,.42,0,.14,.56,.84);
   m('round',side,0,.63,0,.82,.16,.82);
-  if(u.role==='catapult'){m('box',wood,0,.65,.04,.16,1.18,.16).rotation.x=.65;m('ball',steel,0,1.25,-.28,.45,.45,.45)}
+  if(u.role==='focus')m('gem',gold,0,1,0,.65,.97,.65);
+  else if(u.role==='catapult'){m('box',wood,0,.65,.04,.16,1.18,.16).rotation.x=.65;m('ball',steel,0,1.25,-.28,.45,.45,.45)}
   else{m('box',wood,0,.9,.16,.15,.13,.94);m('box',steel,0,.94,.18,.96,.09,.13);m('gem',gold,0,.98,.62,.18,.14,.25)}
   return body;
  }
@@ -368,6 +375,11 @@ function displayEvent(e){
  else {mesh('box',gold,0,0,0,.085,.085,.67,weapon);
  mesh('gem',0xfaebbb,0,0,.32,.16,.13,.26,weapon);}
  weapon.rotation.y=Math.atan2(dx,dz);
+ }else if(e.kind==='beam'){
+ const a=new T.Vector3(e.from.x,1.1,e.from.z),b=new T.Vector3(e.to.x,.75,e.to.z),mid=a.clone().lerp(b,.5),w=.07+.055*e.stage;
+ mesh('box',[0xd09853,0xffcf66,0xfff1ad][e.stage],mid.x,mid.y,mid.z,w,w,a.distanceTo(b),weapon).lookAt(b);
+ }else if(e.kind==='arrow'){
+ weapon.position.set(e.to.x,1.15,e.to.z);mesh('box',gold,0,0,0,.06,.75,.06,weapon).rotation.z=-.4;
  }else if(e.kind==='bolt'){
  const start=new T.Vector3(e.from.x,2,e.from.z),end=new T.Vector3(e.to.x,.78,e.to.z);
  const mid=start.clone().lerp(end,.52);mid.x+=.32;mid.y+=.45;
@@ -442,7 +454,28 @@ function pose(v,u,dt){
  }
  v.model.position.set(x,0,z);v.model.scale.set(1+squash*.45,1-squash,1+squash*.45);
 }
+const rainViews=new Map();
+function syncRain(){
+ for(const [rain,view] of rainViews)if(!game.pendingRain.includes(rain)){
+  scene.remove(view);rainViews.delete(rain);
+ }
+ for(const rain of game.pendingRain){
+  let view=rainViews.get(rain);
+  if(!view){
+   view=group(scene);view.position.set(rain.x,.15,rain.z);
+   ring(spellRadii[game.plays[rain.playIndex].id],gold,view);
+   const arrows=group(view);view.userData.arrows=arrows;
+   for(let i=0;i<12;i++){
+    const angle=i*2.4,r=Math.sqrt(i/12)*2.55;
+    mesh('box',gold,r*Math.cos(angle),0,r*Math.sin(angle),.045,.65,.045,arrows);
+   }
+   rainViews.set(rain,view);
+  }
+  view.userData.arrows.position.y=.35+rain.left*7;
+ }
+}
 function sync(dt){
+ syncRain();
  for(const e of game.events)displayEvent(e);game.events.length=0;
  animateEffects(dt);
  const alive=new Set([...game.buildings,...game.units].filter(u=>u.hp));
@@ -591,6 +624,15 @@ tray.onpointerup=e=>{
 };
 tray.onlostpointercapture=tray.onpointercancel=e=>{if(drag?.pointer===e.pointerId)cancelDrag()};
 window.addEventListener('blur',cancelDrag);
+function recordBattle(g){
+ const teams=Object.values(g.teams).map(t=>t.order.map(id=>({id,level:t.levels[id]||1})));
+ const towers=g.buildings.map(b=>({side:b.side,x:b.x,damage:b.max-b.hp}));
+ const record={map:g.arena.name,teams,plays:g.plays,winner:g.result.winner,duration:120-g.time,towers,exchanges:g.exchanges};
+ try{
+  const key='zhushendu.balance.v1',history=JSON.parse(localStorage.getItem(key)||'[]');
+  localStorage.setItem(key,JSON.stringify([...history.slice(-99),record]));
+ }catch{/* Storage may be unavailable in private browsing. */}
+}
 function resize(){
  const w=field.clientWidth,h=field.clientHeight;
  if(!w||!h)return;
@@ -605,7 +647,7 @@ new ResizeObserver(resize).observe(field);reset();resize();initLobby(()=>{state=
 let prev=performance.now(),carry=0;
 renderer.setAnimationLoop(now=>{const dt=Math.min(.25,(now-prev)/1000);prev=now;
  if(state==='play'){const stopped=Math.min(dt,freeze);freeze-=stopped;carry+=dt-stopped;while(carry>=1/30&&!game.result){step(game,1/30);carry-=1/30}sync(dt);ui();
- if(game.result&&!fx.length&&!numbers.length){const r=game.result;state='end';document.getElementById("pause").disabled=true;carry=0;overlay(r.winner===1?'守将大捷':r.winner===-1?'渡口失守':'双方平局',r.reason+' · 建筑总生命　我方 '+r.own+' ／ 敌方 '+r.foe,'回营整备');$('#home').hidden=true;const resultText=$('#desc').textContent;reward(r.winner).then(message=>{if(state==='end')$('#desc').textContent=resultText+' · '+message}).catch(()=>{if(state==='end')$('#desc').textContent=resultText+' · 奖励未同步'})}}
+ if(game.result&&!fx.length&&!numbers.length){const r=game.result;recordBattle(game);state='end';document.getElementById("pause").disabled=true;carry=0;overlay(r.winner===1?'守将大捷':r.winner===-1?'渡口失守':'双方平局',r.reason+' · 建筑总生命　我方 '+r.own+' ／ 敌方 '+r.foe,'回营整备');$('#home').hidden=true;const resultText=$('#desc').textContent;reward(r.winner).then(message=>{if(state==='end')$('#desc').textContent=resultText+' · '+message}).catch(()=>{if(state==='end')$('#desc').textContent=resultText+' · 奖励未同步'})}}
  if($('#lobby').hidden)renderer.render(scene,camera)});
 
 
