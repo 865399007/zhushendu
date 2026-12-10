@@ -331,3 +331,20 @@ button:focus-visible{outline-color:#884a27}
 .coop-status{width:min(100%,330px);display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px solid var(--gold);border-radius:8px;background:var(--paper);color:var(--ink)}
 .coop-status span{font-size:12px;color:#a16c3f}
 #panel .coop-placeholder>button{min-width:55%;background:var(--red);color:var(--ivory)}
+
+/* Concise player-facing campaign layout. */
+.campaign-mode-select{gap:18px;padding-top:12px}
+#panel .campaign-choice{min-height:88px;grid-template-columns:64px minmax(0,1fr) 20px}
+#panel .campaign-choice b{font:bold 22px KaiTi,serif}
+#panel .campaign-choice small{font-size:11px;opacity:.75}
+#panel .campaign-overview,#panel .campaign-footnote{display:none}
+#panel .chapter-hero{min-height:108px}
+#panel .chapter-hero span{display:none}
+#panel .stage-node{min-height:88px;gap:8px}
+.stage-lock{width:19px;height:19px;color:#9a8059;opacity:.8}
+#panel .stage-node.selected .stage-lock{color:#fff0d0}
+.stage-info{min-height:0;display:flex;justify-content:center;align-items:center;gap:14px;padding:9px 12px}
+.stage-info b{color:var(--red)}
+.stage-info span{font-size:12px;color:var(--muted)}
+.coop-placeholder{gap:12px}
+#panel .coop-placeholder h2{font-size:17px;font-weight:normal;color:var(--muted)}
