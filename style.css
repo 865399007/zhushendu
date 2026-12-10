@@ -348,3 +348,23 @@ button:focus-visible{outline-color:#884a27}
 .stage-info span{font-size:12px;color:var(--muted)}
 .coop-placeholder{gap:12px}
 #panel .coop-placeholder h2{font-size:17px;font-weight:normal;color:var(--muted)}
+
+/* Single-column campaign progression: scroll from top to bottom. */
+#panel:has(.campaign-world){overflow-y:auto;overscroll-behavior:contain}
+.campaign-world{position:relative;width:min(100%,420px);height:1160px;min-height:1160px;max-height:none;aspect-ratio:auto;margin:0 auto;justify-self:center;flex:none;overflow:hidden;border:1px solid #aa966d;border-radius:12px;isolation:isolate;box-shadow:0 3px 9px #62492f28}
+.campaign-map-bg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#panel .chapter-node{position:absolute;left:50%;top:var(--chapter-y);transform:translate(-50%,-50%);width:min(84%,330px);height:92px;min-height:92px;padding:8px 12px;display:grid;grid-template-columns:30px 58px minmax(0,1fr) 18px;align-items:center;justify-items:center;gap:8px;line-height:1.15;text-align:left;background:linear-gradient(180deg,#fff5e1,#ead4b0);border:1px solid var(--chapter-color);border-radius:12px;box-shadow:0 3px 8px #354b4455;color:#59412e}
+#panel .chapter-node svg{width:54px;height:48px;min-height:0;max-height:48px;overflow:visible}
+.chapter-order{display:grid;place-items:center;width:27px;height:27px;border-radius:50%;border:1px solid #b89b68;background:#e8d2a9;color:#73553a;font:bold 12px Georgia,serif}
+.chapter-copy{display:grid;justify-self:start;gap:5px;min-width:0}
+#panel .chapter-copy b{font:bold clamp(14px,3.8vw,17px)/1.2 KaiTi,serif;white-space:nowrap}
+#panel .chapter-copy small{font-size:12px;color:#896f52}
+.chapter-arrow{font-size:26px;color:#98784d;line-height:1}
+#panel .chapter-node.origin{background:linear-gradient(135deg,#bd5540,#91372e);border:2px solid #e4c18a;box-shadow:0 0 0 2px #f4d49b,0 4px 10px #354b4455;color:#fff0cf}
+#panel .chapter-node.origin .chapter-order{background:#f4dfb6;border-color:#fff0cf;color:#8f3c30}
+#panel .chapter-node.origin .chapter-copy small,#panel .chapter-node.origin .chapter-arrow{color:#f7dfb8}
+#panel .chapter-node:active{transform:translate(-50%,-50%) scale(.97)}
+@media(orientation:landscape) and (max-height:590px){
+ .campaign-world{height:1160px;min-height:1160px;max-height:none;max-width:420px}
+ #panel .chapter-node{height:88px;min-height:88px}
+}

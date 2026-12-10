@@ -1,4 +1,4 @@
-import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,civilizations} from './battle.js?v=ui20261210';
+import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,civilizations} from './battle.js?v=campaignvertical20261210';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -8,7 +8,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=ui20261210';
+import {localRequest as sendRequest} from './local-campaign.js?v=campaignvertical20261210';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -145,14 +145,14 @@ function mapArrow(step,label){
 }
 // Campaign framework only: no stage battle configuration, rewards or progression yet.
 const chapters=[
- {id:'han',name:'华夏文明',title:'群雄逐鹿',x:180,y:392,color:'#648b69',next:['greek','rome'],landmark:'han'},
- {id:'greek',name:'希腊文明',title:'奥林匹斯',x:87,y:302,color:'#7299ad',next:['egypt'],landmark:'greek'},
- {id:'rome',name:'罗马文明',title:'帝国铁壁',x:273,y:302,color:'#b17c5e',next:['mongol'],landmark:'rome'},
- {id:'viking',name:'维京文明',title:'北境狂潮',x:87,y:118,color:'#829da7',next:['europe'],landmark:'viking'},
- {id:'egypt',name:'埃及文明',title:'尼罗神殿',x:87,y:210,color:'#c7a263',next:['viking'],landmark:'egypt'},
- {id:'mongol',name:'蒙古文明',title:'草原铁骑',x:273,y:210,color:'#82a16b',next:['japan'],landmark:'mongol'},
- {id:'japan',name:'日本文明',title:'战国烽烟',x:273,y:118,color:'#ba827c',next:['europe'],landmark:'japan'},
- {id:'europe',name:'中世纪欧洲文明',title:'王冠之战',x:180,y:34,color:'#9391ad',next:[],landmark:'europe'}
+ {id:'han',name:'华夏文明',title:'群雄逐鹿',x:180,y:70,color:'#648b69',next:['greek'],landmark:'han'},
+ {id:'greek',name:'希腊文明',title:'奥林匹斯',x:180,y:215,color:'#7299ad',next:['rome'],landmark:'greek'},
+ {id:'rome',name:'罗马文明',title:'帝国铁壁',x:180,y:360,color:'#b17c5e',next:['viking'],landmark:'rome'},
+ {id:'viking',name:'维京文明',title:'北境狂潮',x:180,y:505,color:'#829da7',next:['egypt'],landmark:'viking'},
+ {id:'egypt',name:'埃及文明',title:'尼罗神殿',x:180,y:650,color:'#c7a263',next:['mongol'],landmark:'egypt'},
+ {id:'mongol',name:'蒙古文明',title:'草原铁骑',x:180,y:795,color:'#82a16b',next:['japan'],landmark:'mongol'},
+ {id:'japan',name:'日本文明',title:'战国烽烟',x:180,y:940,color:'#ba827c',next:['europe'],landmark:'japan'},
+ {id:'europe',name:'中世纪欧洲文明',title:'王冠之战',x:180,y:1085,color:'#9391ad',next:[],landmark:'europe'}
 ].map((c,i)=>({...c,number:i+1,stages:Array.from({length:6},(_,j)=>({id:c.id+'-'+(j+1),number:j+1,status:'placeholder',config:null}))}));
 const landmarks={
  han:'<path d="M8 31h48v5H8zM15 22h34v9H15zM9 22l23-12 23 12zM19 11l13-8 13 8z" fill="#89614a"/><path d="M13 21l19-9 19 9M24 28v-6m16 6v-6" fill="none" stroke="#e3c697" stroke-width="2"/>',
@@ -168,9 +168,9 @@ function chapterIcon(ch){return '<svg viewBox="0 0 64 38" aria-hidden="true" foc
 let battleMode='modes',campaignView='select',chapterId=null,selectedStage=null;
 function campaignWorld(){
  const routes=chapters.flatMap(ch=>ch.next.map(id=>{const dest=chapters.find(c=>c.id===id);return '<path d="M'+ch.x+' '+ch.y+' Q '+ch.x+' '+((ch.y+dest.y)/2)+' '+dest.x+' '+dest.y+'"/>'})).join('');
- const islands=chapters.map(ch=>'<ellipse cx="'+ch.x+'" cy="'+(ch.y+7)+'" rx="72" ry="38" fill="#436d72" opacity=".25"/><path d="M'+(ch.x-68)+' '+ch.y+' l13 -23 39 -12 47 5 38 25 -12 23 -39 13 -46 -6z" fill="'+ch.color+'" stroke="#59786b" stroke-width="1.4"/>').join('');
- const map='<div class="campaign-world"><svg class="campaign-map-bg" viewBox="0 0 360 438" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="world-waves" width="30" height="22" patternUnits="userSpaceOnUse"><path d="M2 12q6 -4 12 0t12 0" fill="none" stroke="#c6d7ce" stroke-width=".7" opacity=".4"/></pattern></defs><rect width="360" height="438" fill="#81a6ab"/><rect width="360" height="438" fill="url(#world-waves)"/>'+islands+'<g stroke="#f8ebcc" stroke-width="2.6" stroke-dasharray="4 5" fill="none" stroke-linecap="round">'+routes+'</g></svg>'+
-  chapters.map(ch=>'<button type="button" class="chapter-node'+(ch.id==='han'?' origin':'')+'" data-act="chapter-'+ch.id+'" style="--chapter-x:'+(ch.x/360*100)+'%;--chapter-y:'+(ch.y/438*100)+'%;--chapter-color:'+ch.color+'" aria-label="第'+ch.number+'章 '+ch.name+'，6个关卡">'+chapterIcon(ch)+'<b>'+ch.name+'</b><small>'+String(ch.number).padStart(2,'0')+' · '+(ch.id==='han'?'起点':'6 关')+'</small></button>').join('')+'</div>';
+ const islands=chapters.map(ch=>'<ellipse cx="'+ch.x+'" cy="'+(ch.y+7)+'" rx="148" ry="55" fill="'+ch.color+'" opacity=".20"/><ellipse cx="'+ch.x+'" cy="'+(ch.y+7)+'" rx="128" ry="43" fill="#f6e6c6" opacity=".18"/>').join('');
+ const map='<div class="campaign-world"><svg class="campaign-map-bg" viewBox="0 0 360 1160" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="world-waves" width="30" height="22" patternUnits="userSpaceOnUse"><path d="M2 12q6 -4 12 0t12 0" fill="none" stroke="#c6d7ce" stroke-width=".7" opacity=".4"/></pattern><linearGradient id="world-sea" x2="0" y2="1"><stop stop-color="#789fa5"/><stop offset=".5" stop-color="#8bb0b0"/><stop offset="1" stop-color="#789fa5"/></linearGradient></defs><rect width="360" height="1160" fill="url(#world-sea)"/><rect width="360" height="1160" fill="url(#world-waves)"/>'+islands+'<g stroke="#f8ebcc" stroke-width="4" stroke-dasharray="5 9" fill="none" stroke-linecap="round">'+routes+'</g></svg>'+
+  chapters.map(ch=>'<button type="button" class="chapter-node'+(ch.id==='han'?' origin':'')+'" data-act="chapter-'+ch.id+'" style="--chapter-y:'+(ch.y/1160*100)+'%;--chapter-color:'+ch.color+'" aria-label="第'+ch.number+'章 '+ch.name+'"><span class="chapter-order">'+String(ch.number).padStart(2,'0')+'</span>'+chapterIcon(ch)+'<span class="chapter-copy"><b>'+ch.name+'</b><small>'+ch.title+'</small></span><span class="chapter-arrow">›</span></button>').join('')+'</div>';
  return '<section class="campaign-shell"><div class="campaign-heading">'+button('‹ 返回','campaignmodes')+'<strong>单人战役</strong></div>'+map+'</section>';
 }
 function campaignChapter(){
