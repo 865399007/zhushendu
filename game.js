@@ -1,6 +1,6 @@
-import {stages} from './campaign-stages.js?v=484b0d5fd3a9';
-import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=484b0d5fd3a9';
-import * as T from './three.module.js?v=484b0d5fd3a9';
+import {stages} from './campaign-stages.js?v=409593bb3067';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=409593bb3067';
+import * as T from './three.module.js?v=409593bb3067';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -85,7 +85,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=484b0d5fd3a9';
+import {arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=409593bb3067';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
