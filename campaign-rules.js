@@ -1,4 +1,4 @@
-import {cards,startsUnlocked} from './battle.js?v=834e36797854';
+import {cards,activeCards,isActiveCard,starterDeck,repairDeck,startsUnlocked} from './battle.js?v=8065088901a8';
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
 
 const fail=m=>{throw Error(m)};
@@ -8,7 +8,7 @@ const maxDailyRefresh=5;
 const refreshCost=round=>prices.refresh*(Math.max(0,Math.min(maxDailyRefresh-1,round))+1);
 function restock(p,day){
  const previous=p.market;
- const pool=cards.filter(c=>!previous?.offers.some(o=>o.id===c.id));
+ const pool=activeCards.filter(c=>!previous?.offers.some(o=>o.id===c.id));
  const offers=[15,20,30].map((price,i)=>{
   const [card]=pool.splice(Math.floor(Math.random()*pool.length),1);
   return {id:card.id,count:i+1,price};
@@ -17,6 +17,7 @@ function restock(p,day){
  p.market={day,round:previous?.day===day?previous.round+1:0,offers,bought:[]};
 }
 function giveCard(p,id,count){
+ if(!isActiveCard(id))fail('该卡牌已退役');
  p.levels[id]||=1;
  p.copies[id]+=count;
 }
@@ -32,7 +33,7 @@ function act(db,p,a,token){
  switch(a.action){
  case 'state':break;
  case 'name':{const name=String(a.name||'').trim().slice(0,12);if(!name)fail('请输入名字');p.name=name;break}
- case 'deck':if(!Array.isArray(a.deck)||a.deck.length!==8||new Set(a.deck).size!==8||!a.deck.every(i=>Number.isInteger(i)&&p.levels[i]>0))fail('请选择八张已获得的牌');p.deck=a.deck;break;
+ case 'deck':if(!Array.isArray(a.deck)||a.deck.length!==8||new Set(a.deck).size!==8||!a.deck.every(i=>isActiveCard(i)&&p.levels[i]>0))fail('请选择八张已获得的牌');p.deck=a.deck;break;
  case 'buy':
  case 'refresh':{
   const market=p.market;
@@ -44,7 +45,7 @@ function act(db,p,a,token){
    p.jade-=cost;restock(p,market.day);break;
   }
   const offer=market.offers[id];
-  if(!Number.isInteger(id)||!offer||market.bought.includes(id)||p.coins<offer.price)fail('已购买或铜钱不足');
+  if(!Number.isInteger(id)||!offer||(offer.kind!=='jade'&&!isActiveCard(offer.id))||market.bought.includes(id)||p.coins<offer.price)fail('已购买或铜钱不足');
   p.coins-=offer.price;market.bought.push(id);
   if(offer.kind==='jade'){p.jade+=offer.count;return '已领取 '+offer.count+' 玉璧'}
   giveCard(p,offer.id,offer.count);return '卡牌碎片已收入牌库';
@@ -56,14 +57,14 @@ function act(db,p,a,token){
   p.jade-=price;
   const rewards=new Map();
   for(let i=0;i<a.count;i++){
-   const id=Math.floor(Math.random()*cards.length);
+   const id=activeCards[Math.floor(Math.random()*activeCards.length)].id;
    giveCard(p,id,1);rewards.set(id,(rewards.get(id)||0)+1);
   }
   return [...rewards].map(([id,count])=>cards[id].name+' ×'+count).join('、');
  }
- case 'upgrade':{const lv=p.levels[id];if(!Number.isInteger(id)||!lv||lv>=10||p.coins<20*lv||p.copies[id]<lv*2)fail('升级材料不足或已满级');p.coins-=20*lv;p.copies[id]-=lv*2;p.levels[id]++;break}
+ case 'upgrade':{const lv=p.levels[id];if(!isActiveCard(id)||!lv||lv>=10||p.coins<20*lv||p.copies[id]<lv*2)fail('升级材料不足或已满级');p.coins-=20*lv;p.copies[id]-=lv*2;p.levels[id]++;break}
  case 'chest':{if(p.chests<1)fail('暂无战利箱');p.chests--;p.coins+=25;p.jade+=2;const card=p.deck[p.wins%8];p.copies[card]+=2;return '铜钱 +25，玉璧 +2，'+cards[card].name+' 碎片 +2'}
- case 'recruit':{if(!Number.isInteger(id)||id<8||id>=cards.length||p.levels[id]||p.jade<10)fail('无法招募');p.jade-=10;p.levels[id]=1;break}
+ case 'recruit':{if(!isActiveCard(id)||p.levels[id]||p.jade<10)fail('无法招募');p.jade-=10;p.levels[id]=1;break}
  case 'begin':p.match=token();break;
  case 'finish':{if(p.match!==a.match||!p.match||![-1,0,1].includes(a.winner))fail('此战已结算');p.match=null;const win=a.winner===1;p.coins+=win?30:10;p.trophies=Math.max(0,p.trophies+(win?24:a.winner===0?0:-8));if(win){p.wins++;p.chests++}return win?'战功 +24 · 铜钱 +30 · 战利箱 +1':'铜钱 +10'}
  case 'guildCreate':{const name=String(a.name||'').trim().slice(0,12);if(!name||p.guild||Object.values(db.guilds).some(g=>g.name===name))fail('请使用未占用的军团名并先退出当前军团');const id=token().slice(0,8);db.guilds[id]={id,name};p.guild=id;break}
@@ -76,9 +77,23 @@ function act(db,p,a,token){
 export function transact(db,key,a,token){
  let p=db.players[key],secret;
  if(!p||!Object.hasOwn(db.players,key)){if(key||a.action!=='state')fail('身份无效');secret=token();const id=token().slice(0,8);
- p=db.players[secret]={id,name:'守将'+id.slice(-4),coins:90,jade:15,trophies:0,wins:0,chests:1,deck:[0,1,2,3,4,5,6,7],levels:cards.map((_,i)=>startsUnlocked(i)?1:0),copies:cards.map((_,i)=>i===0?2:0),bought:[],friends:[],guild:null}}
+ p=db.players[secret]={id,name:'守将'+id.slice(-4),coins:90,jade:15,trophies:0,wins:0,chests:1,deck:[...starterDeck],levels:cards.map((_,i)=>startsUnlocked(i)?1:0),copies:cards.map((_,i)=>i===0?2:0),bought:[],friends:[],guild:null}}
  for(let id=p.levels.length;id<cards.length;id++){p.levels[id]=startsUnlocked(id)?1:0;p.copies[id]=0}
+ // Keep retired levels/copies in the save; they are not eligible for play, upgrade or acquisition.
+ // Preserve valid positions and use already-owned active cards for replacement.
+ if(activeCards.filter(c=>p.levels[c.id]>0).length<8){for(const id of starterDeck){p.levels[id]||=1;p.copies[id]??=0}}
+ p.deck=repairDeck(p.deck,p.levels);
  const day=today();if(p.market?.day!==day)restock(p,day);
+ else{
+  // Swap only retired goods, preserving daily refresh count, price, purchased slots and jade gifts.
+  const offered=new Set(p.market.offers.filter(o=>isActiveCard(o.id)).map(o=>o.id));
+  p.market.offers=p.market.offers.map(o=>{
+   if(o.kind==='jade'||isActiveCard(o.id))return o;
+   const pool=activeCards.filter(c=>!offered.has(c.id));
+   const replacement=pool[Math.floor(Math.random()*pool.length)].id;offered.add(replacement);
+   return {...o,id:replacement};
+  });
+ }
  p.seen=Date.now();const message=act(db,p,a,token);
  return {profile:view(db,p),secret,message,match:a.action==='begin'?p.match:undefined};
 }

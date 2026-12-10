@@ -1,4 +1,4 @@
-import {arenas,cards,cardType,cardTypeName,cardArtStyle,civilizations} from './battle.js?v=834e36797854';
+import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,civilizations} from './battle.js?v=8065088901a8';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -8,7 +8,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=834e36797854';
+import {localRequest as sendRequest} from './local-campaign.js?v=8065088901a8';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -26,7 +26,7 @@ function cardFace(id,action='tile-'+id,equipped=false){
  return '<button class="portrait-card'+(level?'':' unowned')+(equipped?' equipped':'')+'" data-act="'+action+'">'+
   '<span class="card-paint" style="'+position+'"></span>'+
   '<span class="card-cost" aria-label="'+c.cost+' 星能">'+c.cost+'</span>'+'<span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span>'+
-  '<span class="card-caption"><b>'+c.name+'</b><small>'+c.civilization+' · '+(equipped?'已上阵':level?'等级 '+level:'待招募')+'</small></span></button>';
+  '<span class="card-caption"><b>'+c.name+'</b><small>'+cardCivilizationName(c)+' · '+(equipped?'已上阵':level?'等级 '+level:'待招募')+'</small></span></button>';
 }
 let opening=null,libraryY=0,picked=null;
 function prepareOpening(){
@@ -34,7 +34,7 @@ function prepareOpening(){
 }
 function deckEditor(){
  if(!opening)prepareOpening();
- const owned=cards.filter(c=>profile.levels[c.id]&&!opening.includes(c.id));
+ const owned=activeCards.filter(c=>profile.levels[c.id]&&!opening.includes(c.id));
  const slots=opening.map((id,i)=>'<div class="opening-slot" data-slot="'+i+'">'+
   (id===null?button('＋','fill-'+i):cardFace(id,'slot-'+i))+'</div>').join('');
  const changed=opening.some((id,i)=>id!==profile.deck[i]);
@@ -60,7 +60,7 @@ function flyCard(card,from,to,landing){
  animation.finished.finally(()=>{copy.remove();if(landing)landing.style.visibility=''});
 }
 function placeOpening(id,index,release){
- if(!Number.isInteger(index)||index<0||index>=opening.length||!profile.levels[id]||opening.includes(id))return;
+ if(!Number.isInteger(index)||index<0||index>=opening.length||!isActiveCard(id)||!profile.levels[id]||opening.includes(id))return;
  const old=opening[index],slot='[data-slot="'+index+'"]';
  const outgoing=$(slot+' .portrait-card'),start=outgoing?.getBoundingClientRect();
  opening[index]=id;picked=null;draw();
@@ -121,17 +121,17 @@ function collection(){
  const deckTab=tab==='出战',p=profile;
  if(deckTab&&!opening)prepareOpening();
  const filled=deckTab?opening.filter(id=>id!==null):[];
- const shown=cards.filter(c=>civilizationFilter==='全部文明'||c.civilization===civilizationFilter);
+ const shown=activeCards.filter(c=>civilizationFilter==='全部文明'||cardCivilizationName(c)===civilizationFilter);
  const count=deckTab?(filled.length?'均费 '+(filled.reduce((sum,id)=>sum+cards[id].cost,0)/filled.length).toFixed(1):'均费 —'):
   '已获得 '+shown.filter(c=>p.levels[c.id]).length+' / '+shown.length;
  return '<div class="collection-head"><nav class="book-tabs" aria-label="兵符册">'+
   button('卡组','decktab',deckTab)+button('收藏','alltab',!deckTab)+'</nav>'+
-  '<div class="book-banner"><i aria-hidden="true">符</i><h2>'+(deckTab?'出战卡组':'全部收藏')+'</h2><small>'+count+'</small></div>'+(deckTab?'':'<div class="civilization-filter"><label for="civilization-filter">文明</label><select id="civilization-filter">'+['全部文明',...civilizations].map(v=>'<option'+(v===civilizationFilter?' selected':'')+'>'+v+'</option>').join('')+'</select></div>')+'</div>'+
+  '<div class="book-banner"><i aria-hidden="true">符</i><h2>'+(deckTab?'出战卡组':'全部收藏')+'</h2><small>'+count+'</small></div>'+(deckTab?'':'<div class="civilization-filter"><label for="civilization-filter">文明</label><select id="civilization-filter">'+['全部文明',...civilizations,'中立'].map(v=>'<option'+(v===civilizationFilter?' selected':'')+'>'+v+'</option>').join('')+'</select></div>')+'</div>'+
   (deckTab?deckEditor():'<div class="card-wall" aria-label="全部收藏">'+shown.sort((a,b)=>Number(Boolean(p.levels[b.id]))-Number(Boolean(p.levels[a.id]))||a.id-b.id).map(c=>cardFace(c.id)).join('')+'</div>');
 }
 function showCardDialog(infoOnly=false){
  const c=cards[focus],lv=profile.levels[focus],box=$('#card-dialog');
- box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p class="card-civilization-detail"><b>所属文明：</b>'+c.civilization+'</p><p class="card-kind-detail"><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span> '+(c.stationary?'部署固定建筑':c.hp?'召唤战场单位':'直接释放效果，不召唤单位')+'</p><p>'+c.desc+'</p><small>'+
+ box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p class="card-civilization-detail"><b>所属文明：</b>'+(c.civilization||'无（中立）')+'</p><p class="card-kind-detail"><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span> '+(c.stationary?'部署固定建筑':c.hp?'召唤战场单位':'直接释放效果，不召唤单位')+'</p><p>'+c.desc+'</p><small>'+
  (lv?'等级 '+lv+'　碎片 '+profile.copies[focus]+' / '+(2*lv):'花费 10 玉璧招募')+'</small>'+
  (infoOnly?'':editing?'<p>选择要交换的出战位</p><div class="deck-slots">'+profile.deck.map((id,i)=>button((i+1)+' '+cards[id].name,'swap-'+i)).join('')+'</div>'+button('取消','cancel'):
  '<div class="row">'+(lv?button('升级 · '+(lv*20)+' 钱','upgrade',lv>=10||profile.copies[focus]<lv*2||profile.coins<lv*20):button('招募','recruit',profile.jade<10))+
@@ -164,7 +164,7 @@ function shop(){
   if(o.kind==='jade')return '<article><div class="market-portrait market-jade" aria-hidden="true"><i></i></div><b>'+o.count+' 玉璧</b><small>每日赠礼</small>'+
    button(sold?'已领取':'免费领取','buy-'+i,sold)+'</article>';
   const position=cardArtStyle(o.id);
-  return '<article><div class="market-portrait"><span class="card-paint" style="'+position+'"></span><span class="card-type '+cardType(cards[o.id])+'">'+cardTypeName(cards[o.id])+'</span></div><b>'+cards[o.id].name+'</b><small>'+cards[o.id].civilization+' · 碎片 ×'+o.count+'</small>'+
+  return '<article><div class="market-portrait"><span class="card-paint" style="'+position+'"></span><span class="card-type '+cardType(cards[o.id])+'">'+cardTypeName(cards[o.id])+'</span></div><b>'+cards[o.id].name+'</b><small>'+cardCivilizationName(cards[o.id])+' · 碎片 ×'+o.count+'</small>'+
    button(sold?'已购买':o.price+' 铜钱','buy-'+i,sold||p.coins<o.price)+'</article>';
  }).join('');
  return '<section class="market"><div class="chest-stall">'+title('军需宝箱')+
