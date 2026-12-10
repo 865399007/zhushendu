@@ -524,36 +524,13 @@ button:focus-visible{outline-color:#884a27}
   .controls #cards button { height:125px; aspect-ratio:auto }
 }
 
-[data-rarity="common"] { --rarity-frame:#b5c1cb }
-[data-rarity="rare"] { --rarity-frame:#389ce9 }
-[data-rarity="epic"] { --rarity-frame:#b372ef }
-[data-rarity="legendary"] { --rarity-frame:#efa934 }
-#panel .portrait-card[data-rarity], #cards button[data-rarity], .carried[data-rarity],
-.market-portrait[data-rarity], .next-art[data-rarity], .exchange-card[data-rarity] {
-  border:2px solid var(--rarity-frame);
-}
-/* Metal edging and heraldic crests sit above the art, below the cost badge. */
-[data-rarity] { --metal-light:#edf4f6; --metal-dark:#53616a; --enamel:#35434a;
-  --crest-width:18%; --crest-height:5px;
-  --crest-shape:polygon(0 0,100% 0,78% 55%,50% 100%,22% 55%) }
-[data-rarity="rare"] { --metal-light:#d2f4ff; --metal-dark:#294a79; --enamel:#173b63;
-  --crest-width:26%; --crest-height:8px;
-  --crest-shape:polygon(0 0,100% 0,85% 45%,68% 45%,50% 100%,32% 45%,15% 45%) }
-[data-rarity="epic"] { --metal-light:#f5d3ff; --metal-dark:#653981; --enamel:#48265d;
-  --crest-width:33%; --crest-height:10px;
-  --crest-shape:polygon(0 0,100% 0,90% 54%,76% 34%,50% 100%,24% 34%,10% 54%) }
-[data-rarity="legendary"] { --metal-light:#fff1ad; --metal-dark:#87501d; --enamel:#533055;
-  --crest-width:40%; --crest-height:12px;
-  --crest-shape:polygon(0 0,100% 0,91% 42%,81% 32%,71% 76%,62% 45%,50% 100%,38% 45%,29% 76%,19% 32%,9% 42%) }
-[data-rarity]::before, [data-rarity]::after { content:""; position:absolute; pointer-events:none; z-index:1 }
-[data-rarity]::before { inset:0; border-radius:inherit;
-  box-shadow:inset 1px 1px var(--metal-light),inset -1px -2px var(--metal-dark);
-  background:linear-gradient(225deg,var(--metal-light),var(--rarity-frame) 45%,var(--metal-dark) 48% 62%,transparent 64%) top right / 10% 9% no-repeat,
-    linear-gradient(45deg,var(--metal-light),var(--rarity-frame) 45%,var(--metal-dark) 48% 62%,transparent 64%) bottom left / 10% 9% no-repeat }
-[data-rarity]::after { top:0; left:50%; transform:translateX(-50%); width:var(--crest-width); height:var(--crest-height);
-  clip-path:var(--crest-shape); background:conic-gradient(from 45deg at 50% 35%,var(--metal-dark),var(--rarity-frame) 25%,var(--metal-light) 50%,var(--rarity-frame) 75%,var(--metal-dark)) }
-[data-rarity] :is(.hand-caption,.card-caption) { inset:auto 3% 2px; padding:2px 3px;
+/* Transparent frame illustrations overlay the portrait; badges remain interactive above them. */
+[data-rarity="common"] { --rarity-frame:#b5c1cb; --enamel:#35434a; --frame-art:url('./card-art/frames/common.webp') }
+[data-rarity="rare"] { --rarity-frame:#389ce9; --enamel:#173b63; --frame-art:url('./card-art/frames/rare.webp') }
+[data-rarity="epic"] { --rarity-frame:#b372ef; --enamel:#48265d; --frame-art:url('./card-art/frames/epic.webp') }
+[data-rarity="legendary"] { --rarity-frame:#efa934; --enamel:#533055; --frame-art:url('./card-art/frames/legendary.webp') }
+[data-rarity]::before { content:""; position:absolute; inset:0; z-index:1; pointer-events:none; background:var(--frame-art) center/100% 100% no-repeat }
+[data-rarity] :is(.hand-caption,.card-caption) { inset:auto 5% 3%; padding:2px 3px; z-index:2;
   border-block:1px solid var(--rarity-frame); clip-path:polygon(5% 0,95% 0,100% 50%,95% 100%,5% 100%,0 50%);
   background:linear-gradient(var(--enamel),#201c26); text-shadow:0 1px 2px #19131c }
 #cards [data-rarity] em,.carried[data-rarity] em,[data-rarity] .card-cost { z-index:2 }
-.next-art[data-rarity]::after { height:calc(var(--crest-height) * .7) }
