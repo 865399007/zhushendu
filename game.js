@@ -1,5 +1,5 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=388d1c068775';
-import * as T from './three.module.js?v=388d1c068775';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=34a210188ed1';
+import * as T from './three.module.js?v=34a210188ed1';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -66,7 +66,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=388d1c068775';
+import {arenas,lane,battle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardType,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=34a210188ed1';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -406,7 +406,7 @@ function sound(key,type,start,end,length,volume){
 }
 function showNumber(e){
  const el=document.createElement('span');el.className=e.blocked?'guard':e.kind==='bolt'?'thunder':e.side===1?'enemy':'ally';
- el.textContent=e.blocked?'格挡':'−'+e.damage;numberLayer.append(el);
+ el.textContent=e.blocked?'格挡':(e.feedback?e.feedback+' ':'')+'−'+e.damage;numberLayer.append(el);
  numbers.push({el,target:e.target,age:0,offset:[0,-13,13][numberIndex++%3]});
 }
 function displayEvent(e){
@@ -633,7 +633,7 @@ function showEnergy(value){
 function ui(){const n=Math.ceil(game.time);$('#extra-time').hidden=!game.overtime;$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy(game.teams[1].energy)}
 let chosenArena=arenas[0];
 function reset(){$('#overlay').classList.remove('victory');cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=battle(roster(),chosenArena);scene.add(terrain(chosenArena));slot=0;aim=null;sync(0);hand();ui()}
-function overlay(title,text,button){$('#overlay').classList.remove('victory');cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
+function overlay(title,text,button){$('#overlay .settings-open').hidden=state==='end';$('#overlay').classList.remove('victory');cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
 $('#home').onclick=()=>{state='ready';carry=0;openLobby()};
 $('#start').onclick=()=>{if(state==='end'){openLobby();return}unlockAudio();if(state!=='paused')reset();state='play';document.getElementById('pause').disabled=false;$('#overlay').hidden=true;$('#pause').textContent='暂停';preview()};
 $('#pause').onclick=()=>{if(state==='paused')$('#start').click();else if(state==='play'){state='paused';$('#pause').textContent='继续';overlay('战局暂停','两岸兵马暂歇，继续后恢复计时。','继续对战')}};
@@ -728,7 +728,7 @@ function recordBattle(g){
  const teams=Object.values(g.teams).map(t=>t.order.map(id=>({id,level:t.levels[id]||1})));
  const towers=g.buildings.map(b=>({side:b.side,x:b.x,damage:b.max-b.hp}));
  const unaffordableSeconds=Object.fromEntries(Object.entries(g.teams).map(([side,t])=>[side,t.unaffordableTime]));
- const record={version:'1.2',unaffordableSeconds,map:g.arena.name,teams,plays:g.plays,winner:g.result.winner,duration:g.elapsed,overtime:g.overtime,towers,exchanges:g.exchanges};
+ const record={version:'1.3',unaffordableSeconds,map:g.arena.name,teams,plays:g.plays,winner:g.result.winner,duration:g.elapsed,overtime:g.overtime,towers,exchanges:g.exchanges};
  try{
   const key='zhushendu.balance.v1',history=JSON.parse(localStorage.getItem(key)||'[]');
   localStorage.setItem(key,JSON.stringify([...history.slice(-99),record]));
