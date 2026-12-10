@@ -1721,6 +1721,7 @@ const motifs=[
  'M25 97q33-42 85-22t47-22q-5 36-47 34t-85 18z M26 125q45-28 85-7t48-14q-15 35-48 24t-85 4z M44 150q33-17 63-4l-3 10q-30-12-60 1z'
 ];
 export function cardArtStyle(id){
+ if(isActiveCard(id))return 'background-image:url(./card-art/'+id+'.webp);background-size:cover;background-position:center';
  if(id>=40||cards[id]?.troop)return expansionArt(cards[id]);
  if(id<23)return 'background-position:'+(id%6)*20+'% '+(Math.floor(id/6)*100/3)+'%';
  const k=id-23,col=artColors[k];
