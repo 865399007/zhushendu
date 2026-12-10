@@ -255,3 +255,16 @@ button:focus-visible{outline-color:#884a27}
 /* Neutral buildings use a gold label, spells retain purple, civilization units retain green. */
 .card-type.building{background:#80602e;border-color:#e0bf76;color:#fff4d8}
 .neutral-hand{background:linear-gradient(145deg,#8a744d,#494438)}
+
+/* Illustrated bottom navigation — four columns, normal / active rows. */
+#tabs{padding:2px 3px 0;gap:2px;background:#fff2dc}
+#tabs button.nav-art{display:grid;place-items:center;flex:1;min-width:0;min-height:0;height:62px;padding:0;border:0;border-radius:4px;background:transparent;box-shadow:none;font-size:0;line-height:0;touch-action:manipulation}
+#tabs button.nav-art::before{content:'';display:block;width:min(60px,100%);aspect-ratio:1;background-image:url('./nav-buttons.webp?v=78ca49d74610');background-size:400% 200%;background-position:var(--nav-x) 0%;background-repeat:no-repeat;pointer-events:none;transition:transform .12s}
+#tabs button.nav-art[aria-current=true]{background:transparent;box-shadow:none}
+#tabs button.nav-art[aria-current=true]::before{background-position:var(--nav-x) 100%}
+#tabs button.nav-art:active::before{transform:scale(.94)}
+@media(orientation:landscape) and (max-height:590px){
+ #tabs{padding:2px;gap:2px;min-height:0}
+ #tabs button.nav-art{height:auto;flex:1;min-height:0}
+ #tabs button.nav-art::before{width:min(56px,calc((100dvh - 80px)/4),100%)}
+}
