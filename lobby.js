@@ -1,4 +1,4 @@
-import {arenas,cards} from './battle.js?v=8378ec6cb689';
+import {arenas,cards} from './battle.js?v=87e60437c27b';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -8,7 +8,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=8378ec6cb689';
+import {localRequest as sendRequest} from './local-campaign.js?v=87e60437c27b';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
