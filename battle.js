@@ -1010,13 +1010,14 @@ function walkable(g,p){
  if(Math.abs(p.z)<1.55&&Math.abs(p.x-lane(g,p.x))>.88)return false;
  return !g.buildings.some(b=>b.hp>0&&Math.abs(b.x-p.x)<(b.core?1.55:.63)&&Math.abs(b.z-p.z)<(b.core?.98:.63));
 }
-// Captured lanes extend deployment to the fallen enemy tower's row.
+// A captured flank opens only the front half of the enemy bank-to-tower interval.
+// Keep the friendly bank, river restrictions and opposing flank unchanged.
 export function deploymentZones(g,side,id){
  const fixed=cards[id].stationary,xmax=fixed?5.92:6.38,zmax=fixed?9:9.42,bank=fixed?2.1:1.65;
  const zones=[{xmin:-xmax,xmax,zmin:side===1?bank:-zmax,zmax:side===1?zmax:-bank}];
  for(const tower of g.buildings){
   if(tower.side!==-side||tower.core||tower.hp>0)continue;
-  const depth=Math.abs(tower.z);
+  const depth=bank+(Math.abs(tower.z)-bank)*0.5;
   zones.push({xmin:tower.x<0?-xmax:0,xmax:tower.x<0?0:xmax,zmin:side===1?-depth:bank,zmax:side===1?-bank:depth});
  }
  return zones;
