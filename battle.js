@@ -63,8 +63,16 @@ export const activeCards=[
   { name: "聚能塔", title: "持续锁定", cost: 5, hp: 280, dmg: 15, range: 4.2, speed: 0, interval: 0.7, stationary: true, role: "focus", desc: "伤害15/30/55；前2/中2/后续；离射程、换目标、雷霆/寒潮打断即清零。", id: 112, civilization: null, count: 1, lifetime: 25 },
   { name: "箭雨", title: "延迟清场", cost: 2, spell: "rain", desc: "伤害60、城塔15、半径2.8、延迟0.6秒。清52血轻步兵，不清65血弩兵、80血弓手；不格挡。", id: 113, civilization: null, count: 1 }
 ];
+const rarityGroups={
+ common:[1,2,8,20,22,36,59,74,85,110,113],
+ rare:[17,21,28,34,35,37,38,56,73,91,92,96,103,104,105,108,109,111],
+ epic:[3,4,6,10,11,12,33,51,57,58,64,70,81,82,83,88,89,90,99,100,101,102,106,107,112],
+ legendary:[0,63,65,69,75,76,97,98]
+};
+export const rarityName={common:'普通',rare:'稀有',epic:'史诗',legendary:'传说'};
 export const cards=[];
 for(const card of activeCards)cards[card.id]=card;
+for(const [rarity,ids] of Object.entries(rarityGroups))for(const id of ids)cards[id].rarity=rarity;
 export const isActiveCard=id=>Number.isInteger(id)&&Boolean(cards[id]);
 const rainId=113;
 export const civilizations=[...new Set(activeCards.map(c=>c.civilization).filter(Boolean))];
