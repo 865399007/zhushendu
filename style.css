@@ -221,7 +221,7 @@ button:focus-visible{outline-color:#884a27}
  #panel{grid-row:2;min-height:0}
  #notice{grid-row:3}
  #notice:empty{display:none}
- #tabs{grid-row:4;padding-bottom:calc(5px + env(safe-area-inset-bottom,0px))}
+ #tabs{grid-row:4;padding-bottom:0}
  /* Prioritize the scrollable library without shrinking its cards. */
  #panel:has(.deck-editor){overflow:hidden}
  #panel:has(.deck-editor) .collection-head{padding:3px 0 0}
