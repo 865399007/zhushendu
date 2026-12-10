@@ -1,4 +1,4 @@
-import {arenas,cards,cardType,cardTypeName} from './battle.js';
+import {arenas,cards,cardType,cardTypeName,cardArtStyle} from './battle.js';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('crossing.identity');
@@ -22,9 +22,9 @@ function title(s){return '<h2>'+s+'</h2>'}
 let detailOpen=false,wallOffset=0;
 function cardFace(id,action='tile-'+id,equipped=false){
  const c=cards[id],level=profile.levels[id];
- const position=(id%6)*20+'% '+(Math.floor(id/6)*100/3)+'%';
+ const position=cardArtStyle(id);
  return '<button class="portrait-card'+(level?'':' unowned')+(equipped?' equipped':'')+'" data-act="'+action+'">'+
-  '<span class="card-paint" style="background-position:'+position+'"></span>'+
+  '<span class="card-paint" style="'+position+'"></span>'+
   '<span class="card-cost" aria-label="'+c.cost+' 星能">'+c.cost+'</span>'+'<span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span>'+
   '<span class="card-caption"><b>'+c.name+'</b><small>'+(equipped?'已上阵':level?'等级 '+level:'待招募')+'</small></span></button>';
 }
@@ -162,8 +162,8 @@ function shop(){
   const sold=p.bought.includes(i);
   if(o.kind==='jade')return '<article><div class="market-portrait market-jade" aria-hidden="true"><i></i></div><b>'+o.count+' 玉璧</b><small>每日赠礼</small>'+
    button(sold?'已领取':'免费领取','buy-'+i,sold)+'</article>';
-  const position=(o.id%6)*20+'% '+(Math.floor(o.id/6)*100/3)+'%';
-  return '<article><div class="market-portrait"><span class="card-paint" style="background-position:'+position+'"></span><span class="card-type '+cardType(cards[o.id])+'">'+cardTypeName(cards[o.id])+'</span></div><b>'+cards[o.id].name+'</b><small>碎片 ×'+o.count+'</small>'+
+  const position=cardArtStyle(o.id);
+  return '<article><div class="market-portrait"><span class="card-paint" style="'+position+'"></span><span class="card-type '+cardType(cards[o.id])+'">'+cardTypeName(cards[o.id])+'</span></div><b>'+cards[o.id].name+'</b><small>碎片 ×'+o.count+'</small>'+
    button(sold?'已购买':o.price+' 铜钱','buy-'+i,sold||p.coins<o.price)+'</article>';
  }).join('');
  return '<section class="market"><div class="chest-stall">'+title('军需宝箱')+
