@@ -6,7 +6,7 @@ assert.deepEqual(repairDeck(starterDeck),starterDeck);
 function deploy(g,side,id,x,z){
  const team=g.teams[side];
  team.hand[0]=id;team.energy=10;
- assert.ok(play(g,side,0,{x,z}));
+ assert.ok(play(g,side,0,{x,z}),cards[id].name+' @ '+x+','+z);
  return g.units.at(-1);
 }
 function tick(g,n){
@@ -39,8 +39,8 @@ for(const arena of arenas){
  const focus=deploy(g,1,112,0,2.2);
  const heavy=deploy(g,-1,92,0,-1.9);
  heavy.z=.8;heavy.speed=0;heavy.dmg=0;
- tick(g,82);
- assert.deepEqual(g.events.filter(e=>e.source===focus).slice(0,5).map(e=>e.damage),[15,15,30,30,60]);
+ tick(g,125);
+ assert.deepEqual(g.events.filter(e=>e.source===focus).slice(0,5).map(e=>e.damage),[15,15,30,30,55]);
  deploy(g,-1,4,focus.x,focus.z);tick(g,22);
  assert.equal(g.events.filter(e=>e.source===focus).at(-1).damage,15);
  heavy.x=6;tick(g,1);assert.equal(focus.focusHits,0);
@@ -81,7 +81,8 @@ for(const id of [8,1]){
  for(const tower of g.buildings)tower.cd=10;
  g.units=g.units.filter(u=>u===foe||u===pike);
  tick(g,1);
- assert.equal(g.events.find(e=>e.source===pike).damage,id===8?29:19);
+ tick(g,26);
+ assert.equal(g.events.find(e=>e.source===pike).damage,id===8?32:19);
 }
 for(const arena of arenas){
  const g=battle(null,arena);tick(g,3610);
@@ -89,3 +90,79 @@ for(const arena of arenas){
  assert.ok(g.plays.every(play=>activeCards.includes(cards[play.id])));
 }
 console.log('Legacy save, recruitment, deck, tower damage, anti-cavalry and full-match simulations passed.');
+
+assert.equal(activeCards.reduce((sum,c)=>sum+c.cost,0),241);
+assert.equal(activeCards.filter(c=>c.cost===2).length,5);
+for(const [spell,id,expected] of [[35,1,7],[34,12,20],[113,74,20]]){
+ const g=battle();g.ai=Infinity;
+ const target=deploy(g,-1,id,3,-3);deploy(g,1,spell,3,-3);
+ tick(g,18);assert.equal(target.hp,expected);
+}
+// Each ordered pair plays on a rotating map, flank and equal level.
+// Provide a wounded mobile ally/enemy so targeted support spells have legal recipients.
+for(const [i,a] of activeCards.entries())for(const [j,b] of activeCards.entries()){
+ const arena=arenas[(i+j)%3],g=battle(null,arena);g.ai=Infinity;
+ const level=[1,5,10][(i+j)%3],x=((i+j)%2?1:-1)*arena.bridge;
+ for(const side of [1,-1]){
+  const helper=deploy(g,side,8,x,side*3);helper.hp=500;helper.max=600;
+ }
+ for(const [side,c] of [[1,a],[-1,b]]){
+  g.teams[side].levels[c.id]=level;
+  const ally=[36,37,38].includes(c.id);
+  const z=c.hp?side*4.65:(ally?side:-side)*3;
+  const unit=deploy(g,side,c.id,c.hp?0:x,z);
+  if(c.hp)assert.equal(unit.max,Math.round(c.hp*(1+(level-1)*.08)));
+ }
+ tick(g,45);
+ assert.ok(g.units.every(u=>Number.isFinite(u.hp)&&Number.isFinite(u.x)&&Number.isFinite(u.z)));
+}
+console.log('V1.2 spell thresholds and all 3,844 ordered deployment pairs passed.');
+
+// Entry protection starts after deployment. Shields ignore spells and stack to one charge.
+{
+ const g=battle();g.ai=Infinity;
+ const caesar=deploy(g,1,56,-3,3);
+ tick(g,14);assert.ok(!caesar.armor);
+ tick(g,2);assert.ok(caesar.armor>3.9);
+ const squad=deploy(g,1,1,-3,3);
+ deploy(g,1,38,-3,3);
+ assert.equal(g.units.filter(u=>u.shield).length,4);
+ deploy(g,-1,35,-3,3);
+ assert.equal(squad.hp,7);
+}
+// A fully charged beam needs exactly 13 hits to defeat a full-health Atlas.
+{
+ const g=battle();g.ai=Infinity;
+ for(const tower of g.buildings)tower.cd=999;
+ const focus=deploy(g,1,112,0,2.2);
+ const atlas=deploy(g,-1,6,0,-1.9);atlas.z=.7;atlas.speed=0;
+ tick(g,320);
+ const hits=g.events.filter(e=>e.source===focus);
+ assert.equal(hits.length,13);assert.equal(atlas.hp,0);
+}
+
+// Both troop auras and a spell may be active, but the fastest movement bonus wins.
+{
+ const g=battle();g.ai=Infinity;
+ const rider=deploy(g,1,8,3,3);
+ const khan=deploy(g,1,75,3.8,3);
+ tick(g,16);rider.z=3;rider.x=3;
+ deploy(g,1,37,3,3);
+ const before={x:rider.x,z:rider.z};
+ tick(g,1);
+ assert.ok(Math.abs(Math.hypot(rider.x-before.x,rider.z-before.z)-2.3*1.3/30)<1e-6);
+ assert.ok(khan.hp>0);
+}
+// Single-target ramp resets after inactivity and cannot transfer to another unit.
+{
+ const g=battle();g.ai=Infinity;
+ for(const t of g.buildings)t.cd=999;
+ const duelist=deploy(g,1,96,3,2);
+ const tank=deploy(g,-1,6,3,-2);
+ duelist.x=tank.x=3;duelist.z=.3;tank.z=-.3;
+ tick(g,140);
+ assert.deepEqual(g.events.filter(e=>e.source===duelist).slice(0,4).map(e=>e.damage),[42,50,59,67]);
+ tank.z=-8;tank.speed=0;duelist.speed=0;tick(g,75);
+ tank.x=duelist.x;tank.z=duelist.z-.7;tick(g,24);
+ assert.equal(g.events.filter(e=>e.source===duelist).at(-1).damage,42);
+}

@@ -1,4 +1,4 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=roster58';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=balance12';
 import * as T from './node_modules/three/build/three.module.js';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
@@ -627,7 +627,8 @@ window.addEventListener('blur',cancelDrag);
 function recordBattle(g){
  const teams=Object.values(g.teams).map(t=>t.order.map(id=>({id,level:t.levels[id]||1})));
  const towers=g.buildings.map(b=>({side:b.side,x:b.x,damage:b.max-b.hp}));
- const record={map:g.arena.name,teams,plays:g.plays,winner:g.result.winner,duration:120-g.time,towers,exchanges:g.exchanges};
+ const unaffordableSeconds=Object.fromEntries(Object.entries(g.teams).map(([side,t])=>[side,t.unaffordableTime]));
+ const record={version:'1.2',unaffordableSeconds,map:g.arena.name,teams,plays:g.plays,winner:g.result.winner,duration:120-g.time,towers,exchanges:g.exchanges};
  try{
   const key='zhushendu.balance.v1',history=JSON.parse(localStorage.getItem(key)||'[]');
   localStorage.setItem(key,JSON.stringify([...history.slice(-99),record]));

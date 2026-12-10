@@ -1232,6 +1232,75 @@ for(const [id,adjustment] of Object.entries(heroAdjustments))Object.assign(cards
 const neutralNames={4:'连锁雷霆',34:'烈焰轰击',35:'寒潮冲击',36:'回春术',37:'战争号令',38:'护盾庇护'};
 for(const [id,name] of Object.entries(neutralNames)){cards[id].name=name;cards[id].title='一次性技能'}
 for(const card of cards){if(!card.hp||card.stationary)card.civilization=null;}
+const balanceV12={
+ 0:{"cost":4,"hp":320,"desc":"首次怒吼1.2格；击退不重复触发。抗人海开路，但怕远程。"},
+ 10:{"cost":5,"hp":340,"dmg":44,"desc":"溅射75%；半径1.45。持续清兵，弱于重型单体。"},
+ 11:{"cost":4,"hp":240,"speed":2.05,"desc":"首击1.8倍；仍为通用攻击，怕枪兵与人海。"},
+ 96:{"cost":5,"hp":360,"desc":"每击+20%、上限60%；换目标重置，锁定2秒无攻击也清零。怕人海。"},
+ 12:{"cost":4,"hp":135,"dmg":44,"desc":"3.5格远距1.5倍（66伤害）；射程4.5。怕突袭。"},
+ 17:{"cost":4,"hp":285,"desc":"残血间隔0.7秒；被爆发斩杀可阻断狂暴。"},
+ 3:{"cost":3,"hp":150,"dmg":22,"desc":"首次过桥加速3秒；轻型辅助，怕直接集火。"},
+ 6:{"cost":5,"hp":540,"dmg":32,"interval":1.2,"desc":"击退减半；纯承伤，基础DPS26.7，怕聚能塔。"},
+ 28:{"cost":5,"hp":365,"dmg":44,"desc":"每第三击80%溅射，半径1.6；重击间隔1.15。怕分散。"},
+ 51:{"cost":5,"hp":400,"dmg":33,"desc":"近战减伤25%，首次远程格挡；怕法术与光束。"},
+ 56:{"cost":4,"hp":285,"dmg":31,"desc":"入场20%减伤4秒；定位改为低费防守辅助。怕脱离保护范围后的集火。"},
+ 57:{"cost":4,"hp":255,"dmg":35,"desc":"残血50%阈值，倍率1.7；对常驻城塔不触发。"},
+ 58:{"cost":5,"hp":420,"dmg":35,"desc":"残血25%减伤与一次盾；防守坦克，怕持续增伤。"},
+ 97:{"cost":4,"hp":270,"desc":"2格15%减伤光环；仅自身及范围内移动单位；离开立即失效。"},
+ 98:{"cost":4,"hp":290,"dmg":35,"desc":"对建筑2倍；仍攻击普通单位，与专职攻城槌区分。"},
+ 63:{"cost":4,"hp":285,"desc":"友军+35%移速3秒、自身5秒；加速不与号令叠乘。"},
+ 64:{"cost":5,"hp":385,"desc":"残血间隔0.75秒；与坦克区分为狂暴输出。"},
+ 65:{"cost":4,"dmg":34,"desc":"斩杀倍率2，阈值35%；低血爆发但不秒高血前排。"},
+ 99:{"cost":4,"hp":280,"desc":"击杀后4秒攻速间隔-25%；只对移动敌兵击杀生效。"},
+ 100:{"cost":3,"hp":250,"desc":"每第三次近战伤害减半；远程/法术不触发，作为低费前排。"},
+ 69:{"cost":5,"hp":295,"desc":"持续溅射60%，半径1.4；远程清兵，降低自身承伤。"},
+ 70:{"cost":4,"hp":280,"desc":"首击1.5倍、减速35%持续2秒；控制突袭，怕盾/枪阵。"},
+ 101:{"cost":4,"hp":290,"dmg":35,"desc":"击杀恢复50；禁止击杀建筑回血。人海可牵制，连续收割须受限制。"},
+ 102:{"cost":4,"hp":185,"desc":"标记3秒+15%；不叠加、不作用常驻塔或部署建筑。"},
+ 103:{"cost":5,"hp":300,"dmg":40,"desc":"每第三击溅射75%，半径1.6，减速2秒；怕分散突进。"},
+ 75:{"cost":5,"dmg":35,"speed":2.1,"desc":"骑兵光环20%（与加速取最大），只影响骑乘移动单位。"},
+ 76:{"cost":4,"hp":245,"desc":"首击建筑2倍，其他1.6倍；避免与攻城槌抢角色。"},
+ 104:{"cost":4,"hp":160,"dmg":27,"speed":1.85,"desc":"贯穿1人、70%；直线宽度0.55格。低生命，惧怕轻骑突袭。"},
+ 105:{"cost":4,"hp":270,"desc":"骑兵攻速间隔-25%持续4秒；不与烽火台等攻速乘区叠加。"},
+ 106:{"cost":4,"hp":290,"desc":"2.5格骑兵格挡；盾最多1层，无法抵消箭雨/光束。"},
+ 81:{"cost":4,"hp":280,"dmg":32,"desc":"范围加速3秒、自身一次盾；辅助突袭，降低独立作战能力。"},
+ 82:{"cost":5,"hp":370,"dmg":44,"desc":"直线贯穿最多2人、60%；怕从两侧分散包围。"},
+ 83:{"cost":4,"hp":280,"desc":"入场护盾范围1.8格；最多保护自己和最近3名友军，避免群体无限盾。"},
+ 107:{"cost":4,"hp":155,"dmg":38,"desc":"第三次150%伤害；间隔1.65，低血远程爆发。"},
+ 108:{"cost":4,"hp":245,"dmg":32,"desc":"每第二击150%；单体快攻，不增加溅射。"},
+ 88:{"cost":5,"hp":340,"desc":"移动增伤上限60%，每格20%；仅自主移动计数，不计击退/分离。"},
+ 89:{"cost":4,"hp":230,"desc":"最多2人治疗28/人；间隔1.5秒；治疗替代普攻。"},
+ 91:{"cost":5,"hp":345,"dmg":43,"desc":"第三击100%溅射，半径1.4；持续输出弱于吕布。"},
+ 90:{"cost":4,"hp":300,"dmg":32,"desc":"范围攻速-20%持续4秒；不与烽火台叠乘。"},
+ 109:{"cost":4,"hp":295,"desc":"对骑兵170%；射程1.7。对非骑兵普通伤害。"},
+ 1:{"cost":2,"hp":52,"interval":0.95,"count":4,"desc":"总生命208，DPS50.5；单次低伤害。箭雨60清除同级4人；寒潮45不秒。"},
+ 85:{"cost":3,"hp":115,"desc":"骑乘倍率1.7（单人32伤害）；双人抗骑，怕范围攻击。"},
+ 59:{"cost":3,"hp":125,"dmg":18,"desc":"各1次远程格挡；全队总生命250；防射手但怕重击。"},
+ 74:{"cost":3,"hp":80,"desc":"双人DPS约37.9；箭雨后各剩20，烈焰轰击可清除。"},
+ 2:{"cost":3,"dmg":14,"interval":0.65,"desc":"双人DPS约43.1；射程3.2短于弓箭手；箭雨后各剩5。"},
+ 8:{"cost":3,"hp":175,"dmg":27,"speed":2.3,"desc":"快速切后排，非冲锋倍率、非建筑专属；怕枪兵和建筑火力。"},
+ 92:{"cost":5,"hp":340,"desc":"首击1.8倍；承伤推进，怕长枪兵与聚能塔。"},
+ 73:{"cost":3,"desc":"治疗32；最近受伤友军，不能治疗自己或任何建筑。"},
+ 110:{"cost":4,"hp":310,"dmg":90,"desc":"仅攻击建筑，移速2.0；明确标记为非骑兵，不触发反骑倍率；中置建筑牵引。"},
+ 111:{"cost":5,"hp":210,"dmg":70,"range":5.8,"desc":"仅攻击建筑；移速0.75；降低跨河无风险消耗能力，侧翼突袭可解。"},
+ 20:{"cost":3,"hp":225,"dmg":20,"lifetime":26,"desc":"间隔0.65、射程4.2。避免低费建筑长期压制。"},
+ 21:{"cost":4,"hp":260,"dmg":50,"interval":1.8,"lifetime":25,"desc":"1.5格溅射70%；群体防守，怕分散或重型单体。"},
+ 22:{"cost":2,"hp":150,"lifetime":20,"desc":"攻击间隔-20%；与其他攻速效果取最大。"},
+ 33:{"cost":3,"dmg":17,"lifetime":24,"desc":"减速35%持续1.2秒；控制，降低直接输出。"},
+ 112:{"cost":5,"interval":0.7,"lifetime":25,"desc":"伤害15/30/55；前2/中2/后续；离射程、换目标、雷霆/寒潮打断即清零。"},
+ 4:{"cost":3,"desc":"伤害85/55/35；跳距2.2。最多3目标；打断聚能塔，无法跳常驻城塔。"},
+ 34:{"cost":4,"desc":"兵/部署建筑115；城塔35；半径2。能清低血弓弩；黄忠135生命存活20。"},
+ 35:{"cost":3,"dmg":45,"desc":"伤害45；减速35%持续2.5秒；半径2.2。打断聚能塔；不能清同级满血轻步兵。"},
+ 36:{"cost":3,"desc":"治疗85；半径2.2。仅友方移动单位，不治疗建筑；不超过最大生命。"},
+ 37:{"cost":2,"desc":"移速+30%；4秒；半径2.4。同类移速效果取最大，不能与骑兵光环乘叠。"},
+ 38:{"cost":2,"desc":"半径2.0；最多选择最近4人。每人1层远程盾，已有盾不叠；城塔/法术/光束不格挡。"},
+ 113:{"cost":2,"desc":"伤害60、城塔15、半径2.8、延迟0.6秒。清52血轻步兵，不清65血弩兵、80血弓手；不格挡。"}
+};
+const baseIntervals={12:1.6,13:.55,16:1.7,20:.65,21:2,23:1.5,24:.8,26:.65,32:1.3,33:1.1};
+for(const [id,changes] of Object.entries(balanceV12)){
+ const card=Object.assign(cards[id],changes);
+ if(card.hp)card.interval??=baseIntervals[id]||1;
+}
 export const activeCards=cards.filter(c=>isActiveCard(c.id));
 export const civilizations=[...new Set(activeCards.map(c=>c.civilization).filter(Boolean))];
 export const cardCivilizationName=c=>c.civilization||'中立';
@@ -1257,7 +1326,7 @@ export const arenas=[
  {name:'霜柱神殿',bridge:1.9,tower:3.7,depth:5.3,tip:'双桥靠近中轴，远程兵更容易支援邻桥。'}
 ];
 export const lane=(g,x)=>x<0?-g.arena.bridge:g.arena.bridge;
-const deck=(order=starterDeck,levels=[])=>({order:order.slice(),energy:6,hand:order.slice(0,4),queue:order.slice(4),levels});
+const deck=(order=starterDeck,levels=[])=>({order:order.slice(),energy:6,unaffordableTime:0,hand:order.slice(0,4),queue:order.slice(4),levels});
 export function battle(profile,arena=arenas[0]){
  const rivalPools=[
   ['关羽','赵云','连弩兵','凯撒','攻城槌','箭雨','连弩台','烈焰轰击'],
@@ -1296,14 +1365,16 @@ export function deploymentZones(g,side,id){
  }
  return zones;
 }
-export const spellRadii={34:2,35:2.2,36:2.2,37:2.4,38:2.2,[rainId]:2.8};
+const lightningDamage=[85,55,35];
+export const spellRadii={34:2,35:2.2,36:2.2,37:2.4,38:2,[rainId]:2.8};
 const spellMode=id=>cards[id]?.spell||({34:'fire',35:'slow',36:'heal',37:'haste',38:'shield',39:'push'})[id];
 const allySpell=id=>['heal','haste','shield'].includes(spellMode(id));
 export function spellTargets(g,side,id,p){
  const mode=spellMode(id),ally=allySpell(id);
  const pool=(mode==='fire'||mode==='rain')?[...g.units,...g.buildings]:g.units;
- return pool.filter(u=>u.hp>0&&u.side===(ally?side:-side)&&distance(u,p)<=spellRadii[id]&&
-  (mode==='heal'?u.hp<u.max:['haste','shield','push'].includes(mode)?!u.stationary:true));
+ const targets=pool.filter(u=>u.hp>0&&u.side===(ally?side:-side)&&distance(u,p)<=spellRadii[id]&&
+  (mode==='heal'?!u.stationary&&u.hp<u.max:['haste','shield','push'].includes(mode)?!u.stationary:true));
+ return mode==='shield'?targets.sort((a,b)=>distance(a,p)-distance(b,p)).slice(0,4):targets;
 }
 export function valid(g,side,id,p){
  if(!isActiveCard(id)||!p||!Number.isFinite(p.x)||!Number.isFinite(p.z))return false;
@@ -1342,31 +1413,39 @@ function finishExchanges(g){
   let attack=0,defense=0;
   for(const id of group){
    const play=g.plays[id];
+   if(play.accounted)continue;
    if(play.side===defender)defense+=play.cost;else attack+=play.cost;
   }
   if(attack&&defense&&!sides.has(-defender)&&g.buildings.some(b=>b.side===defender&&b.core&&b.hp>0)){
-   g.exchanges.push({time:120-g.time,defender,attack,defense,net:attack-defense});
+   const plays=[...group].filter(id=>!g.plays[id].accounted);
+   const survivors=g.units.filter(u=>group.has(u.playIndex)).map(u=>({id:u.id,hp:u.hp,side:u.side}));
+   g.exchanges.push({time:120-g.time,defender,attack,defense,net:attack-defense,plays,survivors});
+   for(const id of plays)g.plays[id].accounted=true;
   }
   for(const id of group)g.engagements.delete(id);
  }
 }
 function strike(g,source,target,kind,power,from,delay){
- const blocked=target.shield && kind==='shot' && !source?.building;
+ const blocked=Boolean(target.shield) && kind==='shot' && !source?.building;
  const modifiers=[];
- if(target.marked>0)modifiers.push(1.15);
+
  if(target.armor>0)modifiers.push(.8);
- if(mobile(target)&&nearAllies(g,target,2).some(v=>v.ability==='formation'))modifiers.push(.85);
- if(target.ability==='wall'&&kind==='hit')modifiers.push(.7);
+ if(mobile(target)&&nearAllies(g,target,2).some(v=>v.deployTime<=0&&v.ability==='formation'))modifiers.push(.85);
+ if(target.ability==='wall'&&kind==='hit')modifiers.push(.75);
  if(target.ability==='bulwark'&&target.hp<target.max/2)modifiers.push(.75);
  if(!blocked&&target.ability==='parry'&&kind==='hit'){target.parryHits=(target.parryHits||0)+1;if(target.parryHits%3===0)modifiers.push(.5)}
- const damage=blocked?0:Math.min(Math.max(0,Math.round(power*modifiers.reduce((a,v)=>a*v,1))),target.hp);
+ const damage=blocked?0:Math.min(Math.max(0,Math.round(power*Math.max(.55,modifiers.reduce((a,v)=>a*v,1))*(target.marked>0?1.15:1))),target.hp);
  if(blocked)target.shield=false;
  trackExchange(g,source,target);
  target.hp-=damage;
- if(target.role==='focus'&&kind==='bolt'&&source===null&&g.interrupting){target.lock=null;target.focusHits=0}
- if(target.building)target.damageTaken=(target.damageTaken||0)+damage;
+ if(target.role==='focus'&&kind==='bolt'&&source===null&&g.interrupting){target.lock=null;target.attackTarget=null;target.focusHits=0}
+ const play=g.plays[source?.playIndex??g.spellPlay];
+ if(play){
+  if(target.building)play.towerDamage=(play.towerDamage||0)+damage;
+  if(damage>0&&target.hp===0)play.kills=(play.kills||0)+1;
+ }
  g.events.push({kind,source,target,from,to:point(target),side:-target.side,stage:source?.role==='focus'?(source.focusHits<=2?0:source.focusHits<=4?1:2):0,delay,damage,hp:target.hp,blocked});
- if(source&&damage>0&&target.hp===0&&!target.building&&!target.stationary&&source.hp>0){if(source.ability==='killHaste')source.killHaste=4;if(source.ability==='soul')restore(g,source,65*source.max/cards[source.id].hp)}
+ if(source&&damage>0&&target.hp===0&&!target.building&&!target.stationary&&source.hp>0){if(source.ability==='killHaste')source.killHaste=4;if(source.ability==='soul')restore(g,source,50*source.factor)}
 }
 export function play(g,side,slot,p){
  const team=g.teams[side],id=team.hand[slot],c=cards[id];
@@ -1376,41 +1455,42 @@ export function play(g,side,slot,p){
  team.energy-=c.cost;team.hand[slot]=team.queue.shift();team.queue.push(id);
  g.spellPlay=c.hp?null:g.plays.length-1;
  g.interrupting=id===4||spellMode(id)==='slow';
- if(id===4){let last={x:p.x-.5,z:p.z-1};chain(g,side,p).forEach((u,i)=>{strike(g,null,u,'bolt',Math.round([95,65,45][i]*factor),last,i*.09);last=point(u)})}
+ if(id===4){let last={x:p.x-.5,z:p.z-1};chain(g,side,p).forEach((u,i)=>{strike(g,null,u,'bolt',Math.round(lightningDamage[i]*factor),last,i*.09);last=point(u)})}
  else if(id===5){const x=lane(g,p.x);g.winds=g.winds.filter(w=>w.side!==side||w.x!==x);g.winds.push({x,z:0,side,left:6*factor})}
  else if(id===rainId)g.pendingRain.push({...point(p),side,factor,playIndex:g.spellPlay,left:.6});
  else if(spellRadii[id]){
   const mode=spellMode(id),targets=spellTargets(g,side,id,p);
   g.events.push({kind:'spell',spell:id,to:point(p),radius:spellRadii[id]});
   for(const u of targets){
-   if(mode==='heal'){const amount=Math.min(u.max-u.hp,Math.round(95*factor));u.hp+=amount;g.events.push({kind:'heal',target:u,to:point(u),hp:u.hp,amount,side})}
-   else if(mode==='haste')u.haste=Math.max(u.haste||0,5*factor);
+   if(mode==='heal'){const amount=Math.min(u.max-u.hp,Math.round(85*factor));u.hp+=amount;g.events.push({kind:'heal',target:u,to:point(u),hp:u.hp,amount,side})}
+   else if(mode==='haste')u.orderHaste=Math.max(u.orderHaste||0,4);
    else if(mode==='shield')u.shield=true;
    else{
-    strike(g,null,u,'bolt',Math.round((mode==='fire'?(u.building?35:100):mode==='slow'?(c.spell?65:55):45)*factor),p,0);
-    if(mode==='slow'&&!u.building)u.slow=Math.max(u.slow||0,3*factor);
+    strike(g,null,u,'bolt',Math.round((mode==='fire'?(u.building?35:115):45)*factor),p,0);
+    if(mode==='slow'&&!u.building)u.slow=Math.max(u.slow||0,2.5);
     if(mode==='push'&&!u.stationary&&u.hp){const dx=u.x-p.x,dz=u.z-p.z,d=Math.hypot(dx,dz);u.push={x:d?dx/d:0,z:d?dz/d:-side,left:u.id===6?.6:1.2}}
    }
   }
  }
- else for(let i=0;i<c.count;i++){const x=p.x+((i-(c.count-1)/2)*.54);g.units.push({...c,playIndex:g.plays.length-1,x,z:p.z,side,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,life:({20:30,21:28,22:24,32:26,33:25})[id]??(c.stationary?28:undefined),lane:lane(g,p.x),used:false,shield:[7,18,24,29].includes(id)||['shield','wall','bulwark','tactics'].includes(c.ability),haste:0,attackCount:0,momentum:0,facing:{x:0,z:-side}})}
+ else for(let i=0;i<c.count;i++){const x=p.x+((i-(c.count-1)/2)*.54);g.units.push({...c,playIndex:g.plays.length-1,x,z:p.z,side,factor,deployTime:c.stationary ? .7 : .5,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,life:c.lifetime,lane:lane(g,p.x),used:false,shield:false,haste:0,attackCount:0,momentum:0,facing:{x:0,z:-side}})}
  g.spellPlay=null;g.interrupting=false;
- if(c.hp&&!c.stationary){
-  const skill=c.ability, radius=['raid','fortify'].includes(skill)?2:2.5;
-  const allies=nearAllies(g,{...p,side},radius);
-  const deploymentBuffs=['rally','raid','legion','tactics','cavalryRally','guardRiders','fortify','banner'];
-  if(deploymentBuffs.includes(skill)){
-   for(const u of allies){
-    if(['rally','raid','tactics'].includes(skill))u.haste=Math.max(u.haste||0,(skill==='raid'&&u.id===id?5:3)*factor);
-    if(skill==='legion')u.armor=Math.max(u.armor||0,4*factor);
-    if(skill==='cavalryRally'&&mounted(u))u.rapid=Math.max(u.rapid||0,4*factor);
-    if(skill==='guardRiders'&&mounted(u)||skill==='fortify')u.shield=true;
-    if(skill==='banner')u.banner=Math.max(u.banner||0,5*factor);
-   }
-   g.events.push({kind:'haste',to:point(p)});
-  }
- }
  return true;
+}
+function enter(g,c){
+ const {ability:skill,side}=c;
+ c.shield ||= ['shield','wall','bulwark','tactics'].includes(skill);
+ if(!['rally','raid','legion','tactics','cavalryRally','guardRiders','fortify','banner'].includes(skill))return;
+ const radius=skill==='fortify'?1.8:skill==='raid'?2:2.5;
+ let allies=nearAllies(g,c,radius);
+ if(skill==='fortify')allies=[c,...allies.filter(v=>v!==c).sort((a,b)=>distance(a,c)-distance(b,c)).slice(0,3)];
+ for(const u of allies){
+  if(['rally','raid','tactics'].includes(skill))u.haste=Math.max(u.haste||0,skill==='raid'&&u===c?5:3);
+  if(skill==='legion')u.armor=Math.max(u.armor||0,4);
+  if(skill==='cavalryRally'&&mounted(u))u.rapid=Math.max(u.rapid||0,4);
+  if(skill==='guardRiders'&&mounted(u)||skill==='fortify')u.shield=true;
+  if(skill==='banner')u.banner=Math.max(u.banner||0,4);
+ }
+ g.events.push({kind:'haste',to:point(c)});
 }
 export function downwind(g,u){return (u.id===2||u.id===7)&&g.winds.some(w=>w.side===u.side&&distance(u,w)<=3)}
 function slide(g,u,dx,dz){
@@ -1424,39 +1504,40 @@ function lineVictims(source,target,enemies,length,limit){
  }).filter(x=>x.along>0&&x.along<=length&&x.across<=.55).sort((a,b)=>a.along-b.along).slice(0,limit).map(x=>x.v);
 }
 function attack(g,u,target,enemies){
- const intervals={12:1.6,13:.55,16:1.7,20:.65,21:2,23:1.5,24:.8,26:.65,32:1.3,33:1.1};
  const skill=u.ability,third=(u.attackCount=(u.attackCount||0)+1)%3===0;
- u.cd=(u.id===17||skill==='rage')&&u.hp<u.max/2?.6:u.interval||intervals[u.id]||1;
- if(!u.building&&!u.stationary&&g.units.some(v=>v.id===22&&v.side===u.side&&v.hp>0&&distance(v,u)<=v.range))u.cd*=.75;
- if(u.killHaste>0||u.rapid>0)u.cd*=.75;
- if(u.banner>0)u.cd*=.8;
+ const enraged=(u.id===17||skill==='rage')&&u.hp<u.max/2;
+ const interval=enraged?(u.id===17?.7:.75):u.interval||1;
+ const beacon=mobile(u)&&g.units.some(v=>v.id===22&&v.side===u.side&&v.hp>0&&v.deployTime<=0&&distance(v,u)<=v.range);
+ u.cd=interval*(u.killHaste>0||u.rapid>0?.75:u.banner>0||beacon?.8:1);
  const charge=(u.id===11||u.id===25||['charge','chase','siegeCharge'].includes(skill))&&!u.used;
  const siege=(u.id===14||u.id===31||skill==='siege')&&(target.building||target.stationary);
  const execute=(u.id===19||skill==='execute')&&!target.building&&target.hp<target.max/2;
  let multiplier=(charge||siege||execute)?2:1;
+ if(execute)multiplier=1.7;
+ if(charge&&(u.id===11||u.id===92))multiplier=1.8;
  if(charge&&skill==='chase')multiplier=1.5;
- if(charge&&skill==='siegeCharge')multiplier=(target.building||target.stationary)?2.2:1.6;
- if(skill==='wound'&&!target.building&&target.hp<target.max*.35)multiplier=2.5;
+ if(charge&&skill==='siegeCharge')multiplier=(target.building||target.stationary)?2:1.6;
+ if(skill==='wound'&&!target.building&&target.hp<target.max*.35)multiplier=2;
  if(skill==='sniper'&&distance(u,target)>=3.5)multiplier*=1.5;
- if(skill==='duel'){u.duelCount=u.duelTarget===target?Math.min(3,(u.duelCount||0)+1):0;u.duelTarget=target;multiplier*=1+.2*u.duelCount}
- if(skill==='volley'&&third)multiplier*=1.6;
+ if(skill==='duel'){u.duelCount=u.duelTarget===target&&u.duelIdle<2?Math.min(3,(u.duelCount||0)+1):0;u.duelTarget=target;u.duelIdle=0;multiplier*=1+.2*u.duelCount}
+ if(skill==='volley'&&third)multiplier*=1.5;
  if(skill==='dual'&&u.attackCount%2===0)multiplier*=1.5;
- if((skill==='antiCav'||skill==='pike')&&mounted(target))multiplier*=skill==='antiCav'?1.7:1.5;
- if(skill==='momentum'){multiplier*=1+Math.min(.75,(u.momentum||0)*.25);u.momentum=0}
+ if((skill==='antiCav'||skill==='pike')&&mounted(target))multiplier*=1.7;
+ if(skill==='momentum'){multiplier*=1+Math.min(.6,(u.momentum||0)*.2);u.momentum=0}
  if(u.role==='focus'){
   u.focusHits++;
-  multiplier=u.focusHits<=2?1:u.focusHits<=4?2:4;
+  multiplier=u.focusHits<=2?1:u.focusHits<=4?2:55/15;
  }
  const kind=u.role==='focus'?'beam':u.range>2?'shot':'hit',blocked=target.shield&&kind==='shot'&&!u.building;
- strike(g,u,target,kind,Math.round(multiplier*u.dmg),point(u),0);
+ strike(g,u,target,kind,u.role==='focus'?Math.round(15*multiplier*u.factor):Math.round(multiplier*u.dmg),point(u),0);
  if(charge)u.used=true;
  if(!target.building&&!blocked&&target.hp>0){
-  if(([15,30,33].includes(u.id)||skill==='slow'))target.slow=Math.max(target.slow||0,1.5);
+  if(([15,30,33].includes(u.id)||skill==='slow'))target.slow=Math.max(target.slow||0,u.id===33?1.2:1.5);
   if(skill==='chase'&&charge&&!target.stationary)target.slow=Math.max(target.slow||0,2);
   if(skill==='mark'&&!target.stationary)target.marked=3;
  }
- let radius=u.id===10?1.3:(u.id===16||u.id===21)?1.5:([32].includes(u.id)||skill==='splash')?1.4:0,ratio=.5;
- if(third&&['slam','storm','royal'].includes(skill)){radius=skill==='royal'?1.4:1.6;ratio=skill==='royal'?1:skill==='slam'?.8:.6}
+ let radius=u.id===10?1.45:(u.id===16||u.id===21)?1.5:([32].includes(u.id)||skill==='splash')?1.4:0,ratio=u.id===10?.75:u.id===21?.7:u.id===69?.6:.5;
+ if(third&&['slam','storm','royal'].includes(skill)){radius=skill==='royal'?1.4:1.6;ratio=skill==='royal'?1:skill==='slam'?.8:.75}
  if(radius)for(const other of enemies)if(other!==target&&other.hp>0&&distance(other,target)<=radius){
   const guarded=other.shield&&kind==='shot'&&!u.building;
   strike(g,u,other,kind,Math.round(u.dmg*ratio),point(u),0);
@@ -1472,7 +1553,14 @@ function siegeRoute(g,u,target){
  });
  return routes.reduce((best,r)=>r.length<best.length?r:best);
 }
+function reach(u,v){return u.range+(v.building?(v.core?1.45:.66):0)}
 function act(g,u,dt){
+ if(u.deployTime>0){
+  u.deployTime-=dt;
+  if(u.deployTime>1e-9)return;
+  u.deployTime=0;enter(g,u);
+ }
+ if(u.ability==='duel')u.duelIdle=(u.duelIdle||0)+dt;
  if(u.stationary){
   u.life-=dt;if(u.life<=0){u.hp=0;return}
   if(u.id===22)return;
@@ -1481,7 +1569,7 @@ function act(g,u,dt){
  if(!u.building){
  u.slow=Math.max(0,(u.slow||0)-dt);
  u.haste=Math.max(0,(u.haste||0)-dt);
- for(const key of ['armor','marked','killHaste','rapid','banner'])u[key]=Math.max(0,(u[key]||0)-dt);
+ for(const key of ['orderHaste','armor','marked','killHaste','rapid','banner'])u[key]=Math.max(0,(u[key]||0)-dt);
  if(u.push){let n=Math.min(u.push.left,dt*5);slide(g,u,u.push.x*n,u.push.z*n);u.push.left-=n;if(u.push.left<.001)u.push=null;return}
  if(u.id===0&&!u.used){
  const hits=enemies.filter(v=>{let d=distance(u,v);return !v.stationary&&d<=2&&((v.x-u.x)*u.facing.x+(v.z-u.z)*u.facing.z)>=d*.5});
@@ -1489,15 +1577,15 @@ function act(g,u,dt){
  }
  }
  if(['heal','groupHeal'].includes(u.ability)&&u.cd<=0){
-  const allies=g.units.filter(v=>v!==u&&v.side===u.side&&v.hp>0&&v.hp<v.max&&distance(u,v)<=2.8).sort((a,b)=>distance(u,a)-distance(u,b)).slice(0,u.ability==='groupHeal'?2:1);
-  if(allies.length){for(const ally of allies)restore(g,ally,(u.ability==='groupHeal'?30:35)*u.max/cards[u.id].hp);u.cd=u.interval;return}
+  const allies=g.units.filter(v=>v!==u&&!v.stationary&&v.side===u.side&&v.hp>0&&v.hp<v.max&&distance(u,v)<=2.8).sort((a,b)=>distance(u,a)-distance(u,b)).slice(0,u.ability==='groupHeal'?2:1);
+  if(allies.length){for(const ally of allies)restore(g,ally,(u.ability==='groupHeal'?28:32)*u.factor);u.cd=u.interval;return}
  }
  let targets=(u.building||u.stationary)?enemies:enemies.concat(g.buildings.filter(v=>v.side!==u.side&&v.hp>0));
  if(u.structuresOnly){
   const buildings=targets.filter(v=>v.building||v.stationary);
   const routes=buildings.map(target=>({target,...siegeRoute(g,u,target)})).sort((a,b)=>a.length-b.length);
   const best=routes[0],current=routes.find(r=>r.target===u.lock);
-  if(!current||best.length+.65<current.length)u.lock=best?.target;
+  if(!current||distance(u,u.lock)>reach(u,u.lock)&&best.length+.65<current.length)u.lock=best?.target;
   if(u.lock&&u.side*u.z>1.65)u.lane=siegeRoute(g,u,u.lock).bridge;
   targets=u.lock?[u.lock]:[];
  }
@@ -1506,34 +1594,54 @@ function act(g,u,dt){
   if(!nearby.includes(u.lock)){u.lock=nearest(u,nearby);u.focusHits=0}
   targets=u.lock?[u.lock]:[];
  }
- const wind=downwind(g,u);
- const enemy=nearest(u,targets.filter(v=>distance(u,v)<=u.range+(v.building?(v.core?1.45:.66):0)+(wind&&(v.z-u.z)*u.side<0?1:0)));
- if(enemy){
- if(u.stationary)u.facing={x:enemy.x-u.x,z:enemy.z-u.z};
- if(u.cd<=0)attack(g,u,enemy,enemies);
- return;
+ const inRange=v=>distance(u,v)<=reach(u,v);
+ const sameBank=v=>v.z*u.z>0&&Math.abs(v.z)>1.55&&Math.abs(u.z)>1.55;
+ const ordinary=mobile(u)&&!u.structuresOnly;
+ if(ordinary){
+  u.scan=(u.scan||0)-dt;
+  if(u.lock&&(u.lock.hp<=0||distance(u,u.lock)>Math.max(3.6,reach(u,u.lock)+.4)||!sameBank(u.lock)&&!inRange(u.lock))){u.lock=null;u.scan=0}
+  if(u.scan<=0){
+   u.scan=.15;
+   if(!u.lock)u.lock=nearest(u,targets.filter(inRange))||nearest(u,enemies.filter(v=>mobile(v)&&sameBank(v)&&distance(u,v)<=3));
+  }
  }
+ const enemy=ordinary||u.structuresOnly||u.role==='focus'?(u.lock&&inRange(u.lock)?u.lock:null):nearest(u,targets.filter(inRange));
+ if(enemy){
+  if(u.stationary)u.facing={x:enemy.x-u.x,z:enemy.z-u.z};
+  if(!u.building&&u.attackTarget!==enemy){
+   u.attackTarget=enemy;u.cd=Math.max(u.cd,u.structuresOnly?.45:u.range>2?.35:.25);
+   if(u.duelTarget!==enemy)u.duelTarget=null;
+  }
+  if(u.cd<=1e-9)attack(g,u,enemy,enemies);
+  return;
+ }
+ u.attackTarget=null;
  if(u.building||u.stationary)return;
  let dest;
- const nearbyFoe=!u.structuresOnly&&nearest(u,enemies.filter(v=>v.z*u.z>0&&Math.abs(v.z)>1.55&&Math.abs(u.z)>1.55&&distance(u,v)<3));
- if(nearbyFoe)dest=nearbyFoe;
+ if(ordinary&&u.lock)dest=u.lock;
  else if(u.structuresOnly&&u.lock&&u.lock.z*u.side>1.55&&u.z*u.side>1.55)dest=u.lock;
  else if(u.z*u.side>=-1.6){const aligned=Math.abs(u.x-u.lane)<.12;dest={x:u.lane,z:u.side*(aligned||u.z*u.side<1.58?-1.75:1.7)}}
  else dest=u.structuresOnly?u.lock:nearest(u,targets.filter(v=>v.building));
  if(!dest)return;
- const command=mounted(u)&&nearAllies(g,u,2.5).some(v=>v.ability==='mountedCommand');
- const d=distance(u,dest)||1,k=Math.min(d,u.speed*(u.haste>0?1.35:1)*(command?1.2:1)*(u.slow>0?.65:1)*dt)/d,dx=(dest.x-u.x)*k,dz=(dest.z-u.z)*k;
+ const command=mounted(u)&&nearAllies(g,u,2.5).some(v=>v.deployTime<=0&&v.ability==='mountedCommand');
+ const d=distance(u,dest)||1,k=Math.min(d,u.speed*(u.haste>0?1.35:u.orderHaste>0?1.3:command?1.2:1)*(u.slow>0?.65:1)*dt)/d,dx=(dest.x-u.x)*k,dz=(dest.z-u.z)*k;
  const old=u.z,oldX=u.x;
- if(!slide(g,u,dx,dz)){const direction=u.x>=dest.x?1:-1;slide(g,u,direction*u.speed*dt,0)}
+ if(!slide(g,u,dx,dz)){
+  u.stuck=(u.stuck||0)+dt;
+  for(const angle of [Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2]){
+   if(slide(g,u,dx*Math.cos(angle)-dz*Math.sin(angle),dz*Math.cos(angle)+dx*Math.sin(angle)))break;
+  }
+  if(u.stuck>=.6){u.lock=null;u.scan=0;u.stuck=0}
+ }else u.stuck=0;
  if(u.ability==='momentum')u.momentum=Math.min(3,(u.momentum||0)+Math.hypot(u.x-oldX,u.z-old));
  if(dx||dz){const n=Math.hypot(dx,dz);u.facing={x:dx/n,z:dz/n}}
- if(u.id===3&&!u.used&&old*u.side>=0&&u.z*u.side<0){u.used=true;for(const v of g.units)if(v.hp&&v.side===u.side&&distance(u,v)<=2.5)v.haste=3;g.events.push({kind:'haste',to:point(u)})}
+ if(u.id===3&&!u.used&&old*u.side>=0&&u.z*u.side<0){u.used=true;for(const v of g.units)if(v.hp&&v.side===u.side&&distance(u,v)<=2.5)v.haste=Math.max(v.haste||0,3);g.events.push({kind:'haste',to:point(u)})}
 }
-function decide(g){
- const s=-1,t=g.teams[s],foes=g.units.filter(u=>u.side===1&&u.hp),allies=g.units.filter(u=>u.side===s&&u.hp),city=g.buildings.find(b=>b.core&&b.side===s);
+export function decide(g,s=-1){
+ const t=g.teams[s],foes=g.units.filter(u=>u.side===-s&&u.hp),allies=g.units.filter(u=>u.side===s&&u.hp),city=g.buildings.find(b=>b.core&&b.side===s);
  const threat=nearest(city,foes),urgent=threat&&distance(city,threat)<=4.1;
  function use(id,p,reserve=0){const slot=t.hand.indexOf(id);return slot>=0&&t.energy>=cards[id].cost+reserve&&play(g,s,slot,p)}
- for(const u of foes){if(chain(g,s,u).filter((v,i)=>v.hp<=[95,65,45][i]).length>=2&&use(4,u))return}
+ for(const u of foes){if(chain(g,s,u).filter((v,i)=>v.hp<=Math.round(lightningDamage[i]*(1+((t.levels[4]||1)-1)*.08))).length>=2&&use(4,u))return}
  for(const id of t.hand.filter(id=>spellRadii[id])){
   const candidates=allySpell(id)?allies:foes;
   for(const u of candidates)if((spellTargets(g,s,id,u).length>=2||urgent&&!allySpell(id))&&use(id,u))return;
@@ -1541,9 +1649,9 @@ function decide(g){
  const pressure=x=>foes.filter(u=>u.lane===x).length;
  const right=g.arena.bridge,left=-right;
  const defended=urgent?lane(g,threat.x):pressure(left)>pressure(right)?left:right;
- const deploy=(x,z=-3.8)=>({x,z});
+ const deploy=(x,z=-3.8)=>({x,z:-s*z});
  if(urgent){for(const id of t.hand.filter(id=>cards[id].hp))if(use(id,deploy(defended,-g.arena.depth-.95)))return;if(use(4,threat))return}
- for(const u of allies){if(u.z>0&&u.range<2){for(const id of t.hand.filter(id=>cards[id].range>2))if(use(id,deploy(u.lane),2))return}
+ for(const u of allies){if(u.z*s<0&&u.range<2){for(const id of t.hand.filter(id=>cards[id].range>2))if(use(id,deploy(u.lane),2))return}
  if(u.range>2&&Math.abs(u.z)<2.8&&foes.some(v=>distance(u,v)<4.4)&&!downwind(g,u)&&use(5,deploy(u.lane,0),2))return}
  if(pressure(defended)>=2&&!pressure(-defended)&&use(3,deploy(-defended),2))return;
  const x=foes.length?defended:(Math.floor(g.time/9)%2?right:left);
@@ -1563,7 +1671,10 @@ function separateUnits(g,dt){
 }
 export function step(g,dt){
  if(g.result)return;
- g.time=Math.max(0,g.time-dt);for(const t of Object.values(g.teams))t.energy=Math.min(10,t.energy+dt*.74);
+ g.time=Math.max(0,g.time-dt);for(const t of Object.values(g.teams)){
+  t.energy=Math.min(10,t.energy+dt*.74);
+  if(t.hand.every(id=>cards[id].cost>t.energy))t.unaffordableTime+=dt;
+ }
  g.ai-=dt;if(g.ai<=0){decide(g);g.ai+=1}
  for(const w of g.winds)w.left-=dt;g.winds=g.winds.filter(w=>w.left>0);
  for(const rain of g.pendingRain){

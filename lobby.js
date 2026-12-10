@@ -131,7 +131,15 @@ function collection(){
 }
 function showCardDialog(infoOnly=false){
  const c=cards[focus],lv=profile.levels[focus],box=$('#card-dialog');
- box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p class="card-civilization-detail"><b>所属文明：</b>'+(c.civilization||'无（中立）')+'</p><p class="card-kind-detail"><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span> '+(c.stationary?'部署固定建筑':c.hp?'召唤战场单位':'直接释放效果，不召唤单位')+'</p><p>'+c.desc+'</p><small>'+
+ const fields=[c.cost+' 星能'];
+ if(c.hp){
+  fields.push('每个单位生命 '+c.hp,'伤害 '+c.dmg,'射程 '+c.range);
+  if(c.count>1)fields.push('数量 '+c.count);
+  if(c.interval)fields.push('间隔 '+c.interval+' 秒');
+  if(c.speed)fields.push('移速 '+c.speed);
+  if(c.lifetime)fields.push('寿命 '+c.lifetime+' 秒');
+ }
+ box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p class="card-civilization-detail"><b>所属文明：</b>'+(c.civilization||'无（中立）')+'</p><p class="card-kind-detail"><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span> '+(c.stationary?'部署固定建筑':c.hp?'召唤战场单位':'直接释放效果，不召唤单位')+'</p><p>一级 · '+fields.join('　')+'</p><p>'+c.desc+'</p><small>'+
  (lv?'等级 '+lv+'　碎片 '+profile.copies[focus]+' / '+(2*lv):'花费 10 玉璧招募')+'</small>'+
  (infoOnly?'':replacing?'<p>选择替换位置</p><div class="deck-slots">'+profile.deck.map((id,i)=>button((i+1)+' '+cards[id].name,'replace-'+i)).join('')+'</div>'+button('取消','cancel'):
  '<div class="row">'+(lv?button('升级 · '+(lv*20)+' 钱','upgrade',lv>=10||profile.copies[focus]<lv*2||profile.coins<lv*20):button('招募','recruit',profile.jade<10))+
