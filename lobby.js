@@ -1,4 +1,4 @@
-import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,civilizations} from './battle.js?v=8065088901a8';
+import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,civilizations} from './battle.js?v=7c6b481926be';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,editing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -8,7 +8,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=8065088901a8';
+import {localRequest as sendRequest} from './local-campaign.js?v=7c6b481926be';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -208,7 +208,7 @@ export function initLobby(start,art){
 
  function previewMap(){const image=art(arenas[mapIndex]);$('#lobby').style.setProperty('--arena','url('+image+')')}
  previewMap();
- $('#tabs').innerHTML=['集市','兵符','对战','军团'].map(s=>button(s,'page-'+s)).join('');
+ $('#tabs').innerHTML=['集市','兵符','对战','军团'].map((s,i)=>'<button type="button" class="nav-art" style="--nav-x:'+i*100/3+'%" data-act="page-'+s+'" aria-label="'+s+'">'+s+'</button>').join('');
  $('#lobby').onclick=async e=>{
  const active=$('.slot-actions');
  if(active&&!active.parentElement.contains(e.target)&&!dialog.contains(e.target))active.remove();
