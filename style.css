@@ -425,3 +425,12 @@ button:focus-visible{outline-color:#884a27}
 
 .battle-timer{display:grid;text-align:center}.battle-timer small{font-weight:bold;font-size:11px;color:#ffe08b;background:#49331e;border-radius:3px;white-space:nowrap}
 @media(orientation:portrait){.battle-timer{order:1}}
+
+.victory-crown{display:none}
+#overlay.victory{border:2px solid #d5a248;background:radial-gradient(ellipse at top,#fff2bc,#ffefd8 70%);animation:victory-arrive .55s ease-out both}
+.victory .victory-crown{position:relative;display:grid;place-items:center;margin:auto;width:76px;height:68px;font:54px/1 Georgia,serif;color:#98590f;text-shadow:0 2px #fff3ad;isolation:isolate;animation:victory-crown .72s ease-out both}
+.victory-crown::before{content:"";position:absolute;inset:-9px;z-index:-1;background:repeating-conic-gradient(from 6deg,#e9ae43aa 0deg 7deg,transparent 7deg 28deg);mask-image:radial-gradient(circle,transparent 24%,black 40%,transparent 69%);animation:victory-rays 1.2s ease-out both}
+@keyframes victory-arrive{from{opacity:0;transform:translate(-50%,-44%) scale(.86)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes victory-crown{0%{opacity:0;transform:translateY(-13px) scale(.7)}70%{transform:translateY(2px) scale(1.09)}100%{opacity:1;transform:none}}
+@keyframes victory-rays{from{transform:rotate(-30deg) scale(.5);opacity:0}to{transform:rotate(0) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){#overlay.victory,.victory .victory-crown,.victory-crown::before{animation:none}}
