@@ -1,4 +1,4 @@
-import {initLobby,roster,reward,openLobby} from './lobby.js?v=19d521b56fab';
+import {initLobby,roster,reward,openLobby} from './lobby.js?v=encyclopedia20261210';
 import * as T from './three.module.js?v=19d521b56fab';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
