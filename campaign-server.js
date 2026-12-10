@@ -1,11 +1,12 @@
 import {randomBytes} from 'node:crypto';
-import {existsSync,readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:fs';
+import {existsSync,copyFileSync,readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
 import {homedir} from 'node:os';
 import {transact} from './campaign-rules.js';
 const directory=process.env.HSZZ_SAVE_DIR||join(homedir(),'.hszz');
 mkdirSync(directory,{recursive:true});
 const file=join(directory,'campaign.json');
+if(existsSync(file)&&!existsSync(file+'.before-three-kingdoms'))copyFileSync(file,file+'.before-three-kingdoms');
 let db=existsSync(file)?JSON.parse(readFileSync(file,'utf8')):{players:{},guilds:{}};
 export async function campaign(req,res){
  res.setHeader('content-type','application/json; charset=utf-8');res.setHeader('cache-control','no-store');

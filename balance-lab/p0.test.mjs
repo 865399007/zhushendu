@@ -7,6 +7,6 @@ for(let i=0;i<10;i++){
  assert.deepEqual([replay.hash,replay.eventHash,replay.result],[baseline.hash,baseline.eventHash,baseline.result]);
 }
 assert.deepEqual(run(c).commands,baseline.commands);
-assert.equal(baseline.hash,'1c3b347a57bf2d8b66a0f5295bddc40c5123d4540fa6095720c6564461af5ca6','Review seed 42 replay before intentionally updating the reference');
+assert.equal(baseline.hash,'3ed384247638587a0b9a94ffe22ba13a2cf6515da09d5a28d626dfb550ae1561','Review seed 42 replay before intentionally updating the reference');
 assert.ok(baseline.commands.length && baseline.ticks<=5401);
 console.log('10 exact replays, seed 42:',baseline.result,baseline.hash);

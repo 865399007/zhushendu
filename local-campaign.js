@@ -2,7 +2,9 @@ import {transact} from './campaign-rules.js';
 const storageKey='zhushendu.campaign.v1';
 export async function localRequest(action,data,secret){
  const update=()=>{
-  const db=JSON.parse(localStorage.getItem(storageKey)||'{"players":{},"guilds":{}}');
+  const saved=localStorage.getItem(storageKey);
+  if(saved&&!localStorage.getItem(storageKey+".before-three-kingdoms"))localStorage.setItem(storageKey+".before-three-kingdoms",saved);
+  const db=JSON.parse(saved||'{"players":{},"guilds":{}}');
   const reply=transact(db,secret,{action,...data},()=>crypto.randomUUID().replaceAll('-',''));
   localStorage.setItem(storageKey,JSON.stringify(db));
   return reply;

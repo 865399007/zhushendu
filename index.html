@@ -14,18 +14,19 @@
 <body>
 <main id="game" aria-label="诸神渡游戏">
   <header class="hud">
-    <span class="battle-timer"><small id="extra-time" role="status" hidden>加时 · 双倍星能</small><strong id="clock">2:00</strong></span>
+    <span class="battle-timer"><span class="clock-caption">对战剩余时间</span><small id="extra-time" role="status" hidden>加时 · 双倍星能</small><strong id="clock">2:00</strong></span>
     <button id="pause" disabled>暂停</button>
   </header>
   <div id="field">
+    <div id="stage-hint" hidden>轻点兵牌查看说明，拖到己岸空地松手部署</div>
     <div id="deploy-error" role="status"></div>
     <div id="overlay"><span class="victory-crown" aria-hidden="true">♛</span><h2>诸神渡</h2><p id="desc">两岸各据一城，双塔镇守渡口。<br>把兵牌拖到己岸空地，松手部署。</p><button id="start">开始对战</button><button id="home" hidden>返回军营</button></div>
   </div>
   <section class="controls" aria-label="出牌区">
-    <div class="info"><div><strong id="selected"></strong><p id="detail"></p></div></div>
+    <div class="info"><p id="detail"></p></div>
     <div id="cards" aria-label="手牌"></div>
     <div class="energy"><b>星能 <span id="value"></span></b><div id="meter" role="meter" aria-label="星能" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div></div>
-    <div id="next"><small>下一张</small><span class="next-art"><span class="card-paint"></span></span><span id="next-name"></span></div>
+    <div id="next" role="img"><small>下一张</small><span class="next-art"><span class="card-paint"></span></span></div>
   </section>
 <section id="lobby" aria-label="军营大厅"><header><b>诸神渡</b><span id="wallet"></span><button class="settings-open" aria-label="设置" title="设置"><svg class="settings-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.5 2h3l.6 2.7 1.8.8 2.4-1.5 2.1 2.1-1.5 2.4.8 1.8 2.3.5v3l-2.3.5-.8 1.8 1.5 2.4-2.1 2.1-2.4-1.5-1.8.8-.6 2.3h-3l-.6-2.3-1.8-.8-2.4 1.5-2.1-2.1 1.5-2.4-.8-1.8-2.3-.5v-3l2.3-.5.8-1.8-1.5-2.4 2.1-2.1 2.4 1.5 1.8-.8Z"/><circle cx="12" cy="12.2" r="3.4"/></svg></button></header><div id="panel"></div><div id="notice" role="status"></div><nav id="tabs" aria-label="军营导航"></nav></section>
 <dialog id="audio-settings" aria-labelledby="settings-title">

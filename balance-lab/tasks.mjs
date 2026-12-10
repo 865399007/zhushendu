@@ -3,7 +3,7 @@ import {join} from 'node:path';
 import {battle,cards,civilizations,arenas,activeCards,isActiveCard} from '../battle.js';
 import {engine,fixture,run} from './core.mjs';
 import {matrix,scenario,synergy,paired,civDeck} from './analysis.mjs';
-import {campaign} from './campaign.mjs';
+import {testCampaign} from './campaign.mjs';
 import {optimize,compare} from './optimize.mjs';
 import {batch} from './batch.mjs';
 export function replay(dir,id,frames=false){
@@ -40,7 +40,7 @@ export async function execute(cmd,o){
   writeFileSync(join(dir,'counter.json'),JSON.stringify(matrix));return {cases:rows.length,available:rows.filter(r=>r.status==='ok').length};
  }
  if(cmd==='campaign'||cmd==='scenario'){
-  const result=cmd==='campaign'?campaign():scenario(a,b,map,o.mode);
+  const result=cmd==='campaign'?testCampaign(seed):scenario(a,b,map,o.mode);
   writeFileSync(join(dir,cmd+'.json'),JSON.stringify(result));return result;
  }
  if(cmd!=='sim')throw Error('Unknown experiment');

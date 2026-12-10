@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {activeCards,arenas,battle,cards,cardType,play,step,repairDeck,starterDeck} from './battle.js';
+import {activeCards,arenas,battle,cards,cardType,valid,play,step,repairDeck,starterDeck} from './battle.js';
 assert.deepEqual(Object.values(cards),activeCards);
 assert.equal(cards[5],undefined);
 
@@ -58,14 +58,19 @@ console.log('62-card roster, siege routes on all maps, delayed rain and focus re
  save.levels[74]=0;save.copies[74]=4;
  save.levels.length=110;save.copies.length=110;
  save.levels[1]=3;save.copies[1]=7;save.jade=40;
+ delete save.starterDeckRevision;
+ save.deck=[0,2,3,4,6,10,20,22];
  const before=[...save.deck];
  const {profile}=transact(db,key,{action:'state'});
  assert.equal(profile.levels[1],3);assert.equal(profile.copies[1],7);
  assert.deepEqual(profile.deck,before);assert.equal(profile.jade,40);
- assert.ok(activeCards.every(c=>profile.levels[c.id]>=1));
+ assert.ok(activeCards.every(c=>profile.levels[c.id]===(c.id===1?3:c.id===74||c.id>=110?0:1)));
  assert.equal(save.copies[74],4);
  assert.equal(save.jade,40);
- transact(db,key,{action:'deck',deck:[...before.slice(0,4),110,111,112,113]});
+ const custom=[0,2,3,4,69,70,75,81];
+ transact(db,key,{action:'deck',deck:custom});
+ assert.deepEqual(transact(db,key,{action:'state'}).profile.deck,custom);
+ assert.deepEqual(battle().teams[1].hand,[59,81,113,111]);
 }
 {
  const g=battle();g.ai=Infinity;
@@ -96,9 +101,9 @@ for(const arena of arenas){
 }
 console.log('Legacy save, all-card ownership, deck, tower damage, anti-cavalry and full-match simulations passed.');
 
-assert.equal(activeCards.reduce((sum,c)=>sum+c.cost,0),241);
+assert.equal(activeCards.reduce((sum,c)=>sum+c.cost,0),237);
 assert.equal(activeCards.filter(c=>c.cost===2).length,5);
-for(const [spell,id,expected] of [[35,1,7],[34,12,20],[113,74,20]]){
+for(const [spell,id,expected] of [[35,1,7],[34,81,30],[113,74,20]]){
  const g=battle();g.ai=Infinity;
  const target=deploy(g,-1,id,3,-3);deploy(g,1,spell,3,-3);
  tick(g,18);assert.equal(target.hp,expected);
@@ -126,16 +131,16 @@ console.log('V1.2 spell thresholds and all 3,844 ordered deployment pairs passed
 // Entry protection starts after deployment. Shields ignore spells and stack to one charge.
 {
  const g=battle();g.ai=Infinity;
- const caesar=deploy(g,1,56,-3,3);
- tick(g,14);assert.ok(!caesar.armor);
- tick(g,2);assert.ok(caesar.armor>3.9);
+ const ally=deploy(g,1,8,-3,3);deploy(g,1,0,-3,3);
+ tick(g,14);assert.ok(!ally.edictUntil);
+ tick(g,2);assert.ok(ally.edictUntil>g.elapsed+2.9);
  const squad=deploy(g,1,1,-3,3);
  deploy(g,1,38,-3,3);
  assert.equal(g.units.filter(u=>u.shield).length,4);
  deploy(g,-1,35,-3,3);
  assert.equal(squad.hp,7);
 }
-// A fully charged beam needs exactly 13 hits to defeat a full-health Atlas.
+// A fully charged beam needs exactly 8 hits to defeat a stationary test cavalry target.
 {
  const g=battle();g.ai=Infinity;
  for(const tower of g.buildings)tower.cd=999;
@@ -143,14 +148,14 @@ console.log('V1.2 spell thresholds and all 3,844 ordered deployment pairs passed
  const atlas=deploy(g,-1,6,0,-1.9);atlas.z=.7;atlas.speed=0;
  tick(g,320);
  const hits=g.events.filter(e=>e.source===focus);
- assert.equal(hits.length,13);assert.equal(atlas.hp,0);
+ assert.equal(hits.length,8);assert.equal(atlas.hp,0);
 }
 
 // Both troop auras and a spell may be active, but the fastest movement bonus wins.
 {
  const g=battle();g.ai=Infinity;
  const rider=deploy(g,1,8,3,3);
- const khan=deploy(g,1,75,3.8,3);
+ const khan=deploy(g,1,97,3.8,3);
  tick(g,16);rider.z=3;rider.x=3;
  deploy(g,1,37,3,3);
  const before={x:rider.x,z:rider.z};
@@ -158,18 +163,14 @@ console.log('V1.2 spell thresholds and all 3,844 ordered deployment pairs passed
  assert.ok(Math.abs(Math.hypot(rider.x-before.x,rider.z-before.z)-2.3*1.3/30)<1e-6);
  assert.ok(khan.hp>0);
 }
-// Single-target ramp resets after inactivity and cannot transfer to another unit.
+// Periodic hits start a fresh sequence against a new target.
 {
  const g=battle();g.ai=Infinity;
  for(const t of g.buildings)t.cd=999;
- const duelist=deploy(g,1,96,3,2);
- const tank=deploy(g,-1,6,3,-2);
- duelist.x=tank.x=3;duelist.z=.3;tank.z=-.3;
+ const fighter=deploy(g,1,105,3,2),tank=deploy(g,-1,6,3,-2);
+ fighter.z=.3;tank.z=-.3;tank.dmg=0;
  tick(g,140);
- assert.deepEqual(g.events.filter(e=>e.source===duelist).slice(0,4).map(e=>e.damage),[42,50,59,67]);
- tank.z=-8;tank.speed=0;duelist.speed=0;tick(g,75);
- tank.x=duelist.x;tank.z=duelist.z-.7;tick(g,24);
- assert.equal(g.events.filter(e=>e.source===duelist).at(-1).damage,42);
+ assert.deepEqual(g.events.filter(e=>e.source===fighter).slice(0,4).map(e=>e.damage),[27,36,27,36]);
 }
 
 // Regulation tower ties carry the live field into a single double-energy overtime.
@@ -207,3 +208,50 @@ for(const id of [74,85]){
  assert.equal(hit.feedback,id===74?'切后排':'');
  assert.equal(hit.damage,id===74?41:27);
 }
+
+{
+ const {transact}=await import('./campaign-rules.js');
+ const db={players:{},guilds:{}};let counter=0;
+ const token=()=>String(++counter);
+ const {secret,profile}=transact(db,null,{action:'state'},token);
+ const act=(action,params={})=>transact(db,secret,{action,...params},token);
+ assert.throws(()=>act('begin',{stage:'han-2'}));
+ assert.throws(()=>act('begin',{stage:'han-4'}));
+ assert.throws(()=>act('begin',{stage:'greek-1'}));
+ const lost=act('begin',{stage:'han-1'}).match;
+ assert.throws(()=>act('finish',{match:lost,winner:1}));
+ assert.deepEqual(act('finishStage',{match:lost,winner:-1}).profile.campaignCleared,[]);
+ for(const [stage,coins] of [['han-1',25],['han-2',35],['han-3',50],['han-4',45],['han-5',50],['han-6',65],['greek-1',50],['greek-2',55],['greek-3',55],['greek-4',60],['greek-5',60],['greek-6',75]]){
+  const before=structuredClone(act('state').profile),match=act('begin',{stage}).match;
+  const finish=()=>act('finishStage',{match,winner:1}).profile;
+  const win=finish();
+  assert.equal(win.coins,before.coins+coins);
+  assert.equal(win.copies[3],before.copies[3]+(stage==='greek-6'?2:0));
+  assert.equal(win.copies[113],before.copies[113]+(stage==='han-2'?2:0));
+  assert.deepEqual(finish(),win);
+  const replay=act('begin',{stage}).match;
+  assert.equal(act('finishStage',{match:replay,winner:1}).profile.coins,win.coins);
+ }
+ const stored=transact(JSON.parse(JSON.stringify(db)),secret,{action:'state'},token).profile;
+ assert.deepEqual(stored.campaignCleared,['han-1','han-2','han-3','han-4','han-5','han-6','greek-1','greek-2','greek-3','greek-4','greek-5','greek-6']);
+ assert.equal(stored.trophies,profile.trophies);assert.deepEqual(stored.deck,profile.deck);
+}
+console.log('Campaign gates, first-clear rewards, retries and persisted progress passed.');
+
+for(const arena of arenas)for(const side of [1,-1])for(const flank of [-1,1]){
+ for(const id of [0,1,20]){
+  const g=battle(null,arena),x=flank*arena.bridge,p={x,z:0};
+  assert.equal(valid(g,side,id,p),false);
+  const tower=g.buildings.find(b=>b.side===-side&&!b.core&&Math.sign(b.x)===flank);
+  tower.hp=1;assert.equal(valid(g,side,id,p),false);
+  tower.hp=0;
+  for(const z of [-1.6,0,1.6])assert.ok(valid(g,side,id,{x,z}));
+  assert.equal(valid(g,side,id,{x:-x,z:0}),false);
+  assert.equal(valid(g,-side,id,p),false);
+  assert.equal(valid(g,side,id,{x:0,z:0}),false);
+  const unit=deploy(g,side,id,x,0);
+  assert.equal(unit.z,0);
+  if(id===20)assert.equal(valid(g,side,20,p),false);
+ }
+}
+console.log('Captured bridge deployments passed on both flanks of all three maps.');

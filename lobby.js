@@ -1,3 +1,4 @@
+import {chapters,canEnterStage,stageById} from './campaign-stages.js';
 import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,civilizations} from './battle.js';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,replacing=false,tab='出战',busy=false,launch,match,search='',socialTab='军团';
@@ -15,17 +16,17 @@ async function request(action,data={}){
  profile=reply.profile;return reply;
 }
 export function roster(){return profile}
-export async function reward(winner){return (await request('finish',{winner,match})).message}
+export async function reward(winner,stage){return (await request(stage?'finishStage':'finish',{winner,match})).message}
 const button=(text,action,disabled=false)=>'<button data-act="'+action+'" '+(disabled?'disabled':'')+'>'+text+'</button>';
 function msg(s){$('#notice').textContent=s}
 function title(s){return '<h2>'+s+'</h2>'}
-let detailOpen=false,wallOffset=0,civilizationFilter='全部文明';
+let detailOpen=false,wallOffset=0,civilizationFilter='全部阵营';
 function cardFace(id,action='tile-'+id,equipped=false){
  const c=cards[id],level=profile.levels[id];
  const position=cardArtStyle(id);
  return '<button class="portrait-card'+(level?'':' unowned')+(equipped?' equipped':'')+'" data-act="'+action+'">'+
   '<span class="card-paint" style="'+position+'"></span>'+
-  '<span class="card-cost" aria-label="'+c.cost+' 星能">'+c.cost+'</span>'+'<span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span>'+
+  '<span class="card-cost" aria-label="'+c.cost+' 星能">'+c.cost+'</span>'+
   '<span class="card-caption"><b>'+c.name+'</b><small>'+cardCivilizationName(c)+' · '+(equipped?'已上阵':level?'等级 '+level:'待招募')+'</small></span></button>';
 }
 let opening=null,libraryY=0,picked=null;
@@ -41,7 +42,7 @@ function deckEditor(){
  return '<section class="deck-editor"><div class="opening-slots">'+slots+'</div>'+
  '<div class="book-banner library-banner"><h2>我的牌库</h2></div>'+
  '<div class="owned-rail">'+(owned.length?owned.map(c=>'<div class="reserve-card">'+cardFace(c.id,'owned-'+c.id)+'</div>').join(''):'<small class="rail-empty">已拥有的卡牌均已上阵</small>')+'</div>'+
- '<div class="deck-confirm">'+button('确认卡组','confirmdeck',!changed||opening.includes(null))+'</div></section>';
+ '<div class="deck-confirm">'+(editingStage?button('返回关卡','backstage',changed):'')+button('确认卡组','confirmdeck',!changed||opening.includes(null))+'</div></section>';
 }
 function flyCard(card,from,to,landing){
  if(!card||!from||!to)return;
@@ -121,12 +122,12 @@ function collection(){
  const deckTab=tab==='出战',p=profile;
  if(deckTab&&!opening)prepareOpening();
  const filled=deckTab?opening.filter(id=>id!==null):[];
- const shown=activeCards.filter(c=>civilizationFilter==='全部文明'||cardCivilizationName(c)===civilizationFilter);
+ const shown=activeCards.filter(c=>civilizationFilter==='全部阵营'||cardCivilizationName(c)===civilizationFilter);
  const count=deckTab?(filled.length?'均费 '+(filled.reduce((sum,id)=>sum+cards[id].cost,0)/filled.length).toFixed(1):'均费 —'):
   '已获得 '+shown.filter(c=>p.levels[c.id]).length+' / '+shown.length;
  return '<div class="collection-head"><nav class="book-tabs" aria-label="兵符册">'+
   button('卡组','decktab',deckTab)+button('图鉴','alltab',!deckTab)+'</nav>'+
-  '<div class="book-banner"><i aria-hidden="true">符</i><h2>'+(deckTab?'出战卡组':'卡牌图鉴')+'</h2><small>'+count+'</small></div>'+(deckTab?'':'<div class="civilization-filter"><label for="civilization-filter">文明</label><select id="civilization-filter">'+['全部文明',...civilizations,'中立'].map(v=>'<option'+(v===civilizationFilter?' selected':'')+'>'+v+'</option>').join('')+'</select></div>')+'</div>'+
+  '<div class="book-banner"><i aria-hidden="true">符</i><h2>'+(deckTab?'出战卡组':'卡牌图鉴')+'</h2><small>'+count+'</small></div>'+(deckTab?'':'<div class="civilization-filter"><label for="civilization-filter">阵营</label><select id="civilization-filter">'+['全部阵营',...civilizations,'中立'].map(v=>'<option'+(v===civilizationFilter?' selected':'')+'>'+v+'</option>').join('')+'</select></div>')+'</div>'+
   (deckTab?deckEditor():'<div class="card-wall" aria-label="卡牌图鉴">'+shown.sort((a,b)=>Number(Boolean(p.levels[b.id]))-Number(Boolean(p.levels[a.id]))||a.id-b.id).map(c=>cardFace(c.id)).join('')+'</div>');
 }
 function showCardDialog(infoOnly=false){
@@ -139,7 +140,7 @@ function showCardDialog(infoOnly=false){
   if(c.speed)fields.push('移速 '+c.speed);
   if(c.lifetime)fields.push('寿命 '+c.lifetime+' 秒');
  }
- box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p class="card-civilization-detail"><b>所属文明：</b>'+(c.civilization||'无（中立）')+'</p><p class="card-kind-detail"><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span> '+(c.stationary?'部署固定建筑':c.hp?'召唤战场单位':'直接释放效果，不召唤单位')+'</p><p>一级 · '+fields.join('　')+'</p><p>'+c.desc+'</p><small>'+
+ box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p class="card-civilization-detail"><b>所属阵营：</b>'+(c.civilization||'无（中立）')+'</p><p class="card-kind-detail"><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span> '+(c.stationary?'部署固定建筑':c.hp?'召唤战场单位':'直接释放效果，不召唤单位')+'</p><p>一级 · '+fields.join('　')+'</p><p>'+c.desc+'</p><small>'+
  (lv?'等级 '+lv+'　碎片 '+profile.copies[focus]+' / '+(2*lv):'花费 10 玉璧招募')+'</small>'+
  (infoOnly?'':replacing?'<p>选择替换位置</p><div class="deck-slots">'+profile.deck.map((id,i)=>button((i+1)+' '+cards[id].name,'replace-'+i)).join('')+'</div>'+button('取消','cancel'):
  '<div class="row">'+(lv?button('升级 · '+(lv*20)+' 钱','upgrade',lv>=10||profile.copies[focus]<lv*2||profile.coins<lv*20):button('招募','recruit',profile.jade<10))+
@@ -151,17 +152,6 @@ function mapArrow(step,label){
  const index=(mapIndex+step+arenas.length)%arenas.length;
  return '<button class="map-arrow '+(step<0?'prev':'next')+'" data-act="map-'+index+'" aria-label="'+label+'"></button>';
 }
-// Campaign framework only: no stage battle configuration, rewards or progression yet.
-const chapters=[
- {id:'han',name:'华夏文明',title:'群雄逐鹿',x:180,y:70,color:'#648b69',next:['greek'],landmark:'han'},
- {id:'greek',name:'希腊文明',title:'奥林匹斯',x:180,y:215,color:'#7299ad',next:['rome'],landmark:'greek'},
- {id:'rome',name:'罗马文明',title:'帝国铁壁',x:180,y:360,color:'#b17c5e',next:['viking'],landmark:'rome'},
- {id:'viking',name:'维京文明',title:'北境狂潮',x:180,y:505,color:'#829da7',next:['egypt'],landmark:'viking'},
- {id:'egypt',name:'埃及文明',title:'尼罗神殿',x:180,y:650,color:'#c7a263',next:['mongol'],landmark:'egypt'},
- {id:'mongol',name:'蒙古文明',title:'草原铁骑',x:180,y:795,color:'#82a16b',next:['japan'],landmark:'mongol'},
- {id:'japan',name:'日本文明',title:'战国烽烟',x:180,y:940,color:'#ba827c',next:['europe'],landmark:'japan'},
- {id:'europe',name:'欧洲文明',title:'王冠之战',x:180,y:1085,color:'#9391ad',next:[],landmark:'europe'}
-].map((c,i)=>({...c,number:i+1,stages:Array.from({length:6},(_,j)=>({id:c.id+'-'+(j+1),number:j+1,status:'placeholder',config:null}))}));
 const landmarks={
  han:'<path d="M8 31h48v5H8zM15 22h34v9H15zM9 22l23-12 23 12zM19 11l13-8 13 8z" fill="#89614a"/><path d="M13 21l19-9 19 9M24 28v-6m16 6v-6" fill="none" stroke="#e3c697" stroke-width="2"/>',
  greek:'<path d="M8 14l24-11 24 11zM8 30h48v5H8zM12 15h40v4H12z" fill="#e2d4b8"/><path d="M17 18v12m10-12v12m10-12v12m10-12v12" stroke="#fff0d4" stroke-width="5"/>',
@@ -175,18 +165,29 @@ const landmarks={
 function chapterIcon(ch){return '<svg viewBox="0 0 64 38" aria-hidden="true" focusable="false">'+landmarks[ch.landmark]+'</svg>'}
 let battleMode='modes',campaignView='select',chapterId=null,selectedStage=null;
 function campaignWorld(){
+ const current=chapters.find(ch=>ch.stages.some(s=>s.config&&!profile.campaignCleared.includes(s.id)));
  const routes=chapters.flatMap(ch=>ch.next.map(id=>{const dest=chapters.find(c=>c.id===id);return '<path d="M'+ch.x+' '+ch.y+' Q '+ch.x+' '+((ch.y+dest.y)/2)+' '+dest.x+' '+dest.y+'"/>'})).join('');
  const islands=chapters.map(ch=>'<ellipse cx="'+ch.x+'" cy="'+(ch.y+7)+'" rx="148" ry="55" fill="'+ch.color+'" opacity=".20"/><ellipse cx="'+ch.x+'" cy="'+(ch.y+7)+'" rx="128" ry="43" fill="#f6e6c6" opacity=".18"/>').join('');
  const map='<div class="campaign-world"><svg class="campaign-map-bg" viewBox="0 0 360 1160" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="world-waves" width="30" height="22" patternUnits="userSpaceOnUse"><path d="M2 12q6 -4 12 0t12 0" fill="none" stroke="#c6d7ce" stroke-width=".7" opacity=".4"/></pattern><linearGradient id="world-sea" x2="0" y2="1"><stop stop-color="#789fa5"/><stop offset=".5" stop-color="#8bb0b0"/><stop offset="1" stop-color="#789fa5"/></linearGradient></defs><rect width="360" height="1160" fill="url(#world-sea)"/><rect width="360" height="1160" fill="url(#world-waves)"/>'+islands+'<g stroke="#f8ebcc" stroke-width="4" stroke-dasharray="5 9" fill="none" stroke-linecap="round">'+routes+'</g></svg>'+
-  chapters.map(ch=>'<button type="button" class="chapter-node'+(ch.id==='han'?' origin':'')+'" data-act="chapter-'+ch.id+'" style="--chapter-y:'+(ch.y/1160*100)+'%;--chapter-color:'+ch.color+'" aria-label="第'+ch.number+'章 '+ch.name+'"><span class="chapter-order">'+String(ch.number).padStart(2,'0')+'</span>'+chapterIcon(ch)+'<span class="chapter-copy"><b>'+ch.name+'</b><small>'+ch.title+'</small></span><span class="chapter-arrow">›</span></button>').join('')+'</div>';
+  chapters.map(ch=>'<button type="button" class="chapter-node'+(ch===current?' origin':'')+'" data-act="chapter-'+ch.id+'" style="--chapter-y:'+(ch.y/1160*100)+'%;--chapter-color:'+ch.color+'" aria-label="第'+ch.number+'章 '+ch.name+'"><span class="chapter-order">'+String(ch.number).padStart(2,'0')+'</span>'+chapterIcon(ch)+'<span class="chapter-copy"><b>'+ch.name+'</b><small>'+ch.title+'</small></span><span class="chapter-arrow">›</span></button>').join('')+'</div>';
  return '<section class="campaign-shell"><div class="campaign-heading">'+button('‹ 返回','campaignmodes')+'<strong>单人战役</strong></div>'+map+'</section>';
 }
 function campaignChapter(){
  const ch=chapters.find(c=>c.id===chapterId);
  if(!ch)return campaignWorld();
  const stage=ch.stages.find(s=>s.number===selectedStage);
- const stageNodes=ch.stages.map(s=>'<button type="button" class="stage-node'+(stage?.number===s.number?' selected':'')+'" data-act="stage-'+s.number+'" aria-pressed="'+(stage?.number===s.number)+'" aria-label="第 '+ch.number+'-'+s.number+' 关"><span class="stage-index">'+ch.number+'-'+s.number+'</span><svg class="stage-lock" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>').join('');
- return '<section class="campaign-shell chapter-page" style="--chapter-color:'+ch.color+'"><div class="campaign-heading">'+button('‹ 返回','singlemap')+'<strong>第 '+ch.number+' 章</strong></div><div class="chapter-hero">'+chapterIcon(ch)+'<small>'+ch.name+'</small><h2>'+ch.title+'</h2></div><div class="stage-grid" aria-label="关卡列表">'+stageNodes+'</div>'+(stage?'<div class="stage-info"><b>第 '+ch.number+'-'+stage.number+' 关</b><span>敬请期待</span></div>':'')+'</section>';
+ const cleared=profile.campaignCleared||[];
+ const unlocked=s=>canEnterStage(s.config,cleared);
+ const nodes=ch.stages.map(s=>{
+  const status=cleared.includes(s.id)?'已通关':unlocked(s)?'可挑战':s.config?'未解锁':'待开放';
+  return '<button class="stage-node'+(stage===s?' selected':'')+'" data-act="stage-'+s.number+'" aria-pressed="'+(stage===s)+'"><span class="stage-index">'+ch.number+'-'+s.number+'</span><b>'+(s.config?.name||'未开放')+'</b><small>'+status+'</small></button>';
+ }).join('');
+ let info='';
+ if(stage){
+  const c=stage.config;
+  info=c?'<div class="stage-brief"><h3>'+c.name+'</h3><p>'+c.brief+'</p><p>敌军 · '+c.featured.map(id=>cards[id].name).join('、')+'</p><small>'+(cleared.includes(stage.id)?'首通奖励已领取':'首通奖励 · 铜钱 '+c.coins+(c.card!=null?'、'+cards[c.card].name+'碎片 ×'+c.copies:''))+'</small><div class="row">'+(c.loan?'':button('调整卡组','stageedit',!unlocked(stage)))+button(unlocked(stage)?(c.loan?'使用体验卡组出战':'出战'):'请先通关上一关','stageplay',!unlocked(stage))+'</div></div>':'<p>此关尚未开放</p>';
+ }
+ return '<section class="campaign-shell chapter-page" style="--chapter-color:'+ch.color+'"><div class="campaign-heading">'+button('‹ 返回','singlemap')+'<strong>第 '+ch.number+' 章</strong></div><div class="chapter-hero">'+chapterIcon(ch)+'<small>'+ch.name+'</small><h2>'+ch.title+'</h2></div><div class="stage-grid" aria-label="关卡列表">'+nodes+'</div>'+info+'</section>';
 }
 function campaignModes(){
  return '<section class="campaign-shell campaign-mode-select"><div class="campaign-heading">'+button('‹ 返回','modes')+'<strong>战役</strong></div>'+
@@ -218,7 +219,7 @@ function shop(){
   if(o.kind==='jade')return '<article><div class="market-portrait market-jade" aria-hidden="true"><i></i></div><b>'+o.count+' 玉璧</b><small>每日赠礼</small>'+
    button(sold?'已领取':'免费领取','buy-'+i,sold)+'</article>';
   const position=cardArtStyle(o.id);
-  return '<article><div class="market-portrait"><span class="card-paint" style="'+position+'"></span><span class="card-type '+cardType(cards[o.id])+'">'+cardTypeName(cards[o.id])+'</span></div><b>'+cards[o.id].name+'</b><small>'+cardCivilizationName(cards[o.id])+' · 碎片 ×'+o.count+'</small>'+
+  return '<article><div class="market-portrait"><span class="card-paint" style="'+position+'"></span></div><b>'+cards[o.id].name+'</b><small>'+cardCivilizationName(cards[o.id])+' · 碎片 ×'+o.count+'</small>'+
    button(sold?'已购买':o.price+' 铜钱','buy-'+i,sold||p.coins<o.price)+'</article>';
  }).join('');
  return '<section class="market"><div class="chest-stall">'+title('军需宝箱')+
@@ -253,6 +254,17 @@ function draw(){
  }
  for(const b of $('#tabs').children)b.setAttribute('aria-current',String(b.textContent===page));
 }
+let editingStage=null;
+export async function startStage(stage){
+ const reply=await request('begin',{stage:stage.id});
+ match=reply.match;battleMode='campaign';campaignView='single';const [chapter,number]=stage.id.split('-');chapterId=chapter;
+ selectedStage=Number(number);page='对战';editingStage=null;
+ $('#lobby').hidden=true;launch(stage);
+}
+export function editStageDeck(stage){
+ editingStage=stage;page='兵符';tab='出战';opening=null;detailOpen=false;
+ $('#lobby').hidden=false;draw();
+}
 export function openLobby(){page='对战';$('#lobby').hidden=false;draw()}
 export function initLobby(start,art){
  launch=start;
@@ -270,16 +282,21 @@ export function initLobby(start,art){
  busy=true;msg('');
  try{
  const [type,arg]=action.split('-'),n=Number(arg);
- if(type==='page'){page=arg;battleMode='modes';campaignView='select';chapterId=null;selectedStage=null;opening=null;replacing=false;wallOffset=0;await request('state')}
+ if(type==='page'){editingStage=null;page=arg;battleMode='modes';campaignView='select';chapterId=null;selectedStage=null;opening=null;replacing=false;wallOffset=0;await request('state')}
  else if(type==='retry')await request('state');
  else if(type==='campaign'){battleMode='campaign';campaignView='select';chapterId=null;selectedStage=null}
  else if(type==='campaignmodes'){battleMode='campaign';campaignView='select';chapterId=null;selectedStage=null}
  else if(type==='singlecampaign'||type==='singlemap'){battleMode='campaign';campaignView='single';chapterId=null;selectedStage=null}
  else if(type==='coopcampaign'){battleMode='campaign';campaignView='coop';chapterId=null;selectedStage=null}
  else if(type==='modes'||type==='training'){battleMode=type;campaignView='select';chapterId=null;selectedStage=null}
- else if(type==='chapter'){if(!chapters.some(ch=>ch.id===arg))return;battleMode='campaign';campaignView='single';chapterId=arg;selectedStage=null}
+ else if(type==='chapter'){const chapter=chapters.find(ch=>ch.id===arg);if(!chapter)return;
+  battleMode='campaign';campaignView='single';chapterId=arg;
+  const playable=chapter.stages.filter(s=>s.config);
+  selectedStage=(playable.find(s=>!profile.campaignCleared.includes(s.id))??playable.at(-1))?.number??null}
  else if(type==='stage'){const ch=chapters.find(ch=>ch.id===chapterId);if(!ch?.stages.some(s=>s.number===n))return;selectedStage=n}
- else if(type==='stage-start')return;
+ else if(type==='stageplay'){await startStage(stageById(chapterId+'-'+selectedStage));return}
+ else if(type==='stageedit'){editStageDeck(stageById(chapterId+'-'+selectedStage));return}
+ else if(type==='backstage'){editingStage=null;openLobby();return}
  else if(type==='map'){mapIndex=n;localStorage.setItem('crossing.arena',arenas[n].name);previewMap()}
  else if(type==='begin'){const r=await request('begin');match=r.match;battleMode='training';campaignView='select';chapterId=null;selectedStage=null;$('#lobby').hidden=true;launch();return}
  else if(type==='tile'){focus=n;replacing=false;detailOpen=true;wallOffset=$('.card-wall').scrollTop;showCardDialog();return}
@@ -296,6 +313,7 @@ export function initLobby(start,art){
    (reserve?button('上阵','equip-'+id):button('下阵','remove-'+n))+'</div>');
   const menu=holder.lastElementChild;
   if(reserve){
+   menu.dataset.scrollTop=$('.owned-rail').scrollTop;
    const r=card.getBoundingClientRect(),panel=$('#panel').getBoundingClientRect();
    menu.style.width=r.width+'px';menu.style.left=r.left+'px';
    menu.style.top=(r.bottom+menu.offsetHeight<=panel.bottom?r.bottom:Math.max(panel.top,r.top-menu.offsetHeight))+'px';
@@ -308,7 +326,7 @@ export function initLobby(start,art){
  else if(type==='fill'){if(picked!==null)placeOpening(picked,n);else msg('从下方牌库选择或拖入一张牌');return}
  else if(type==='confirmdeck'){
   if(!opening||opening.includes(null))return;
-  await request('deck',{deck:opening.slice()});prepareOpening();msg('已保存 8 张出战卡牌');
+  await request('deck',{deck:opening.slice()});prepareOpening();msg('已保存 8 张出战卡牌');if(editingStage){editingStage=null;openLobby();return}
  }
  else if(type==='replace'&&!arg)replacing=true;
  else if(type==='cancel')replacing=false;

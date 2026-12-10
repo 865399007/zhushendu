@@ -16,7 +16,7 @@ export function fixture(seed,map=seed%arenas.length){
  const r=rng(seed);
  return {seed,map,decks:[0,1].map(()=>sample(activeCards,r).slice(0,8).map(c=>c.id)),ai:['random','random'],level:1};
 }
-function decision(g,side,type,r){
+export function decision(g,side,type,r){
  if(type==='tactical'){decide(g,side);return}
  const t=g.teams[side],foes=g.units.filter(u=>u.side!==side),friends=g.units.filter(u=>u.side===side);
  const points=[...foes,...friends];
@@ -81,6 +81,7 @@ export function run(config,replay,onFrame){
   if(hit.target.building)record.tower+=hit.damage;
   if(hit.damage&&record.firstHit===null)record.firstHit=g.elapsed;
  };
+ const openingUnavailable=[0,0];
  let ticks=0,cursor=0;
  while(!g.result){
   if(ticks>=5402)throw Error('TICK_LIMIT');
@@ -98,6 +99,7 @@ export function run(config,replay,onFrame){
    }
   }
   step(g,1/30);
+  if(ticks<2700)for(const [i,side] of [1,-1].entries())openingUnavailable[i]=g.teams[side].unaffordableTime;
   for(const e of g.events){
    events[e.kind]=(events[e.kind]||0)+1;
    eventDigest.update(JSON.stringify([ticks,e.kind,e.source?.playIndex,e.target?.playIndex,e.to,e.hp,e.damage,e.amount]));
@@ -111,7 +113,7 @@ export function run(config,replay,onFrame){
    if(!(energy>=0&&energy<=10)||Math.abs(energy-expected)>1e-8)throw Error('ENERGY_ACCOUNTING tick '+ticks);
   }
   for(const u of g.units){
-   const m=metric(u.playIndex);m.unitTicks++;if(u.slow>0)m.slowTicks++;if(!u.lock)m.noTargetTicks++;
+   const m=metric(u.playIndex);m.unitTicks++;if(u.slow>0||Math.max(u.slow20||0,u.slow25||0,u.slow30||0)>g.elapsed)m.slowTicks++;if(!u.lock)m.noTargetTicks++;
    if(u.push){m.pushTicks++;const duration=(contacts.get(u)||0)+1;contacts.set(u,duration);if(duration>300)throw Error('CONTINUOUS_PUSH tick '+ticks)}
    else contacts.delete(u);
   }
@@ -120,5 +122,5 @@ export function run(config,replay,onFrame){
  }
  if(replay&&cursor!==replay.length)throw Error('REPLAY_TRAILING_COMMANDS');
  const towers=g.buildings.map(b=>b.hp);
- return {config,engine,configHash:digest([activeCards,arenas]),aiVersion:1,ticks,metrics,result:g.result,towers,events,eventHash:eventDigest.digest('hex'),hash:digest([g.result,towers,g.plays,g.units.map(u=>[u.id,u.hp,u.x,u.z]),g.teams]),commands:replay??commands,plays:g.plays,exchanges:g.exchanges};
+ return {config,engine,openingUnavailable,configHash:digest([activeCards,arenas]),aiVersion:1,ticks,metrics,result:g.result,towers,events,eventHash:eventDigest.digest('hex'),hash:digest([g.result,towers,g.plays,g.units.map(u=>[u.id,u.hp,u.x,u.z]),g.teams]),commands:replay??commands,plays:g.plays,exchanges:g.exchanges};
 }

@@ -3,7 +3,7 @@ import {cp,mkdir,readFile,writeFile,copyFile} from 'node:fs/promises';
 const dir=new URL('./dist/',import.meta.url);
 await mkdir(dir,{recursive:true});
 await cp('card-art',new URL('card-art/',dir),{recursive:true});
-for(const f of ['index.html','battle.js','style.css','nav-buttons.webp','nav-icons.webp','campaign-rules.js','local-campaign.js'])await copyFile(f,new URL(f,dir));
+for(const f of ['index.html','battle.js','style.css','nav-buttons.webp','nav-buttons-v2.webp','nav-icons.webp','campaign-rules.js','local-campaign.js','campaign-stages.js'])await copyFile(f,new URL(f,dir));
 await copyFile('node_modules/three/build/three.module.js',new URL('three.module.js',dir));
 await copyFile('node_modules/three/LICENSE',new URL('THREE-LICENSE.txt',dir));
 const game=(await readFile('game.js','utf8')).replace('./node_modules/three/build/three.module.js','./three.module.js');
@@ -13,7 +13,7 @@ await writeFile(new URL('lobby.js',dir),lobby);
 await writeFile(new URL('.nojekyll',dir),'');
 
 // Give every local module in the published dependency graph the same release ID.
-const assets=['game.js','lobby.js','battle.js','local-campaign.js','campaign-rules.js','three.module.js','style.css'];
+const assets=['game.js','lobby.js','battle.js','local-campaign.js','campaign-rules.js','campaign-stages.js','three.module.js','style.css'];
 const sources=await Promise.all(assets.map(name=>readFile(new URL(name,dir),'utf8')));
 const hash=createHash('sha256');
 for(const source of sources)hash.update(source).update('\0');

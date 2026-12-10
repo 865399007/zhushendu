@@ -9,7 +9,7 @@
 | battle.js | 仅保留 62 张卡牌定义；沿用 0–113 中的历史 ID，删除的 ID 留空，8 文明、40 英雄、10 兵种、5 建筑、7 消耗。文明是标签，正式卡组允许混编。实验中用 3 本文明英雄＋5 中立卡定义文明样本，不能外推为该文明所有牌组。 |
 | game.js | Three.js 场景、预览、输入、音效、顿帧均在表现层。正式客户端按 1/30 秒调用 step；实验室直接调用 battle、valid、play、step，正式 decide 用作战术 AI。额外伤害与治疗观察钩子只采集结算值。 |
 | battle.js / battle() | 3 张地图，双方各 1 城 2 塔；8 张不重复卡、4 张手牌、初始 6 能量、上限 10。常规 120 秒，必要时加时 60 秒。胜负直接读取正式 result。自动双方决策时关闭内部敌方计时器，避免敌方重复行动。 |
-| lobby.js | 8 章共 48 个关卡节点，均为 placeholder 且 config 为 null。自由对战的 3 套地图敌方牌组并非战役关卡配置。campaign 命令读取真实章节声明，输出逐关 N/A；发现可玩关卡会拒绝沿用占位逻辑。 |
+| campaign-stages.js / lobby.js | 8 章共 48 个节点，「群雄逐鹿」与「奥林匹斯」各六关可玩。campaign 命令通过正式 stageBattle 和 step 运行关卡开局、敌军及玩家策略，并记录各套牌的实际胜负。其余 36 关显示 N/A。 |
 | campaign-rules.js / local-campaign.js / campaign-server.js | 存档、货币、联网和战后结算不参与模拟。浏览器回归使用临时存档。 |
 | balance-sampling.mjs / balance.test.mjs | 现有抽样已有换边和固定步长，但没有完整命令回放、断点和对比报告。原有回归继续保留。 |
 
