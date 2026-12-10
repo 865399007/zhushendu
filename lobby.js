@@ -183,11 +183,10 @@ function campaignChapter(){
 function home(){
  if(battleMode==='modes')return '<section class="battle-modes">'+title('选择战斗模式')+
   '<button class="campaign-mode" data-act="campaign"><b>单人战役</b><small>八大文明 · 48 个关卡</small></button>'+
-  '<button class="training-mode" data-act="training"><b>自由对战</b><small>原有 AI 对战 · 选择战场</small></button>'+
-  '<button disabled><b>排位</b><small>暂未开放</small></button></section>';
+  '<button class="training-mode" data-act="training"><b>自由对战</b><small>战功段位 · AI 对战（匹配暂未开放）</small></button></section>';
  if(battleMode==='campaign')return chapterId?campaignChapter():campaignWorld();
  const p=profile,tier=Math.floor(p.trophies/100);
- return '<div class="campaign-heading">'+button('‹ 模式选择','modes')+'<strong>自由对战</strong></div><div class="arena-art">'+mapArrow(-1,'上一张地图')+mapArrow(1,'下一张地图')+'<div><small>战区 · 第 '+(tier+1)+' 阶</small><h2>'+arenas[mapIndex].name+'</h2></div></div><article><div class="row"><b>'+esc(p.name)+'</b><span>战功 '+p.trophies+'</span></div><progress max="100" value="'+(p.trophies%100)+'"></progress><small>距下一阶 '+(100-p.trophies%100)+' 战功　·　胜场 '+p.wins+'</small></article><div class="row actions">'+button('开启战利箱 ×'+p.chests,'chest',!p.chests)+button('出征 · 对战 AI','begin')+'</div>';
+ return '<div class="campaign-heading">'+button('‹ 模式选择','modes')+'<strong>自由对战 · 战功段位</strong></div><div class="arena-art">'+mapArrow(-1,'上一张地图')+mapArrow(1,'下一张地图')+'<div><small>战区 · 第 '+(tier+1)+' 阶</small><h2>'+arenas[mapIndex].name+'</h2></div></div><article><div class="row"><b>'+esc(p.name)+'</b><span>战功 '+p.trophies+'</span></div><progress max="100" value="'+(p.trophies%100)+'"></progress><small>距下一阶 '+(100-p.trophies%100)+' 战功　·　胜场 '+p.wins+'</small></article><div class="row actions">'+button('开启战利箱 ×'+p.chests,'chest',!p.chests)+button('出征 · 对战 AI','begin')+'</div>';
 }
 function rechargeSection(currency,amounts){
  const jade=currency==='玉璧';
@@ -221,7 +220,7 @@ function social(){
  else content='<label>军团名称<input id="guild-name" maxlength="12" value="'+esc(search)+'" placeholder="输入名称搜索或创建"></label><div class="row">'+button('搜索','search')+button('创建军团','create')+'</div>'+p.guilds.filter(g=>g.name.includes(search)).map(g=>'<div class="entry"><b>'+esc(g.name)+'</b><small>'+g.members.length+' 人</small>'+button('加入','join-'+g.id)+'</div>').join('')+(p.guilds.some(g=>g.name.includes(search))?'':'<p>暂无符合条件的军团。</p>');
  }else if(socialTab==='好友')content='<label>守将编号<input id="friend-id" maxlength="8" placeholder="输入好友的八位编号"></label>'+button('添加好友','friend')+players(p.friends);
  else content=players(p.ranking);
- return title('军团会馆')+'<div class="entry"><b>'+esc(p.name)+'</b><small>编号 '+p.id+'</small>'+button('改名','rename')+'</div>'+button('自由对战 · 快速出征','begin')+'<div class="row">'+['军团','好友','排行'].map(v=>button(v,'social-'+v,v===socialTab)).join('')+'</div>'+content;
+ return title('军团会馆')+'<div class="entry"><b>'+esc(p.name)+'</b><small>编号 '+p.id+'</small>'+button('改名','rename')+'</div>'+button('自由对战 · 战功晋升','begin')+'<div class="row">'+['军团','好友','排行'].map(v=>button(v,'social-'+v,v===socialTab)).join('')+'</div>'+content;
 }
 function draw(){
  if(!profile)return;
