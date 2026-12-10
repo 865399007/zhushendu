@@ -1,3 +1,4 @@
+import {activeCards} from './battle.js';
 import {campaign} from './campaign-server.js';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
@@ -11,6 +12,7 @@ const files = new Map([
   ['/lobby.js','lobby.js'], ['/game.js', 'game.js'], ['/battle.js', 'battle.js'],
   ['/node_modules/three/build/three.module.js', 'node_modules/three/build/three.module.js']
 ]);
+for(const card of activeCards)files.set('/card-art/'+card.id+'.webp','card-art/'+card.id+'.webp');
 const serve=async (req, res) => {
   if(req.url==='/campaign')return campaign(req,res);
   const file = files.get(req.url.split('?')[0]);

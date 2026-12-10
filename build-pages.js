@@ -1,7 +1,8 @@
 import {createHash} from 'node:crypto';
-import {mkdir,readFile,writeFile,copyFile} from 'node:fs/promises';
+import {cp,mkdir,readFile,writeFile,copyFile} from 'node:fs/promises';
 const dir=new URL('./dist/',import.meta.url);
 await mkdir(dir,{recursive:true});
+await cp('card-art',new URL('card-art/',dir),{recursive:true});
 for(const f of ['index.html','battle.js','style.css','portraits.webp','nav-buttons.webp','nav-icons.webp','campaign-rules.js','local-campaign.js'])await copyFile(f,new URL(f,dir));
 await copyFile('node_modules/three/build/three.module.js',new URL('three.module.js',dir));
 await copyFile('node_modules/three/LICENSE',new URL('THREE-LICENSE.txt',dir));
