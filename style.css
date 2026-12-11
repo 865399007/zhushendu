@@ -589,9 +589,9 @@ button:focus-visible{outline-color:#884a27}
 .shard-value,.shard-level { position:relative; z-index:1; white-space:nowrap; color:white; -webkit-text-stroke:1.5px #203020; paint-order:stroke fill; text-shadow:0 1px 1px #112013 }
 .shard-level { flex:0 0 17px; height:17px; display:grid; place-items:center; isolation:isolate; --shield:polygon(50% 0,97% 27%,89% 76%,50% 100%,11% 76%,3% 27%); background:#0e182a; clip-path:var(--shield) }
 .shard-level::before { content:""; position:absolute; z-index:-1; inset:1.5px; clip-path:var(--shield); background:linear-gradient(140deg,#c4e0ff,#7193c1 32%,#426396 34%,#2a446e 73%,#7092b9) }
-.shard-arrow { flex:0 0 14px; height:17px; position:relative; filter:drop-shadow(0 1px 0 #0d1923); --arrow:polygon(50% 0,100% 52%,75% 52%,75% 96%,25% 96%,25% 52%,0 52%) }
+.shard-arrow { flex:0 0 14px; height:17px; position:relative; filter:drop-shadow(0 1px 0 #0d1923); --arrow:path("M5.6 1.1 Q7 -.55 8.4 1.1 L13.45 7.3 Q14.65 9.1 12.55 9.1 H11.4 Q10.45 9.1 10.45 10.1 V14.8 Q10.45 16.5 8.8 16.5 H5.2 Q3.55 16.5 3.55 14.8 V10.1 Q3.55 9.1 2.6 9.1 H1.45 Q-.65 9.1 .55 7.3 Z") }
 .shard-arrow::before,.shard-arrow::after { content:""; position:absolute; inset:0; clip-path:var(--arrow); background:#18351c }
-.shard-arrow::after { inset:2px 1.5px; background:linear-gradient(110deg,#e7ffae 0 20%,#a9f04d 22% 49%,#71c82f 50% 75%,#469724 76%) }
+.shard-arrow::after { transform:scale(.79,.82); background:linear-gradient(110deg,#e7ffae 0 20%,#a9f04d 22% 49%,#71c82f 50% 75%,#469724 76%) }
 .deployed-mark { position:absolute; top:3px; right:2px; padding:1px 3px; color:#fff0c4; background:#a64332; border-radius:3px; font:700 9px/1.3 system-ui }
 @media (orientation:landscape) and (max-height:590px) {
  #panel .formation-book { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto }
