@@ -1,5 +1,5 @@
-import {chapters,canEnterStage,stageById} from './campaign-stages.js?v=84fd40fa67c8';
-import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,rarityName,civilizations} from './battle.js?v=84fd40fa67c8';
+import {chapters,canEnterStage,stageById} from './campaign-stages.js?v=10191bf94280';
+import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,rarityName,civilizations} from './battle.js?v=10191bf94280';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -9,7 +9,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=84fd40fa67c8';
+import {localRequest as sendRequest} from './local-campaign.js?v=10191bf94280';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -44,7 +44,8 @@ function collection(){
  return '<div class="collection-head"><nav class="book-tabs" aria-label="选择上阵卡组">'+profile.decks.map((_,i)=>button(String(i+1),'preset-'+i,i===profile.activePreset)).join('')+'</nav>'+
  '<div class="book-banner"><i aria-hidden="true">符</i><h2>上阵卡组 '+(profile.activePreset+1)+'</h2><small>均费 '+average+'</small></div></div>'+
  '<section class="deck-editor"><div class="opening-slots">'+slots+'</div>'+
- '<div class="library-banner catalog-heading"><h2>卡牌图鉴</h2><div class="faction-switch" role="group" aria-label="筛选阵营">'+['全部阵营',...civilizations,'中立'].map(v=>'<button type="button" data-act="faction-'+v+'" aria-label="'+v+'" aria-pressed="'+(v===civilizationFilter)+'">'+(v==='全部阵营'?'全部':v)+'</button>').join('')+'</div></div>'+
+ '<div class="library-banner catalog-heading"><h2>卡牌图鉴</h2><button type="button" class="faction-trigger" popovertarget="faction-menu" aria-label="筛选阵营：'+civilizationFilter+'">'+civilizationFilter+'</button>'+
+ '<div id="faction-menu" popover role="group" aria-label="筛选阵营">'+['全部阵营',...civilizations,'中立'].map(v=>'<button type="button" data-act="faction-'+v+'" aria-pressed="'+(v===civilizationFilter)+'">'+v+'</button>').join('')+'</div></div>'+
  '<div class="owned-rail" aria-label="卡牌图鉴">'+shown.map(c=>'<div class="reserve-card">'+cardFace(c.id,'owned-'+c.id,opening.includes(c.id))+'</div>').join('')+'</div>'+
  '<div class="deck-confirm">'+(editingStage?button('返回关卡','backstage',changed):'')+button('确认卡组','confirmdeck',!changed||opening.includes(null))+'</div></section>';
 }
@@ -234,6 +235,17 @@ function draw(){
  if(!profile)return;
  $('#wallet').textContent='铜钱 '+profile.coins+'　玉璧 '+profile.jade;
  $('#panel').innerHTML=page==='对战'?home():page==='兵符'?collection():page==='集市'?shop():social();
+ const menu=$('#faction-menu');
+ if(menu)menu.addEventListener('beforetoggle',e=>{
+  if(e.newState!=='open')return;
+  const anchor=$('.faction-trigger').getBoundingClientRect();
+  const below=innerHeight-anchor.bottom-8,above=anchor.top-8;
+  const upwards=below<210&&above>below;
+  menu.style.right=(innerWidth-anchor.right)+'px';
+  menu.style.top=upwards?'auto':(anchor.bottom+3)+'px';
+  menu.style.bottom=upwards?(innerHeight-anchor.top+3)+'px':'auto';
+  menu.style.maxHeight=Math.max(40,(upwards?above:below)-3)+'px';
+ });
  const rail=$('.owned-rail');if(rail){bindDeckDrag(rail);rail.querySelector('[data-act="owned-'+picked+'"]')?.classList.add('draft-picked')}
  if(detailOpen)showCardDialog();
  for(const b of $('#tabs').children)b.setAttribute('aria-current',String(b.textContent===page));
@@ -286,7 +298,7 @@ export function initLobby(start,art){
  else if(type==='closecard'){$('#card-dialog').close();return}
  else if(type==='faction'){
   civilizationFilter=arg;libraryY=0;picked=null;draw();
-  $('.faction-switch [aria-pressed="true"]').focus({preventScroll:true});return;
+  $('.faction-trigger').focus({preventScroll:true});return;
  }
  else if(type==='preset'){
   if(opening.includes(null)){msg('请先补齐 8 张牌再切换卡组');return}
