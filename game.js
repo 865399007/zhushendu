@@ -1,3 +1,4 @@
+import {weiModel} from './wei-models.js';
 import {stages} from './campaign-stages.js';
 import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=balance12';
 import * as T from './node_modules/three/build/three.module.js';
@@ -343,6 +344,7 @@ function skyFalcon(u,parent){
 }
 
 function soldier(u,p){
+ if(u.hero&&u.civilization==='魏')return weiModel(T,u,p,tint(u.side));
  if(u.hero)return expansionModel(u,p);
  if(u.id>=40||u.troop)return expansionModel(u,p);
  if(u.stationary)return emplacement(u,p);
@@ -613,7 +615,85 @@ function showNumber(e){
  el.textContent=e.blocked?'格挡':(e.feedback?e.feedback+' ':'')+'−'+e.damage;numberLayer.append(el);
  numbers.push({el,target:e.target,age:0,offset:[0,-13,13][numberIndex++%3]});
 }
+function showWeiSkill(e){
+ const p=group(scene),a=e.caster,b=e.recipient;
+ const start=new T.Vector3(a.x,1.05,a.z),end=new T.Vector3(b.x,.86,b.z);
+ const direction=Math.atan2(b.x-a.x,b.z-a.z),moving=['edict','inspire','healLotus'].includes(e.skill);
+ const bit=(shape,c,x,y,z,w,h,d)=>mesh(shape,c,x,y,z,w,h,d,p);
+ const shard=(c,x,y,z,w,h,d)=>bit('gem',c,x,y,z,w,h,d);
+ function segment(c,x1,y1,z1,x2,y2,z2,w){
+  const a=new T.Vector3(x1,y1,z1),b=new T.Vector3(x2,y2,z2),delta=b.clone().sub(a);
+  const m=bit('box',c,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,w,delta.length(),w);
+  m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());
+ }
+ let duration=.42,persist=false;
+ p.position.copy(moving?start:end);p.rotation.y=direction;
+ switch(e.skill){
+ case 'edict':
+  bit('box',0xffcc6c,0,0,0,.33,.34,.12);shard(0xfff2ab,0,.20,0,.18,.19,.16);break;
+ case 'inspire':
+  bit('box',0xa2efbe,0,0,0,.19,.44,.09).rotation.z=-.3;
+  segment(0xffe9ae,-.10,-.12,.06,.06,-.08,.06,.035);break;
+ case 'healLotus':
+  for(let i=0;i<5;i++){const t=i*Math.PI*2/5;shard(0x86f5e9,.14*Math.cos(t),0,.14*Math.sin(t),.18,.24,.16)}
+  for(let i=1;i<=3;i++)shard(0x47bcd3,.06*Math.sin(i),.03*i,-i*.14,.09,.09,.20);
+  duration=.53;break;
+ case 'lastStand':
+  for(let i=0;i<6;i++){const t=i*Math.PI/3;bit('box',0xff734a,.45*Math.sin(t),.08,.45*Math.cos(t),.36,.12,.09).rotation.y=t}
+  duration=3;persist=true;break;
+ case 'shockCharge':
+  shard(0xffdc7b,0,0,-.22,.56,.28,1.38);break;
+ case 'scoutCharge':
+  segment(0xffad49,0,-.28,-.74,0,-.28,.14,.095);segment(0xffd47a,0,-.28,.14,.26,-.23,.35,.08);break;
+ case 'hunter':
+ case 'retaliate':
+  for(const k of [-1,1]){
+   const m=shard(e.skill==='hunter'?0xc394fa:0xff703b,k*.16,.1,0,.16,.89,.23);
+   m.rotation.z=k*(e.skill==='hunter'?.94:.66);
+  }break;
+ case 'ironBody':
+  for(let i=0;i<3;i++)shard(0xffbd4e,(i-1)*.16,.18,.17,.11,.16,.11);break;
+ case 'singleLine':
+  p.position.copy(start).lerp(end,.5);
+  shard(0xd2edff,0,0,0,.11,.12,start.distanceTo(end)*1.6);break;
+ case 'victoryRush':
+  for(let i=0;i<3;i++)shard(0xff8b36,(i-1)*.19,-.63,-i*.12,.12,.31,.12);
+  persist=true;duration=2.5;break;
+ case 'fortress':
+  for(let i=0;i<3;i++)bit('box',0xf2bc59,(i-1)*.25,.05+(i%2)*.17,.35,.24,.17,.13);break;
+ case 'expose':
+ case 'breakSeal':
+  segment(0xcd94ff,-.28,0,0,0,.46,0,.065);
+  segment(0xc085ff,.28,0,0,0,.46,0,.065);
+  if(e.skill==='expose'){segment(0xe4b7ff,-.26,0,0,.19,0,0,.06);persist=true;duration=2.5}
+  else shard(0xe9baff,0,.18,0,.15,.54,.16);
+  break;
+ case 'bridle': case 'frostSteps':
+  for(const k of [-1,1])shard(e.skill==='bridle'?0xfabf70:0xc5efff,k*.22,-.70,.08,.23,.18,.31);
+  persist=true;duration=e.skill==='bridle'?1:1.2;break;
+ case 'frostBurst':
+  for(let i=0;i<7;i++){const t=i*2*Math.PI/7;shard(0xa4eaff,.76*Math.sin(t),-.43,.76*Math.cos(t),.23,.62,.22).rotation.z=-.35*Math.sin(t)}
+  break;
+ }
+ fx.push({p,e,age:0,duration,start,end,moving,persist});
+}
+function animateWeiSkill(f){
+ const t=Math.min(1,f.age/f.duration),target=f.e.recipient,mark=f.e.skill==='expose';
+ if(f.moving){
+  f.end.set(target.x,.86,target.z);f.p.position.lerpVectors(f.start,f.end,t);f.p.position.y+=.35*Math.sin(Math.PI*t);
+ }else if(f.persist){
+  if(!target.hp||(mark&&!(target.exposeUntil>game.elapsed))){f.age=f.duration;return}
+  f.p.position.set(target.x,mark?1.65:.86,target.z);
+  if(f.e.skill==='lastStand')f.p.rotation.y=t*2;
+  if(f.e.skill==='victoryRush')f.p.position.y+=.08*Math.sin(f.age*22);
+ }
+ if(f.e.skill==='breakSeal')f.p.children.forEach((o,i)=>{o.rotation.z=(i-1)*t*1.6});
+ const intro=Math.min(1,.35+t*8),fade=Math.min(1,(1-t)*5);
+ f.p.scale.setScalar(intro*fade);
+}
+
 function displayEvent(e){
+ if(e.kind==='weiSkill'){showWeiSkill(e);return}
  const p=group(scene);
  if(e.kind==='heal'){
   const v=pieces.get(e.target)||piece(e.target);v.hp=Math.min(e.target.max,v.hp+e.amount);
@@ -742,7 +822,7 @@ function animateEffects(dt){
  field.style.setProperty('--shake-x',(wave*1.05).toFixed(2)+'px');field.style.setProperty('--shake-y',(Math.sin(shake*38)*shake*.58).toFixed(2)+'px');
  for(let i=fx.length-1;i>=0;i--){
  const f=fx[i],e=f.e;f.age+=dt;f.p.visible=f.age>=0;if(f.age<0)continue;
- if(e.kind==='deathSmoke'){
+ if(e.kind==='weiSkill'){animateWeiSkill(f)}else if(e.kind==='deathSmoke'){
   f.p.material=smokeFrame(Math.min(19,Math.floor(20*f.age/f.duration)));
  }else if(e.kind==='collapse'){
   for(const shard of f.p.children){
@@ -787,6 +867,7 @@ function aimBallista(launcher,source,target,dt){
  launcher.rotation.y+=T.MathUtils.clamp(shortest,-8*dt,8*dt);
 }
 function pose(v,u,dt){
+ if(u.id===10&&v.body)for(let i=0;i<3;i++)v.body.getObjectByName('tigerScale'+i).visible=i>=(u.ironHits||0);
  if(v.launcher&&u.hp>0)aimBallista(v.launcher,u,u.attackTarget?.hp>0?u.attackTarget:null,dt);
  let x=0,z=0,squash=0;
  if(v.attack){const a=v.attack;a.age+=dt;const t=a.age/a.travel;
@@ -853,7 +934,7 @@ function sync(dt){
    worldPoint.set(u.x,v.y+v.model.position.y,u.z-(u.building?.48:0)).project(camera);
    v.label.style.left=((worldPoint.x+1)*50)+'%';v.label.style.top=((1-worldPoint.y)*50)+'%';
   }
- if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){v.body.rotation.y=Math.atan2(u.facing.x,u.facing.z);if(u.shield&&!v.body.userData.shield){const shield=mesh('round',gold,-.29,.6,.14,.56,.14,.56,v.body);shield.rotation.x=Math.PI/2;v.body.userData.shield=shield}if(v.body.userData.shield)v.body.userData.shield.visible=u.shield;
+ if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){v.body.rotation.y=Math.atan2(u.facing.x,u.facing.z);if(u.shield&&u.id!==51&&!v.body.userData.shield){const shield=mesh('round',gold,-.29,.6,.14,.56,.14,.56,v.body);shield.rotation.x=Math.PI/2;v.body.userData.shield=shield}if(v.body.userData.shield)v.body.userData.shield.visible=u.shield;
  v.body.position.y=u.haste>0?.09*Math.abs(Math.sin(game.time*21)):0}
  }
  for(const [w,p] of windViews)if(!game.winds.includes(w)){scene.remove(p);windViews.delete(w)}

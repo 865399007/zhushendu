@@ -9,7 +9,7 @@ const address = process.argv[2] || Object.values(networkInterfaces()).flat()
 if (!address) throw new Error('未找到局域网地址，请指定电脑的局域网 IPv4 地址。');
 const files = new Map([
   ['/', 'index.html'], ['/index.html', 'index.html'], ['/style.css', 'style.css'], ['/nav-buttons.webp','nav-buttons.webp'], ['/nav-icons.webp','nav-icons.webp'],
-  ['/lobby.js','lobby.js'], ['/game.js', 'game.js'], ['/battle.js', 'battle.js'], ['/campaign-stages.js','campaign-stages.js'],
+  ['/wei-models.js','wei-models.js'], ['/lobby.js','lobby.js'], ['/game.js', 'game.js'], ['/battle.js', 'battle.js'], ['/campaign-stages.js','campaign-stages.js'],
   ['/node_modules/three/build/three.module.js', 'node_modules/three/build/three.module.js']
 ]);
 for(const name of ['formation-hall','formation-units'])files.set('/card-art/'+name+'.webp','card-art/'+name+'.webp');
