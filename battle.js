@@ -267,8 +267,8 @@ function finishExchanges(g){
   for(const id of group)g.engagements.delete(id);
  }
 }
-function weiSkill(g,skill,caster,recipient){
- g.events.push({kind:'weiSkill',skill,caster,recipient});
+function heroSkill(g,skill,caster,recipient){
+ g.events.push({kind:'heroSkill',skill,caster,recipient});
 }
 function strike(g,source,target,kind,power,from,delay,feedback=''){
  if(target.hp<=0)return;
@@ -282,18 +282,18 @@ function strike(g,source,target,kind,power,from,delay,feedback=''){
  if(skill==='fortress'&&target.hp>target.max/2&&melee)reduction+=.15;
  if(skill==='unyielding'&&target.hp<target.max/2)reduction+=.2;
  if(skill==='veteran'&&target.side*target.z>0)reduction+=.1;
- if(skill==='ironBody'&&source&&!['bolt','arrow'].includes(kind)&&(target.ironHits||0)<3){target.ironHits=(target.ironHits||0)+1;reduction+=.2;weiSkill(g,skill,target,target)}
- if(skill==='homeGuard'&&ordinary&&target.homeReady&&target.side*target.z>0){target.homeReady=false;reduction+=.35}
+ if(skill==='ironBody'&&source&&!['bolt','arrow'].includes(kind)&&(target.ironHits||0)<3){target.ironHits=(target.ironHits||0)+1;reduction+=.2;heroSkill(g,skill,target,target)}
+ if(skill==='homeGuard'&&ordinary&&target.homeReady&&target.side*target.z>0){target.homeReady=false;reduction+=.35;heroSkill(g,skill,target,target)}
  const weakened=target.weakenUntil>g.elapsed;
  reduction=Math.max(0,Math.min(.4,reduction)-(weakened?.15:0));
  const marked=!blocked&&!weakened&&target.exposeUntil>g.elapsed&&source!==target.exposedBy;
  if(reduction>0&&!feedback)feedback='减伤';
  if(marked&&!feedback)feedback='集火';
  const incoming=Math.max(0,Math.round(power*(1-reduction)*(marked?1.2:1)));
- if(marked){weiSkill(g,'breakSeal',target.exposedBy,target);target.exposeUntil=0}
+ if(marked){heroSkill(g,'breakSeal',target.exposedBy,target);target.exposeUntil=0}
  const damage=blocked?0:Math.min(incoming,target.hp);
  g.observeStrike?.({source,target,playIndex:source?.playIndex??g.spellPlay,kind,damage,overflow:blocked?0:incoming-damage,absorbed:blocked?incoming:0});
- if(blocked){target.shield=false;if(skill==='fortress')weiSkill(g,skill,target,target)}
+ if(blocked){target.shield=false;if(target.peachShield){target.peachShield=false;heroSkill(g,'leafBreak',target,target)}if(skill==='fortress')heroSkill(g,skill,target,target)}
  if(!g.horde)trackExchange(g,source,target);
  target.hp-=damage;
  if(target.role==='focus'&&kind==='bolt'&&source===null&&g.interrupting){target.lock=null;target.attackTarget=null;target.focusHits=0}
@@ -304,16 +304,16 @@ function strike(g,source,target,kind,power,from,delay,feedback=''){
  }
  g.events.push({kind,source,target,from,to:point(target),side:-target.side,stage:source?.role==='focus'?(source.focusHits<=2?0:source.focusHits<=4?1:2):0,delay,damage,hp:target.hp,blocked,feedback});
  if(damage>0&&target.hp>0&&!target.lowTriggered){
-  if(skill==='lastStand'&&target.hp<target.max*.5){target.lowTriggered=true;target.guardUntil=g.elapsed+3;target.guardRate=.2;weiSkill(g,skill,target,target)}
-  if(skill==='desperate'&&target.hp<target.max*.4){target.lowTriggered=true;target.rushUntil=g.elapsed+3}
+  if(skill==='lastStand'&&target.hp<target.max*.5){target.lowTriggered=true;target.guardUntil=g.elapsed+3;target.guardRate=.2;heroSkill(g,skill,target,target)}
+  if(skill==='desperate'&&target.hp<target.max*.4){target.lowTriggered=true;target.rushUntil=g.elapsed+3;heroSkill(g,skill,target,target)}
  }
  if(skill==='retaliate'&&melee&&damage>0){
   target.meleeHits=(target.meleeHits||0)+1;
-  if(target.meleeHits%3===0){weiSkill(g,skill,target,source);strike(g,target,source,'hit',target.dmg*.6,point(target),0,'反击')}
+  if(target.meleeHits%3===0){heroSkill(g,skill,target,source);strike(g,target,source,'hit',target.dmg*.6,point(target),0,'反击')}
  }
  if(target.hp===0&&damage>0){
   if(g.horde&&target.side===-1){g.horde.kills++;g.horde.xp+=target.elite?4:1}
-  if(source&&mobile(source)&&!target.building&&!target.stationary&&['victoryRush','raider'].includes(source.ability)) {source.rushUntil=g.elapsed+2.5;if(source.ability==='victoryRush')weiSkill(g,'victoryRush',source,source)}
+  if(source&&mobile(source)&&!target.building&&!target.stationary&&['victoryRush','raider'].includes(source.ability)) {source.rushUntil=g.elapsed+2.5;if(source.ability==='victoryRush')heroSkill(g,'victoryRush',source,source)}
   if(skill==='lastBlast')for(const foe of g.units.filter(v=>mobile(v)&&v.side!==target.side&&distance(v,target)<=1.5))strike(g,target,foe,'bolt',80*target.factor,point(target),0,'爆裂');
  }
  return damage;
@@ -360,12 +360,13 @@ function enter(g,c){
  if(!['edict','inspire','command','benevolence'].includes(skill))return;
  const allies=nearAllies(g,c,2.5).filter(v=>v!==c).sort((a,b)=>distance(a,c)-distance(b,c)).slice(0,skill==='benevolence'?2:3);
  if(allies.length||skill==='benevolence')g.events.push({kind:'support',to:point(c),ability:skill,source:c});
+ if(skill==='benevolence'){c.peachShield=true;heroSkill(g,skill,c,c)}
  for(const ally of allies){
-  if(skill==='edict'||skill==='inspire')weiSkill(g,skill,c,ally);
+  if(skill==='edict'||skill==='inspire')heroSkill(g,skill,c,ally);
   if(skill==='edict'){ally.edictUntil=g.elapsed+3}
   if(skill==='inspire')ally.inspireUntil=g.elapsed+3;
   if(skill==='command')ally.commandUntil=g.elapsed+3;
-  if(skill==='benevolence')ally.shield=true;
+  if(skill==='benevolence'){ally.shield=true;ally.peachShield=true;heroSkill(g,skill,c,ally)}
  }
 }
 export function downwind(g,u){return (u.id===2||u.id===7)&&g.winds.some(w=>w.side===u.side&&distance(u,w)<=3)}
@@ -397,8 +398,8 @@ function attack(g,u,target,enemies){
  const charge={shockCharge:1.7,scoutCharge:1.6,spearCharge:1.8,westCharge:1.7,raider:1.6,charge:1.8};
  const first=!u.used;
  if(first&&charge[skill]){mult=charge[skill];u.used=true}
- if(skill==='thirdAmbush'&&first&&ranged||skill==='ambush'&&first&&mobile(target)&&target.hp<target.max/2){mult=1.6;u.used=true}
- if(skill==='sniper'&&distance(u,target)>=3.5)mult=1.5;
+ if(skill==='thirdAmbush'&&first&&ranged||skill==='ambush'&&first&&mobile(target)&&target.hp<target.max/2){mult=1.6;u.used=true;if(skill==='ambush')heroSkill(g,skill,u,target)}
+ if(skill==='sniper'&&distance(u,target)>=3.5){mult=1.5;heroSkill(g,skill,u,target)}
  if(skill==='hunter'&&ranged)mult=1.35;
  if(skill==='quickCombo'&&count%2===0)mult=1.35;
  if(u.id===8&&ranged){mult=1.5;feedback='切后排'}
@@ -409,7 +410,8 @@ function attack(g,u,target,enemies){
  if(perks)mult*=1+.15*(perks.forge||0);
  const hit=strike(g,u,target,kind,u.dmg*mult,point(u),0,feedback);
  if(!u.hp)return;
- if((first&&['scoutCharge','shockCharge'].includes(skill))||(skill==='hunter'&&ranged)||skill==='singleLine'||(skill==='frostBurst'&&third))weiSkill(g,skill,u,target);
+ if((first&&['scoutCharge','shockCharge','spearCharge','westCharge'].includes(skill))||(skill==='hunter'&&ranged)||['singleLine','doubleLine','sweep'].includes(skill)||(skill==='frostBurst'&&third))heroSkill(g,skill,u,target);
+ if(skill==='desperate'&&u.rushUntil>g.elapsed)heroSkill(g,'ringSlash',u,target);
  if(perks&&kind==='shot'&&hit){
   if(perks.frost)target.slow=Math.max(target.slow||0,1+.3*(perks.frost-1));
   if(perks.pierce)for(const foe of lineVictims(u,target,enemies,2,1))strike(g,u,foe,kind,u.dmg*(.35+.15*perks.pierce),point(target),.05,'贯穿');
@@ -422,27 +424,32 @@ function attack(g,u,target,enemies){
   if(u.id===33||skill==='pike'&&brace)target.slow=Math.max(target.slow||0,1.2);
   if(brace&&skill==='shortPike')slowTarget(g,target,.25,1);
   if(first&&skill==='shockCharge')slowTarget(g,target,.3,1.5);
-  if(first&&ranged&&skill==='scoutCharge'){slowTarget(g,target,.2,1);weiSkill(g,'bridle',u,target)}
-  if(first&&ranged&&skill==='westCharge')slowTarget(g,target,.25,1.2);
+  if(first&&ranged&&skill==='scoutCharge'){slowTarget(g,target,.2,1);heroSkill(g,'bridle',u,target)}
+  if(first&&ranged&&skill==='westCharge'){slowTarget(g,target,.25,1.2);heroSkill(g,'sandTether',u,target)}
  }
  if(third&&hit&&target.hp){
-  if(skill==='expose'){target.exposedBy=u;target.exposeUntil=g.elapsed+2.5;weiSkill(g,skill,u,target)}
-  if(skill==='weaken')target.weakenUntil=g.elapsed+2;
+  if(skill==='expose'){target.exposedBy=u;target.exposeUntil=g.elapsed+2.5;heroSkill(g,skill,u,target)}
+  if(skill==='weaken'){target.weakenUntil=g.elapsed+2;heroSkill(g,skill,u,target)}
   if(skill==='burn'){target.burnSource=u;target.burnTicks=2;target.burnNext=g.elapsed+1}
  }
  const area=skill==='sweep'?[1.4,.65]:u.id===21?[1.5,.7]:third&&skill==='fireBurst'?[1.5,.65]:third&&skill==='frostBurst'?[1.3,.5]:null;
  if(area)for(const foe of enemies)if(foe!==target&&foe.hp&&distance(foe,target)<=area[0]){
   strike(g,u,foe,kind,u.dmg*area[1],point(u),0,'溅射');
-  if(skill==='frostBurst'&&mobile(foe)){slowTarget(g,foe,.25,1.2);weiSkill(g,'frostSteps',u,foe)}
+  if(skill==='sweep')heroSkill(g,'jadeSlash',u,foe);
+  if(skill==='frostBurst'&&mobile(foe)){slowTarget(g,foe,.25,1.2);heroSkill(g,'frostSteps',u,foe)}
  }
- if(third&&hit&&skill==='formationSlow')for(const foe of enemies)if(mobile(foe)&&distance(foe,target)<=1.2)slowTarget(g,foe,.25,1.5);
+ if(third&&hit&&skill==='formationSlow'){
+  heroSkill(g,skill,u,target);
+  for(const foe of enemies)if(mobile(foe)&&distance(foe,target)<=1.2){slowTarget(g,foe,.25,1.5);heroSkill(g,'formationMark',u,foe)}
+ }
  if(skill==='singleLine'||skill==='doubleLine')for(const foe of lineVictims(u,target,enemies,1.5,skill==='singleLine'?1:2)){
   strike(g,u,foe,kind,u.dmg*.55,point(u),0,'贯穿');
-  if(skill==='singleLine')weiSkill(g,'singleLine',u,foe);
+  heroSkill(g,skill==='singleLine'?skill:'pierceMark',u,foe);
  }
  if(third&&['secondBolt','repeatArrow'].includes(skill)){
   const alternate=nearest(u,enemies.filter(v=>v!==target&&v.hp&&distance(u,v)<=u.range));
   const foe=skill==='repeatArrow'&&target.hp?target:alternate;
+  if(foe&&skill==='secondBolt')heroSkill(g,skill,u,foe);
   if(foe)strike(g,u,foe,kind,u.dmg*(skill==='repeatArrow'?.5:.7),point(u),0,'副箭');
  }
  if(skill==='kite')slide(g,u,0,.35*u.side);
@@ -482,12 +489,12 @@ function act(g,u,dt){
  if(u.push){let n=Math.min(u.push.left,dt*5);slide(g,u,u.push.x*n,u.push.z*n);u.push.left-=n;if(u.push.left<.001)u.push=null;return}
  if(u.ability==='roar'&&!u.used){
  const hits=enemies.filter(v=>{let d=distance(u,v);return !v.stationary&&d<=2&&((v.x-u.x)*u.facing.x+(v.z-u.z)*u.facing.z)>=d*.5});
- if(hits.length){u.used=true;g.events.push({kind:'roar',to:point(u)});for(const v of hits.sort((a,b)=>distance(u,a)-distance(u,b)).slice(0,2)){const d=distance(u,v)||1;v.push={x:(v.x-u.x)/d,z:(v.z-u.z)/d,left:1.2}}}
+ if(hits.length){u.used=true;heroSkill(g,'roarWave',u,{x:u.x+u.facing.x,z:u.z+u.facing.z});g.events.push({kind:'roar',to:point(u)});for(const v of hits.sort((a,b)=>distance(u,a)-distance(u,b)).slice(0,2)){heroSkill(g,'roarDust',u,v);const d=distance(u,v)||1;v.push={x:(v.x-u.x)/d,z:(v.z-u.z)/d,left:1.2}}}
  }
  }
  if(['heal','twinHeal','fieldHeal'].includes(u.ability)&&u.cd<=0){
   const allies=g.units.filter(v=>v!==u&&!v.stationary&&v.side===u.side&&v.hp>0&&v.hp<v.max&&distance(u,v)<=2.8).sort((a,b)=>a.hp/a.max-b.hp/b.max||distance(u,a)-distance(u,b)).slice(0,u.ability==='twinHeal'?2:1);
-  if(allies.length){for(const ally of allies){restore(g,ally,(u.ability==='twinHeal'?24:u.ability==='fieldHeal'?30:32)*u.factor,u);if(u.ability==='twinHeal')weiSkill(g,'healLotus',u,ally)}u.cd=u.hero?1.8:u.interval;return}
+  if(allies.length){for(const ally of allies){restore(g,ally,(u.ability==='twinHeal'?24:u.ability==='fieldHeal'?30:32)*u.factor,u);if(u.ability==='twinHeal')heroSkill(g,'healLotus',u,ally)}u.cd=u.hero?1.8:u.interval;return}
  }
  let targets=(u.building||u.stationary)?enemies:enemies.concat(g.buildings.filter(v=>v.side!==u.side&&v.hp>0));
  if(u.structuresOnly){
