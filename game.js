@@ -1,4 +1,4 @@
-import {weiModel} from './wei-models.js';
+import {heroModel} from './hero-models.js';
 import {stages} from './campaign-stages.js';
 import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=balance12';
 import * as T from './node_modules/three/build/three.module.js';
@@ -344,7 +344,7 @@ function skyFalcon(u,parent){
 }
 
 function soldier(u,p){
- if(u.hero&&u.civilization==='魏')return weiModel(T,u,p,tint(u.side));
+ if(u.hero&&['魏','蜀'].includes(u.civilization))return heroModel(T,u,p,tint(u.side));
  if(u.hero)return expansionModel(u,p);
  if(u.id>=40||u.troop)return expansionModel(u,p);
  if(u.stationary)return emplacement(u,p);
@@ -615,10 +615,10 @@ function showNumber(e){
  el.textContent=e.blocked?'格挡':(e.feedback?e.feedback+' ':'')+'−'+e.damage;numberLayer.append(el);
  numbers.push({el,target:e.target,age:0,offset:[0,-13,13][numberIndex++%3]});
 }
-function showWeiSkill(e){
+function showHeroSkill(e){
  const p=group(scene),a=e.caster,b=e.recipient;
  const start=new T.Vector3(a.x,1.05,a.z),end=new T.Vector3(b.x,.86,b.z);
- const direction=Math.atan2(b.x-a.x,b.z-a.z),moving=['edict','inspire','healLotus'].includes(e.skill);
+ const direction=Math.atan2(b.x-a.x,b.z-a.z),moving=['edict','inspire','healLotus','sniper','secondBolt'].includes(e.skill);
  const bit=(shape,c,x,y,z,w,h,d)=>mesh(shape,c,x,y,z,w,h,d,p);
  const shard=(c,x,y,z,w,h,d)=>bit('gem',c,x,y,z,w,h,d);
  function segment(c,x1,y1,z1,x2,y2,z2,w){
@@ -629,6 +629,50 @@ function showWeiSkill(e){
  let duration=.42,persist=false;
  p.position.copy(moving?start:end);p.rotation.y=direction;
  switch(e.skill){
+ case 'benevolence': case 'leafBreak':
+  for(const k of [-1,1])shard(e.skill==='leafBreak'?0xc8ffd4:0x62de97,k*.16,.12,.30,.23,.55,.12).rotation.z=-k*.48;
+  break;
+ case 'sweep': case 'roarWave':
+  if(e.skill==='roarWave')p.position.copy(start);
+  for(const r of (e.skill==='sweep'?[1.08]:[.85,1.55])){
+   for(let i=0;i<6;i++){
+    const a=-1.26+i*.42,b=a+.42;
+    segment(e.skill==='sweep'?0x61f5b4:0xffbb56,r*Math.sin(a),-.27,r*Math.cos(a),r*Math.sin(b),-.27,r*Math.cos(b),.11);
+   }
+  }break;
+ case 'jadeSlash': case 'ringSlash': case 'ambush':
+  shard(e.skill==='jadeSlash'?0xa7ffcb:e.skill==='ringSlash'?0xff6752:0xffbe59,0,.08,.04,.13,.90,.16).rotation.z=-.82;
+  if(e.skill==='ambush')shard(0x276c50,-.22,0,-.42,.28,.65,.25).rotation.z=-.82;
+  break;
+ case 'spearCharge': case 'doubleLine':
+  p.position.copy(start).lerp(end,.5);
+  shard(e.skill==='spearCharge'?0xe2f7ff:0x63f1cb,0,0,0,.09,.12,start.distanceTo(end)*1.75);break;
+ case 'formationSlow':
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4+.055,b=(i+1)*Math.PI/4-.055;
+   segment(0x73ece0,1.2*Math.sin(a),-.57,1.2*Math.cos(a),1.2*Math.sin(b),-.57,1.2*Math.cos(b),.07);
+  }duration=.72;break;
+ case 'formationMark': case 'sandTether': case 'roarDust':
+  for(const k of [-1,1])shard(e.skill==='formationMark'?0x60d5bd:e.skill==='sandTether'?0xffcb67:0xbf9265,k*.24,-.56,-.08,.19,.14,.41).rotation.y=k*.5;
+  persist=e.skill!=='roarDust';duration=e.skill==='formationMark'?1.5:e.skill==='sandTether'?1.2:.34;break;
+ case 'sniper': case 'secondBolt':
+  shard(e.skill==='sniper'?0xffe58c:0xd89753,0,0,0,.13,.13,e.skill==='sniper'?.95:.47);
+  bit('box',e.skill==='sniper'?0xfff3c5:0x837352,0,0,-.30,.05,.05,.57);duration=.28;break;
+ case 'westCharge':
+  for(let i=-2;i<=2;i++)shard(0xffc765,i*.13,.03*Math.abs(i),-.17*Math.abs(i),.16,.29,.88).rotation.y=i*.22;
+  break;
+ case 'desperate':
+  for(let i=0;i<3;i++)bit('round',0xff5539,.34,.22+i*.18,.20,.18,.07,.18);
+  duration=3;persist=true;break;
+ case 'pierceMark':
+  segment(0x95ffd9,-.17,0,.06,0,.28,.06,.06);segment(0x95ffd9,0,.28,.06,.17,0,.06,.06);break;
+ case 'weaken':
+  shard(0xf3bf57,0,.60,0,.50,.54,.12);
+  segment(0x5e394d,-.09,.81,.09,.05,.62,.09,.055);segment(0x5e394d,.05,.62,.09,-.04,.43,.09,.055);
+  duration=2;persist=true;break;
+ case 'homeGuard':
+  for(let i=0;i<4;i++)bit('box',0xb8aa83,(i-1.5)*.21,-.43,.38,.18,.23,.19).rotation.z=(i-1.5)*.42;
+  break;
  case 'edict':
   bit('box',0xffcc6c,0,0,0,.33,.34,.12);shard(0xfff2ab,0,.20,0,.18,.19,.16);break;
  case 'inspire':
@@ -677,7 +721,7 @@ function showWeiSkill(e){
  }
  fx.push({p,e,age:0,duration,start,end,moving,persist});
 }
-function animateWeiSkill(f){
+function animateHeroSkill(f){
  const t=Math.min(1,f.age/f.duration),target=f.e.recipient,mark=f.e.skill==='expose';
  if(f.moving){
   f.end.set(target.x,.86,target.z);f.p.position.lerpVectors(f.start,f.end,t);f.p.position.y+=.35*Math.sin(Math.PI*t);
@@ -687,13 +731,14 @@ function animateWeiSkill(f){
   if(f.e.skill==='lastStand')f.p.rotation.y=t*2;
   if(f.e.skill==='victoryRush')f.p.position.y+=.08*Math.sin(f.age*22);
  }
+ if(f.e.skill==='leafBreak'||f.e.skill==='homeGuard')f.p.children.forEach((o,i)=>{o.position.x+=(i-(f.p.children.length-1)/2)*.007;o.rotation.z+=.02});
  if(f.e.skill==='breakSeal')f.p.children.forEach((o,i)=>{o.rotation.z=(i-1)*t*1.6});
  const intro=Math.min(1,.35+t*8),fade=Math.min(1,(1-t)*5);
  f.p.scale.setScalar(intro*fade);
 }
 
 function displayEvent(e){
- if(e.kind==='weiSkill'){showWeiSkill(e);return}
+ if(e.kind==='heroSkill'){showHeroSkill(e);return}
  const p=group(scene);
  if(e.kind==='heal'){
   const v=pieces.get(e.target)||piece(e.target);v.hp=Math.min(e.target.max,v.hp+e.amount);
@@ -822,7 +867,7 @@ function animateEffects(dt){
  field.style.setProperty('--shake-x',(wave*1.05).toFixed(2)+'px');field.style.setProperty('--shake-y',(Math.sin(shake*38)*shake*.58).toFixed(2)+'px');
  for(let i=fx.length-1;i>=0;i--){
  const f=fx[i],e=f.e;f.age+=dt;f.p.visible=f.age>=0;if(f.age<0)continue;
- if(e.kind==='weiSkill'){animateWeiSkill(f)}else if(e.kind==='deathSmoke'){
+ if(e.kind==='heroSkill'){animateHeroSkill(f)}else if(e.kind==='deathSmoke'){
   f.p.material=smokeFrame(Math.min(19,Math.floor(20*f.age/f.duration)));
  }else if(e.kind==='collapse'){
   for(const shard of f.p.children){
@@ -934,7 +979,13 @@ function sync(dt){
    worldPoint.set(u.x,v.y+v.model.position.y,u.z-(u.building?.48:0)).project(camera);
    v.label.style.left=((worldPoint.x+1)*50)+'%';v.label.style.top=((1-worldPoint.y)*50)+'%';
   }
- if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){v.body.rotation.y=Math.atan2(u.facing.x,u.facing.z);if(u.shield&&u.id!==51&&!v.body.userData.shield){const shield=mesh('round',gold,-.29,.6,.14,.56,.14,.56,v.body);shield.rotation.x=Math.PI/2;v.body.userData.shield=shield}if(v.body.userData.shield)v.body.userData.shield.visible=u.shield;
+ if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){v.body.rotation.y=Math.atan2(u.facing.x,u.facing.z);if(u.peachShield&&!v.body.userData.leaf){
+  const leaf=mesh('gem',0x64c892,-.31,.73,.38,.42,.58,.13,v.body);leaf.rotation.z=-.28;v.body.userData.leaf=leaf;
+ }if(v.body.userData.leaf)v.body.userData.leaf.visible=!!(u.peachShield&&u.shield);
+ if(u.homeReady&&!v.body.userData.rampart){
+  const stones=group(v.body);for(let i=-1;i<=1;i++)mesh('box',0x978d76,i*.23,.16,.39,.21,i===0?.32:.21,.16,stones);v.body.userData.rampart=stones;
+ }if(v.body.userData.rampart)v.body.userData.rampart.visible=!!u.homeReady;
+ if(u.shield&&!u.peachShield&&u.id!==51&&!v.body.userData.shield){const shield=mesh('round',gold,-.29,.6,.14,.56,.14,.56,v.body);shield.rotation.x=Math.PI/2;v.body.userData.shield=shield}if(v.body.userData.shield)v.body.userData.shield.visible=u.shield&&!u.peachShield;
  v.body.position.y=u.haste>0?.09*Math.abs(Math.sin(game.time*21)):0}
  }
  for(const [w,p] of windViews)if(!game.winds.includes(w)){scene.remove(p);windViews.delete(w)}
