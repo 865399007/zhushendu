@@ -58,7 +58,7 @@ console.log('62-card roster, siege routes on all maps, delayed rain and focus re
  save.levels[74]=0;save.copies[74]=4;
  save.levels.length=110;save.copies.length=110;
  save.levels[1]=3;save.copies[1]=7;save.jade=40;
- delete save.starterDeckRevision;
+ delete save.starterDeckRevision;delete save.activePreset;delete save.decks;
  save.deck=[0,2,3,4,6,10,20,22];
  const before=[...save.deck];
  const {profile}=transact(db,key,{action:'state'});
@@ -70,6 +70,14 @@ console.log('62-card roster, siege routes on all maps, delayed rain and focus re
  const custom=[0,2,3,4,69,70,75,81];
  transact(db,key,{action:'deck',deck:custom});
  assert.deepEqual(transact(db,key,{action:'state'}).profile.deck,custom);
+ const fifth=transact(db,key,{action:'selectPreset',next:4}).profile;
+ assert.equal(fifth.activePreset,4);assert.deepEqual(fifth.deck,before);
+ assert.deepEqual(battle(fifth).teams[1].hand,before.slice(0,4));
+ const alternate=before.slice().reverse();
+ const first=transact(db,key,{action:'selectPreset',next:0,preset:4,deck:alternate}).profile;
+ assert.deepEqual(first.deck,custom);assert.deepEqual(first.decks[4],alternate);
+ assert.throws(()=>transact(db,key,{action:'selectPreset',next:5}));
+ assert.equal(transact(db,key,{action:'state'}).profile.activePreset,0);
  assert.deepEqual(battle().teams[1].hand,[59,81,113,111]);
 }
 {

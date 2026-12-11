@@ -4,6 +4,7 @@ const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'}
 
 const fail=m=>{throw Error(m)};
 function publicPlayer(p){return {id:p.id,name:p.name,trophies:p.trophies,online:Date.now()-p.seen<90000}}
+const validPreset=i=>Number.isInteger(i)&&i>=0&&i<5;
 const prices={single:10,ten:90,refresh:2};
 const maxDailyRefresh=5;
 const refreshCost=round=>prices.refresh*(Math.max(0,Math.min(maxDailyRefresh-1,round))+1);
@@ -24,7 +25,7 @@ function giveCard(p,id,count){
 }
 function view(db,p){
  const {day,round,offers,bought}=p.market;
- return {...publicPlayer(p),campaignCleared:p.campaignCleared||[],coins:p.coins,jade:p.jade,deck:p.deck,levels:p.levels,copies:p.copies,wins:p.wins,chests:p.chests,offers,bought,day,round,prices:{...prices,refresh:refreshCost(round)},refreshLimit:maxDailyRefresh,refreshRemaining:Math.max(0,maxDailyRefresh-round),guild:p.guild,
+ return {...publicPlayer(p),campaignCleared:p.campaignCleared||[],coins:p.coins,jade:p.jade,deck:p.deck,activePreset:p.activePreset,decks:p.decks,levels:p.levels,copies:p.copies,wins:p.wins,chests:p.chests,offers,bought,day,round,prices:{...prices,refresh:refreshCost(round)},refreshLimit:maxDailyRefresh,refreshRemaining:Math.max(0,maxDailyRefresh-round),guild:p.guild,
  guilds:Object.values(db.guilds).map(g=>({...g,members:Object.values(db.players).filter(a=>a.guild===g.id).map(publicPlayer)})),
  friends:p.friends.map(id=>Object.values(db.players).find(a=>a.id===id)).filter(Boolean).map(publicPlayer),
  ranking:Object.values(db.players).sort((a,b)=>b.trophies-a.trophies).slice(0,30).map(publicPlayer)};
@@ -34,7 +35,17 @@ function act(db,p,a,token){
  switch(a.action){
  case 'state':break;
  case 'name':{const name=String(a.name||'').trim().slice(0,12);if(!name)fail('请输入名字');p.name=name;break}
- case 'deck':if(!Array.isArray(a.deck)||a.deck.length!==8||new Set(a.deck).size!==8||!a.deck.every(i=>isActiveCard(i)&&p.levels[i]>0))fail('请选择八张已获得的牌');p.deck=a.deck;break;
+ case 'deck':
+ case 'selectPreset':{
+  const slot=a.preset===undefined?p.activePreset:a.preset;
+  const next=a.action==='selectPreset'?a.next:slot;
+  if(!validPreset(slot)||!validPreset(next))fail('请选择 1 至 5 号卡组');
+  if(a.action==='deck'||a.deck!==undefined){
+   if(!Array.isArray(a.deck)||a.deck.length!==8||new Set(a.deck).size!==8||!a.deck.every(i=>isActiveCard(i)&&p.levels[i]>0))fail('请选择八张已获得的牌');
+   p.decks[slot]=a.deck.slice();
+  }
+  p.activePreset=next;p.deck=p.decks[next];break;
+ }
  case 'buy':
  case 'refresh':{
   const market=p.market;
@@ -102,6 +113,8 @@ export function transact(db,key,a,token){
  p.copies??=[];
  for(const {id} of activeCards){p.levels[id]??=0;p.copies[id]??=0}
  p.deck=repairDeck(p.deck,p.levels);
+ if(!validPreset(p.activePreset))p.activePreset=0;
+ p.decks=Array.from({length:5},(_,i)=>i===p.activePreset?p.deck:repairDeck(p.decks?.[i]??p.deck,p.levels));
  p.starterDeckRevision=1;
  const day=today();if(p.market?.day!==day)restock(p,day);
  else{
