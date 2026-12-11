@@ -1,5 +1,5 @@
-import {canEnterStage,stageById} from './campaign-stages.js?v=be76e5061470';
-import {cards,activeCards,isActiveCard,starterDeck,repairDeck,startsUnlocked} from './battle.js?v=be76e5061470';
+import {canEnterStage,stageById} from './campaign-stages.js?v=4e2e4bd13887';
+import {cards,activeCards,isActiveCard,starterDeck,repairDeck,startsUnlocked} from './battle.js?v=4e2e4bd13887';
 const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Shanghai'});
 
 const fail=m=>{throw Error(m)};

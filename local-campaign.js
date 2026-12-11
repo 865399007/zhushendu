@@ -1,4 +1,4 @@
-import {transact} from './campaign-rules.js?v=be76e5061470';
+import {transact} from './campaign-rules.js?v=4e2e4bd13887';
 const storageKey='zhushendu.campaign.v1';
 export async function localRequest(action,data,secret){
  const update=()=>{
