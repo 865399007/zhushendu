@@ -1,7 +1,7 @@
-import {heroModel,isNeutralModel,paintMaterial} from './hero-models.js?v=4e2e4bd13887';
-import {stages} from './campaign-stages.js?v=4e2e4bd13887';
-import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=4e2e4bd13887';
-import * as T from './three.module.js?v=4e2e4bd13887';
+import {heroModel,isNeutralModel,paintMaterial} from './hero-models.js?v=31c106f3169b';
+import {stages} from './campaign-stages.js?v=31c106f3169b';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=31c106f3169b';
+import * as T from './three.module.js?v=31c106f3169b';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -15,7 +15,7 @@ sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1024,1024);
 sun.shadow.normalBias=.018;sun.shadow.bias=-.00035;scene.add(sun);
 const geo={},materials={};
 function mesh(shape,color,x,y,z,w,h,d,parent=scene){
- const geometries={roof:()=>new T.CylinderGeometry(.28,.76,1,4,1,false,Math.PI/4),disc:()=>new T.CylinderGeometry(.5,.5,1,32),diamond:()=>new T.CylinderGeometry(.65,.65,1,4),box:()=>new T.BoxGeometry(),round:()=>new T.CylinderGeometry(.5,.62,1,8),gem:()=>new T.OctahedronGeometry(.66),cone:()=>new T.ConeGeometry(.65,1,6),ball:()=>new T.IcosahedronGeometry(.5,0)};
+ const geometries={brickBase:()=>brickFaces(-.5,-.29,.07,0),brickWall:()=>brickFaces(-.29,.24,0,0),brickLip:()=>brickFaces(.24,.5,0,.075,true),roof:()=>new T.CylinderGeometry(.28,.76,1,4,1,false,Math.PI/4),disc:()=>new T.CylinderGeometry(.5,.5,1,32),diamond:()=>new T.CylinderGeometry(.65,.65,1,4),box:()=>new T.BoxGeometry(),round:()=>new T.CylinderGeometry(.5,.62,1,8),gem:()=>new T.OctahedronGeometry(.66),cone:()=>new T.ConeGeometry(.65,1,6),ball:()=>new T.IcosahedronGeometry(.5,0)};
  const obj=new T.Mesh(geo[shape]??=geometries[shape](),materials[color]??=paintMaterial(T,{color}));
  obj.position.set(x,y,z);obj.scale.set(w,h,d);parent.add(obj);return obj;
 }
@@ -222,7 +222,7 @@ function terrain(arena){
  for(const side of [-1,1])islandBank(root,arena,side,palette);
  terrainCache.set(arena,root);return root;
 }
-import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=4e2e4bd13887';
+import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=31c106f3169b';
 const tint=s=>s===1?teamBlue:teamRed;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -305,11 +305,34 @@ function bakeFortMesh(parts){
   fortFragments.set(geometry,fragments);
   return new T.Mesh(geometry,paintMaterial(T,{vertexColors:true,side:T.DoubleSide}));
 }
+// A cut-corner brick has three broad painted planes, legible at battle-camera scale.
+function brickFaces(lower,upper,lowerInset,upperInset,cap=false){
+ const vertices=[];
+ const ring=(y,inset)=>{
+  const r=.5-inset,k=.075;
+  return [[-r+k,y,-r],[-r,y,-r+k],[-r,y,r-k],[-r+k,y,r],
+   [r-k,y,r],[r,y,r-k],[r,y,-r+k],[r-k,y,-r]];
+ };
+ const a=ring(lower,lowerInset),b=ring(upper,upperInset);
+ for(let i=0;i<8;i++){
+  const j=(i+1)%8;vertices.push(...a[i],...a[j],...b[i],...a[j],...b[j],...b[i]);
+  if(cap)vertices.push(0,upper,0,...b[i],...b[j]);
+ }
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.computeVertexNormals();return g;
+}
 function building(b,parent){
  const key=(b.core?'keep':'tower')+b.side;
  if(!fortModels.has(key)){
   const parts=new T.Group(),launcherParts=new T.Group();
-  const stones=[0xa29488,0x92857f,0xb4a79a,0x998e87],mortar=0x514b51;
+  const stones=[0xa59ba3,0x998d96,0xb9aead,0xa99d9a],mortar=0x695967;
+  function brick(color,x,y,z,w,h,d){
+   const shade=new T.Color(color).lerp(new T.Color(0x665569),.53).getHex();
+   const light=new T.Color(color).lerp(new T.Color(0xf1d9b9),.40).getHex();
+   mesh('brickBase',shade,x,y,z,w,h,d,parts);
+   mesh('brickWall',color,x,y,z,w,h,d,parts);
+   mesh('brickLip',light,x,y,z,w,h,d,parts);
+  }
   const wood=0x885a41,darkWood=0x5d4035,bronze=0xc39754,brass=0xe0b96d;
   const cloth=tint(b.side),tile=b.side===1?0x284e87:0x883b38;
   const box=(color,x,y,z,w,h,d)=>mesh('box',color,x,y,z,w,h,d,parts);
@@ -339,22 +362,22 @@ function building(b,parent){
    const block=width/count,edge=width/2-block/2;
    for(const sign of [-1,1])for(let i=0;i<count;i++){
     const at=(i-(count-1)/2)*block,color=stones[(i+row+(sign+1))%4];
-    if(!gate||sign<0||Math.abs(at)>.36)box(color,at,y,sign*edge,block-.014,height,block-.012);
-    if(i>0&&i<count-1)box(color,sign*edge,y,at,block-.012,height,block-.014);
+    if(!gate||sign<0||Math.abs(at)>.36)brick(color,at,y,sign*edge,block-.024,height,block-.024);
+    if(i>0&&i<count-1)brick(color,sign*edge,y,at,block-.024,height,block-.024);
    }
   }
   if(b.core){
    box(mortar,0,.12,0,2.96,.24,2.96);
    box(0x756960,0,.74,0,2.35,.40,2.35);
-   for(let row=0;row<4;row++)stoneCourse(.21+row*.24,3.02-row*.08,.233,row%2?9:8,row,true);
+   for(let row=0;row<4;row++)stoneCourse(.21+row*.24,3.02-row*.08,.227,row%2?7:6,row,true);
    for(const side of [-1,1]){
     for(let i=-2;i<=2;i++){
-     box(stones[2],side*1.31,1.10,i*.41,.22,.18,.25);
-     if(side<0||i)box(stones[2],i*.41,1.10,side*1.31,.25,.18,.22);
+     brick(stones[2],side*1.31,1.10,i*.41,.22,.18,.25);
+     if(side<0||i)brick(stones[2],i*.41,1.10,side*1.31,.25,.18,.22);
     }
     for(const end of [-1,1]){
      const x=side*1.22,z=end*1.22;
-     box(stones[1],x,.86,z,.50,.65,.50);
+     brick(stones[1],x,.86,z,.50,.65,.50);
      box(wood,x,1.32,z,.45,.39,.45);
      for(const face of [-1,1]){
       box(darkWood,x,1.36,z+face*.229,.28,.14,.018);
@@ -375,7 +398,7 @@ function building(b,parent){
    for(const k of [-1,1]){
     box(wood,k*.22,.51,1.365,.43,.84,.10);
     for(let j=0;j<3;j++)box(bronze,k*.21,.31+j*.18,1.428,.045,.045,.025);
-    box(stones[2],k*.49,.55,1.39,.17,1.0,.22);
+    brick(stones[2],k*.49,.55,1.39,.17,1.0,.22);
     const poleX=k*1.25;box(wood,poleX,1.94,-1.23,.036,.77,.036);
     box(cloth,poleX+k*.14,2.19,-1.23,.28,.20,.025);
    }
@@ -385,10 +408,10 @@ function building(b,parent){
     box(darkWood,i*.20-.055,1.02,1.506,.023,.076,.015);
     box(darkWood,i*.20-.02,.987,1.506,.09,.023,.015);
    }
-   for(let i=0;i<3;i++)box(stones[2],0,.04+i*.045,1.72-i*.12,.94,.08+i*.07,.15);
+   for(let i=0;i<3;i++)brick(stones[2],0,.04+i*.045,1.72-i*.12,.94,.08+i*.07,.15);
   }else{
    box(mortar,0,.12,0,1.46,.23,1.46);
-   for(let j=0;j<3;j++)stoneCourse(.16+j*.19,1.52-j*.08,.185,j===1?4:3,j);
+   for(let j=0;j<3;j++)stoneCourse(.16+j*.19,1.52-j*.08,.181,j===1?4:3,j);
    box(darkWood,0,1.02,0,.96,1.05,.96);
    for(const a of [-1,1])for(const f of [-1,1]){
     beam(wood,[a*.56,.46,f*.56],[a*.46,1.49,f*.46],.17);
