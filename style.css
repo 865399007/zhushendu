@@ -531,3 +531,7 @@ button:focus-visible{outline-color:#884a27}
 .market-portrait[data-rarity], .next-art[data-rarity], .exchange-card[data-rarity] {
   border:2px solid var(--rarity-frame);
 }
+
+.catalog-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-inline:4px }
+#panel .catalog-heading h2 { margin:0; font-size:18px }
+.catalog-heading select { max-width:50%; font:inherit }
