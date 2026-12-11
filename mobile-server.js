@@ -12,6 +12,7 @@ const files = new Map([
   ['/lobby.js','lobby.js'], ['/game.js', 'game.js'], ['/battle.js', 'battle.js'], ['/campaign-stages.js','campaign-stages.js'],
   ['/node_modules/three/build/three.module.js', 'node_modules/three/build/three.module.js']
 ]);
+for(const name of ['formation-hall','formation-units'])files.set('/card-art/'+name+'.webp','card-art/'+name+'.webp');
 for(const card of activeCards)files.set('/card-art/'+card.id+'.webp','card-art/'+card.id+'.webp');
 for(const rarity of Object.keys(rarityName)){
  const frame='card-art/frames/'+rarity+'.webp';
