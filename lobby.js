@@ -38,9 +38,9 @@ function cardFace(id,action='tile-'+id,equipped=false,showShards=true){
    '<span class="shard-track"><span class="shard-value">'+shardText+'</span></span>'+
    (full&&level<10?'<span class="shard-arrow" role="img" aria-label="碎片已集齐"></span>':'')+'</span>':'')+'</button>';
 }
-let opening=null,libraryY=0,picked=null,editingFormation=false;
+let opening=null,libraryY=0,picked=null;
 function prepareOpening(){
- opening=profile.deck.slice();libraryY=0;picked=null;editingFormation=false;
+ opening=profile.deck.slice();libraryY=0;picked=null;
 }
 function collection(){
  if(!opening)prepareOpening();
@@ -55,7 +55,7 @@ function collection(){
  const counts=['hero','troop','building','consumable'].map((type,i)=>['武将','兵种','建筑','法术'][i]+' <b>'+filled.filter(id=>cardType(cards[id])===type).length+'</b>').join('　');
  return '<section class="deck-editor formation-book"><div class="formation-stage"><header class="formation-heading"><h2>上阵卡组</h2><nav class="book-tabs" aria-label="选择上阵卡组">'+profile.decks.map((_,i)=>button(String(i+1),'preset-'+i,i===profile.activePreset)).join('')+'</nav></header>'+
  '<div class="opening-slots">'+slots+'</div></div>'+
- '<div class="formation-command"><span>'+counts+'</span>'+((changed||editingFormation)?button('完成编辑','confirmdeck',opening.includes(null)):button('队伍编辑','editformation'))+'</div>'+
+ '<div class="formation-command"><span>'+counts+'</span></div>'+
  '<div class="formation-metric">'+(editingStage?button('返回关卡','backstage',changed):'')+'平均星能 <b>'+average+'</b></div>'+
  '<div class="library-banner catalog-heading"><h2>卡牌图鉴</h2><button type="button" class="faction-trigger" popovertarget="faction-menu" aria-label="筛选阵营：'+civilizationFilter+'">'+civilizationFilter+'</button>'+
  '<div id="faction-menu" popover role="group" aria-label="筛选阵营">'+['全部阵营',...civilizations,'中立'].map(v=>'<button type="button" data-act="faction-'+v+'" aria-pressed="'+(v===civilizationFilter)+'">'+v+'</button>').join('')+'</div></div>'+
@@ -77,11 +77,13 @@ function flyCard(card,from,to,landing){
  ],{duration:320,easing:'ease-out'});
  animation.finished.finally(()=>{copy.remove();if(landing)landing.style.visibility=''});
 }
-function placeOpening(id,index,release){
+async function placeOpening(id,index,release){
  if(!Number.isInteger(index)||index<0||index>=opening.length||!isActiveCard(id)||!profile.levels[id]||opening.includes(id))return;
  const old=opening[index],slot='[data-slot="'+index+'"]';
  const outgoing=$(slot+' .portrait-card'),start=outgoing?.getBoundingClientRect();
- opening[index]=id;picked=null;draw();
+ const next=opening.slice();next[index]=id;
+ if(!next.includes(null))await request('deck',{preset:profile.activePreset,deck:next});
+ opening=next;picked=null;draw();
  if(!release||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const arrival=$(slot+' .portrait-card');
  const reserve=$('[data-act="owned-'+old+'"]');
@@ -105,7 +107,7 @@ function bindDeckDrag(rail){
  }
  rail.onpointerdown=e=>{
   const card=e.target.closest('[data-act^="owned-"]');
-  if(!card||!e.isPrimary||e.button!==0)return;
+  if(busy||!card||!e.isPrimary||e.button!==0)return;
   drag={id:Number(card.dataset.act.slice(6)),pointer:e.pointerId,x:e.clientX,y:e.clientY,card};
   if(e.pointerType==='touch')drag.timer=setTimeout(lift,280);
   card.setPointerCapture(e.pointerId);
@@ -122,7 +124,7 @@ function bindDeckDrag(rail){
   drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
   const slot=target(e);for(const node of document.querySelectorAll('.opening-slot'))node.classList.toggle('drop-ready',node===slot);
  };
- function finish(e,commit){
+ async function finish(e,commit){
   if(!drag||drag.pointer!==e.pointerId)return;
   const {id,ghost,timer}=drag;clearTimeout(timer);drag=null;
   if(!ghost)return;
@@ -130,7 +132,11 @@ function bindDeckDrag(rail){
   function blockClick(ev){ev.stopPropagation();rail.removeEventListener('click',blockClick,true)}
   rail.addEventListener('click',blockClick,true);
   setTimeout(()=>rail.removeEventListener('click',blockClick,true),350);
-  if(commit&&slot)placeOpening(id,Number(slot.dataset.slot),release);
+  if(commit&&slot&&!busy){
+   busy=true;
+   try{await placeOpening(id,Number(slot.dataset.slot),release)}
+   catch(err){msg(err.message)}finally{busy=false}
+  }
  }
  rail.oncontextmenu=e=>e.preventDefault();
  rail.onpointerup=e=>finish(e,true);rail.onpointercancel=rail.onlostpointercapture=e=>finish(e,false);
@@ -320,10 +326,9 @@ export function initLobby(start,art){
   await request('selectPreset',{preset:profile.activePreset,next:n,...(changed?{deck:opening.slice()}:{})});
   prepareOpening();
  }
- else if(type==='editformation'){editingFormation=true;msg('点选卡牌上阵，或从图鉴拖入上方卡位')}
  else if(type==='slot'||type==='owned'){
   const reserve=type==='owned';
-  if(!reserve&&picked!==null){placeOpening(picked,n);return}
+  if(!reserve&&picked!==null){await placeOpening(picked,n);return}
   picked=null;$('.draft-picked')?.classList.remove('draft-picked');
   const card=e.target.closest('button'),holder=card.parentElement;
   if(holder.querySelector('.slot-actions')){active.remove();return}
@@ -342,11 +347,7 @@ export function initLobby(start,art){
  else if(type==='inspect'){focus=n;detailOpen=true;showCardDialog();return}
  else if(type==='remove'){opening[n]=null;picked=null}
  else if(type==='equip'){picked=n;msg('请选择上方卡槽，让'+cards[n].name+'上阵')}
- else if(type==='fill'){if(picked!==null)placeOpening(picked,n);else msg('从下方牌库选择或拖入一张牌');return}
- else if(type==='confirmdeck'){
-  if(!opening||opening.includes(null))return;
-  if(opening.some((id,i)=>id!==profile.deck[i]))await request('deck',{preset:profile.activePreset,deck:opening.slice()});prepareOpening();msg('已保存 8 张出战卡牌');if(editingStage){editingStage=null;openLobby();return}
- }
+ else if(type==='fill'){if(picked!==null)await placeOpening(picked,n);else msg('从下方牌库选择或拖入一张牌');return}
  else if(type==='upgrade'||type==='recruit'){await request(type,{id:focus});msg(type==='upgrade'?'升级成功':'新兵符已入册')}
  else if(type==='chest')msg((await request('chest')).message);
  else if(type==='buy'||type==='refresh'){
