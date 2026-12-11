@@ -36,7 +36,7 @@ function cardFace(id,action='tile-'+id,equipped=false){
   '<span class="shard-count'+(full?' full':'')+'" style="--progress:'+(level>=10?100:progress)+'%">'+
    (level?'<span class="shard-level" aria-label="等级 '+level+'">'+level+'</span>':'')+
    '<span class="shard-track"><span class="shard-value">'+shardText+'</span></span>'+
-   (full&&level<10?'<span class="shard-arrow" aria-label="碎片已集齐">⬆</span>':'')+'</span></button>';
+   (full&&level<10?'<span class="shard-arrow" role="img" aria-label="碎片已集齐"></span>':'')+'</span></button>';
 }
 let opening=null,libraryY=0,picked=null,editingFormation=false;
 function prepareOpening(){
