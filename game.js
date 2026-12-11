@@ -1,7 +1,7 @@
-import {heroModel,isNeutralModel} from './hero-models.js?v=788fcfe05182';
-import {stages} from './campaign-stages.js?v=788fcfe05182';
-import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=788fcfe05182';
-import * as T from './three.module.js?v=788fcfe05182';
+import {heroModel,isNeutralModel} from './hero-models.js?v=baf36f749674';
+import {stages} from './campaign-stages.js?v=baf36f749674';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=baf36f749674';
+import * as T from './three.module.js?v=baf36f749674';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -86,7 +86,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=788fcfe05182';
+import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=baf36f749674';
 const tint=s=>s===1?teamBlue:teamRed;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -345,7 +345,7 @@ function skyFalcon(u,parent){
 
 function soldier(u,p){
  if(!u.undead&&isNeutralModel(u.id))return heroModel(T,u,p,tint(u.side));
- if(u.hero&&['魏','蜀'].includes(u.civilization))return heroModel(T,u,p,tint(u.side));
+ if(u.hero&&['魏','蜀','吴'].includes(u.civilization))return heroModel(T,u,p,tint(u.side));
  if(u.hero)return expansionModel(u,p);
  if(u.id>=40||u.troop)return expansionModel(u,p);
  if(u.stationary)return emplacement(u,p);
@@ -619,7 +619,7 @@ function showNumber(e){
 function showHeroSkill(e){
  const p=group(scene),a=e.caster,b=e.recipient;
  const start=new T.Vector3(a.x,1.05,a.z),end=new T.Vector3(b.x,.86,b.z);
- const direction=Math.atan2(b.x-a.x,b.z-a.z),moving=['fieldHerb','edict','inspire','healLotus','sniper','secondBolt'].includes(e.skill);
+ const direction=Math.atan2(b.x-a.x,b.z-a.z),moving=['command','fieldHeal','fieldHerb','edict','inspire','healLotus','sniper','secondBolt'].includes(e.skill);
  const bit=(shape,c,x,y,z,w,h,d)=>mesh(shape,c,x,y,z,w,h,d,p);
  const shard=(c,x,y,z,w,h,d)=>bit('gem',c,x,y,z,w,h,d);
  function segment(c,x1,y1,z1,x2,y2,z2,w){
@@ -630,6 +630,34 @@ function showHeroSkill(e){
  let duration=.42,persist=false;
  p.position.copy(moving?start:end);p.rotation.y=direction;
  switch(e.skill){
+ case 'command':
+  bit('box',0xffc677,0,.04,0,.17,.38,.10).rotation.z=-.2;
+  shard(0x8ed6c3,0,-.10,-.12,.15,.16,.34);break;
+ case 'fireBurst': case 'lastBlast':
+  for(let i=0;i<8;i++){
+   const a=i*Math.PI/4,r=e.skill==='lastBlast'?1.10:.87;
+   shard(i%2?0xf88842:0xffcf72,r*Math.sin(a),-.32,r*Math.cos(a),.24,i%2?.48:.70,.25).rotation.z=-.42*Math.sin(a);
+  }break;
+ case 'burn':
+  for(const k of [-1,1])shard(k<0?0xffae49:0xee6342,k*.20,-.37,.04,.20,.56,.19).rotation.z=-k*.24;
+  duration=2;persist=true;break;
+ case 'thirdAmbush': case 'quickCombo':
+  for(const k of (e.skill==='thirdAmbush'?[1]:[-1,1]))shard(e.skill==='thirdAmbush'?0xc0e1db:0xffac95,k*.15,.04,0,.12,.80,.16).rotation.z=k*.78;
+  break;
+ case 'raider': case 'raiderRush':
+  for(let i=0;i<3;i++){bit('round',0xf0bd5d,(i-1)*.21,.15,.21,.16,.17,.16);shard(0x76bfb1,(i-1)*.21,-.15,.21,.08,.23,.10)}
+  if(e.skill==='raiderRush'){persist=true;duration=2.5}break;
+ case 'unyielding': case 'veteran':
+  for(const k of [-1,0,1])bit('box',e.skill==='veteran'?0xc9ab70:0xff896c,k*.19,.04+k*.12,.3,.09,.51,.10).rotation.z=-.47;
+  break;
+ case 'kite':
+  for(const k of [-1,1])shard(0xeeb4b7,k*.15,-.52,0,.19,.10,.48).rotation.y=k*.37;
+  break;
+ case 'fieldHeal':
+  bit('round',0x83d0ab,0,0,0,.28,.23,.28);shard(0xf8deb0,0,.15,0,.12,.21,.12);break;
+ case 'shortPike':
+  for(const k of [-1,1])shard(0xa4dad9,k*.18,-.48,.06,.12,.42,.12).rotation.z=k*.55;
+  duration=1;persist=true;break;
  case 'ironCharge':
   for(const k of [-1,0,1])shard(0xe3b077,k*.21,-.48,-Math.abs(k)*.18,.19,.28,.61);
   break;
@@ -771,7 +799,9 @@ function displayEvent(e){
  if(source && !e.source.building && !e.source.stationary)source.attack={age:0,x:dx/d,z:dz/d,travel};
  const weapon=group(p);
  if(e.kind==='shot'){
- if([2,20].includes(e.source.id)){
+ if(e.source.id===101&&e.feedback==='副箭'){
+  mesh('box',0xf3b071,0,0,0,.09,.09,.90,weapon);mesh('gem',0xffe6a8,0,0,.43,.15,.12,.22,weapon);
+ }else if([2,20].includes(e.source.id)){
   mesh('box',0x815c37,0,0,0,.075,.075,.42,weapon);mesh('gem',0xc1ccce,0,0,.24,.13,.12,.18,weapon);
  }else if(e.source.id===33)mesh('gem',0x95edff,0,0,0,.22,.23,.56,weapon);
  else if(e.source.id===111)mesh('ball',0x807971,0,0,0,.43,.40,.41,weapon);
