@@ -152,10 +152,26 @@ function bakeFortFragments(parts){
   return {geometry,center};
  });
 }
+function bakeFortMesh(parts){
+  const pos=[],colors=[];
+  const fragments=bakeFortFragments(parts);
+  for(const part of parts.children){
+   part.updateMatrix();
+   const g=part.geometry.index?part.geometry.toNonIndexed():part.geometry.clone();
+   g.applyMatrix4(part.matrix);const attr=g.getAttribute('position'),c=part.material.color;
+   for(let i=0;i<attr.count;i++){pos.push(attr.getX(i),attr.getY(i),attr.getZ(i));colors.push(c.r,c.g,c.b)}
+   g.dispose();
+   if(!Object.values(geo).includes(part.geometry))part.geometry.dispose();
+  }
+  const geometry=new T.BufferGeometry();
+  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
+  fortFragments.set(geometry,fragments);
+  return new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide}));
+}
 function building(b,parent){
  const key=(b.core?'keep':'tower')+b.side;
  if(!fortModels.has(key)){
-  const parts=new T.Group();
+  const parts=new T.Group(),launcherParts=new T.Group();
   const stones=[0x8b8183,0x776e73,0x9b9090,0x827a80],mortar=0x514b51;
   const wood=0x68402f,darkWood=0x442d26,bronze=0xc39754,brass=0xe0b96d;
   const cloth=b.side===1?0x233e79:0x8c3434,tile=0x373c4c;
@@ -293,26 +309,17 @@ function building(b,parent){
    }
    box(0x927454,0,2.10,.22,.052,.052,1.48);
    mesh('gem',0xbab7b5,0,2.10,.98,.16,.12,.38,parts);
-   const yaw=.38,axis=new T.Vector3(0,1,0);
-   for(const part of parts.children.slice(first)){part.position.applyAxisAngle(axis,yaw);part.rotateOnWorldAxis(axis,yaw)}
+   launcherParts.add(...parts.children.slice(first));
   }
-  // Bake static pieces into one shared vertex-coloured mesh per team and building type.
-  const pos=[],colors=[];
-  const fragments=bakeFortFragments(parts);
-  for(const part of parts.children){
-   part.updateMatrix();
-   const g=part.geometry.index?part.geometry.toNonIndexed():part.geometry.clone();
-   g.applyMatrix4(part.matrix);const attr=g.getAttribute('position'),c=part.material.color;
-   for(let i=0;i<attr.count;i++){pos.push(attr.getX(i),attr.getY(i),attr.getZ(i));colors.push(c.r,c.g,c.b)}
-   g.dispose();
-   if(!Object.values(geo).includes(part.geometry))part.geometry.dispose();
+  const model=bakeFortMesh(parts);
+  if(launcherParts.children.length){
+   const launcher=bakeFortMesh(launcherParts);
+   launcher.name='ballista';model.add(launcher);
   }
-  const geometry=new T.BufferGeometry();
-  geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
-  fortFragments.set(geometry,fragments);
-  fortModels.set(key,new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide})));
+  fortModels.set(key,model);
  }
  const model=fortModels.get(key).clone();model.rotation.y=b.side===1?Math.PI:0;parent.add(model);
+ return model.getObjectByName('ballista');
 }
 function emplacement(u,parent){
  const body=group(parent),c=tint(u.side);
@@ -457,14 +464,14 @@ function expansionModel(u,p){
  return body;
 }
 function piece(u){
- const root=group(scene);let body;
- const model=group(root);if(u.building)building(u,model);else{mesh(u.side===1?'disc':'diamond',tint(u.side),0,.05,0,.88,.06,.88,root);body=soldier(u,model)}
+ const root=group(scene);let body,launcher;
+ const model=group(root);if(u.building)launcher=building(u,model);else{mesh(u.side===1?'disc':'diamond',tint(u.side),0,.05,0,.88,.06,.88,root);body=soldier(u,model)}
  const y=u.building?(u.core?2.98:2.42):u.role==='cavalry'?2.2:1.9;
  const label=document.createElement('div'),value=document.createElement('b'),track=document.createElement('i'),fill=document.createElement('i');
  label.className='battle-label '+(u.building?'fort':'unit')+(u.side===1?' friendly':' hostile');
  if(!u.building)value.textContent=game.plays[u.playIndex]?.level??game.teams[u.side].levels[u.id]??1;
  track.append(fill);label.append(value,track);healthLayer.append(label);
- let reach;if(u.id===2||u.id===7||u.id===22){reach=ring(u.id===22?u.range:u.range+1,tint(u.side),root);reach.position.y=.23;reach.visible=false}const surfaces=[];model.traverse(o=>{if(o.isMesh)surfaces.push([o,o.material])});const v={root,label,value,fill,body,reach,model,y,surfaces,hp:u.max,pending:0};pieces.set(u,v);return v;
+ let reach;if(u.id===2||u.id===7||u.id===22){reach=ring(u.id===22?u.range:u.range+1,tint(u.side),root);reach.position.y=.23;reach.visible=false}const surfaces=[];model.traverse(o=>{if(o.isMesh)surfaces.push([o,o.material])});const v={root,label,value,fill,body,launcher,reach,model,y,surfaces,hp:u.max,pending:0};pieces.set(u,v);return v;
 }
 function ring(radius,color,parent=scene){
  const key='ring'+radius;
@@ -641,6 +648,9 @@ function displayEvent(e){
  fx.push({p,e,age:0,duration:.32});return;
  }
  const source=e.source&&(pieces.get(e.source)||piece(e.source)),target=pieces.get(e.target)||piece(e.target);
+ if(source?.launcher&&e.kind==='shot'){
+  aimBallista(source.launcher,e.source,e.to,Infinity);
+ }
  target.pending++;
  const dx=e.to.x-e.from.x,dz=e.to.z-e.from.z,d=Math.hypot(dx,dz)||1;
  const travel=e.kind==='shot'?Math.min(.2,.07+d*.024):e.kind==='bolt'?.035:.065;
@@ -755,7 +765,15 @@ function animateEffects(dt){
  n.el.style.transform='translate(calc(-50% + '+n.offset+'px),'+(-14-ascent)+'px) scale('+scale+')';n.el.style.opacity=Math.min(1,(.78-t)/.21);
  }
 }
+function aimBallista(launcher,source,target,dt){
+ const forward=source.side===1?Math.PI:0;
+ const desired=target?Math.atan2(target.x-source.x,target.z-source.z)-forward:0;
+ const delta=desired-launcher.rotation.y;
+ const shortest=Math.atan2(Math.sin(delta),Math.cos(delta));
+ launcher.rotation.y+=T.MathUtils.clamp(shortest,-8*dt,8*dt);
+}
 function pose(v,u,dt){
+ if(v.launcher&&u.hp>0)aimBallista(v.launcher,u,u.attackTarget?.hp>0?u.attackTarget:null,dt);
  let x=0,z=0,squash=0;
  if(v.attack){const a=v.attack;a.age+=dt;const t=a.age/a.travel;
  const lean=t<.48?-.13*t/.48:t<1?-.13+.46*(t-.48)/.52:.33*Math.max(0,1-(a.age-a.travel)/.13);

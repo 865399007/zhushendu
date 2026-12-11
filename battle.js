@@ -441,6 +441,7 @@ function act(g,u,dt){
  }
  const enemy=ordinary||u.structuresOnly||u.role==='focus'?(u.lock&&inRange(u.lock)?u.lock:null):nearest(u,targets.filter(inRange));
  if(enemy){
+  if(u.building&&!u.core)u.attackTarget=enemy;
   if(u.stationary)u.facing={x:enemy.x-u.x,z:enemy.z-u.z};
   if(!u.building&&u.attackTarget!==enemy){
    u.attackTarget=enemy;u.attackCount=0;u.cd=Math.max(u.cd,u.structuresOnly?.45:u.range>2?.35:.25);
