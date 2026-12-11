@@ -1,7 +1,7 @@
-import {heroModel,isNeutralModel,paintMaterial} from './hero-models.js?v=31c106f3169b';
-import {stages} from './campaign-stages.js?v=31c106f3169b';
-import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=31c106f3169b';
-import * as T from './three.module.js?v=31c106f3169b';
+import {heroModel,isNeutralModel,paintMaterial} from './hero-models.js?v=fe97c6476f1c';
+import {stages} from './campaign-stages.js?v=fe97c6476f1c';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=fe97c6476f1c';
+import * as T from './three.module.js?v=fe97c6476f1c';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -123,91 +123,6 @@ function terrain(arena){
    }
   }
  }
- // Low scenery frames each lane. The ferry boats sit outside the two bridge approaches.
- const wood=0x80593e,rope=0xbea47c,clay=0xa16c50,bronze=0x65796b;
- for(const side of [-1,1]){
-  const x=side*6.13;
-  if(!ice&&!sand){
-   // Flat-bottomed river skiff, raised ends, benches and a sculling oar.
-   const boatStart=root.children.length;
-   tile('box',wood,x,-.43,0,.53,.18,1.44);
-   for(const k of [-1,1]){
-    tile('box',0x9b7252,x+k*.25,-.29,0,.08,.25,1.46).rotation.z=-k*.12;
-    tile('box',wood,x,-.30,k*.81,.49,.13,.38).rotation.x=-k*.39;
-    tile('box',rope,x,-.23,k*.29,.49,.07,.14);
-   }
-   tile('box',wood,x-side*.15,-.17,.03,.052,.06,1.25).rotation.y=side*.47;
-   tile('gem',0xa7805c,x-side*.39,-.17,-.48,.16,.07,.44).rotation.y=side*.47;
-   // Moor across the current beside one bank, clear of the playable crossings.
-   for(const part of root.children.slice(boatStart)){
-    const offsetX=part.position.x-x;
-    part.position.set(side*5.93+part.position.z,part.position.y,side*.95-offsetX);
-    part.rotateOnWorldAxis(new T.Vector3(0,1,0),Math.PI/2);
-   }
-   for(const z of [-5.7,6.4]){
-    for(const k of [-1,0,1]){
-     const jarX=x+k*.19,jarZ=z+.29*k;
-     tile('ball',k?clay:0x94704c,jarX,.24,jarZ,.38,.50,.39);
-     tile('round',0x744f3d,jarX,.43,jarZ,.24,.10,.24);
-     tile('disc',0x433c33,jarX,.49,jarZ,.15,.018,.15);
-    }
-   }
-   for(const z of [-8.6,-2.5,3.1,9.7])for(let k=0;k<5;k++){
-    const stalkX=x+.105*(k-2),stalkZ=z+.17*Math.sin(k*4);
-    tile('box',0x839154,stalkX,.28,stalkZ,.038,.57,.038).rotation.z=.12*(k-2);
-    tile('gem',0xc3ab6e,stalkX-.035*(k-2),.59,stalkZ,.09,.23,.10);
-   }
-  }else if(sand){
-   for(const z of [-7.8,7.5]){
-    // A short section of rammed-earth wall with an exposed timber tie.
-    tile('box',0xb18a61,x,.30,z,.66,.59,1.39);
-    tile('box',0xc39869,x,.65,z,.57,.16,1.39);
-    for(const k of [-1,0,1])tile('box',0xba9066,x,.84,z+k*.48,.53,.25,.30);
-    tile('box',wood,x-side*.32,.38,z,.07,.085,1.25);
-   }
-   for(const z of [-4.5,3.3,9.8]){
-    for(const k of [-1,1])for(const dir of [-1,1]){
-     const stake=tile('round',wood,x,.32,z+k*.39,.12,.87,.12);stake.rotation.z=dir*.63;
-    }
-    tile('round',0x986b48,x,.37,z,.13,1.27,.13).rotation.x=Math.PI/2;
-    for(const k of [-1,1])tile('round',rope,x,.37,z+k*.39,.17,.085,.17).rotation.x=Math.PI/2;
-   }
-  }else{
-   for(const z of [-7.4,4.5]){
-    // Han-style stone que piers: plinth, narrow shaft, bracket and overhanging cap.
-    tile('box',0x939595,x,.13,z,.73,.26,.81);
-    tile('box',0xa7a8a4,x,.55,z,.43,.66,.51);
-    tile('box',0x797f81,x,.94,z,.58,.14,.65);
-    for(const k of [-1,1])tile('box',0xa2a5a2,x+k*.18,1.04,z,.14,.17,.51);
-    tile('roof',0x657579,x,1.20,z,.77,.24,.86);
-    tile('box',0xd4d9ce,x,1.33,z,.32,.07,.44);
-   }
-   for(const z of [-3.6,8.3]){
-    // Bronze tripod ding on a low stone altar.
-    tile('box',0x999998,x,.10,z,.72,.20,.76);
-    for(let k=0;k<3;k++){
-     const a=k*2*Math.PI/3;tile('round',bronze,x+.19*Math.sin(a),.33,z+.19*Math.cos(a),.10,.30,.10);
-    }
-    tile('ball',bronze,x,.53,z,.55,.45,.55);
-    tile('disc',0x424d49,x,.71,z,.47,.07,.47);
-    for(const k of [-1,1])tile('box',bronze,x+k*.23,.77,z,.065,.19,.13);
-   }
-  }
- }
- // Small clusters of beach pebbles and grass give the two banks a sense of scale.
- for(const side of [-1,1])for(let j=0;j<14;j++){
-  const x=5.83*Math.sin(2.39*j+side),z=side*(1.92+9.2*((j*7%17)/17));
-  if(Math.abs(Math.abs(x)-arena.bridge)<1.22||Math.abs(x)<1.7&&Math.abs(z)>7)continue;
-  for(let k=0;k<3;k++){
-   const size=.07+.055*(1+Math.cos(j+k));
-   tile('ball',palette.ochre,x+k*.13,.023,z+.09*Math.sin(k*4+j),size,.05,size*.77);
-  }
-  if(j%3===0&&Math.abs(x)>4.1)for(let k=0;k<4;k++){
-   const reed=tile('gem',ice?0x9aaea3:sand?0xba9a59:0x99a562,x+k*.061,.10,z,.068,.29,.065);
-   reed.rotation.z=(k-1.5)*.37;
-  }
- }
- // Batch static props; the continuous, painted banks have their own geometry.
  const batches=new Map();
  for(const o of [...root.children]){
   const key=o.geometry.uuid+o.material.uuid;
@@ -222,7 +137,7 @@ function terrain(arena){
  for(const side of [-1,1])islandBank(root,arena,side,palette);
  terrainCache.set(arena,root);return root;
 }
-import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=31c106f3169b';
+import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=fe97c6476f1c';
 const tint=s=>s===1?teamBlue:teamRed;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
