@@ -256,9 +256,6 @@ button:focus-visible{outline-color:#884a27}
 .card-civilization-detail b{color:var(--red)}
 .card-caption small{white-space:nowrap;letter-spacing:-.15px;font-size:clamp(8px,2.4vw,10px)!important}
 
-.civilization-filter{display:flex;align-items:center;justify-content:center;gap:8px;padding:4px 8px;background:var(--ivory);border-bottom:1px solid var(--gold)}
-#panel .civilization-filter label{margin:0;font-weight:bold}
-.civilization-filter select{min-height:32px;max-width:70%;padding:3px 12px;border:1px solid var(--gold);border-radius:5px;background:var(--paper);color:var(--ink);font:inherit}
 
 /* Neutral buildings use a gold label, spells retain purple, civilization units retain green. */
 .card-type.building{background:#80602e;border-color:#e0bf76;color:#fff4d8}
@@ -534,7 +531,11 @@ button:focus-visible{outline-color:#884a27}
 
 .catalog-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-inline:4px }
 #panel .catalog-heading h2 { margin:0; font-size:18px }
-.catalog-heading select { max-width:50%; font:inherit }
+.catalog-heading { flex-wrap:wrap; row-gap:2px }
+.faction-switch { display:inline-flex; margin-left:auto; padding:2px; border:1px solid #b69964; border-radius:5px; background:#e6d2b0; box-shadow:inset 0 1px 2px #67411e24 }
+#panel .faction-switch button { min-width:32px; min-height:32px; padding:2px 6px; border:0; border-radius:3px; background:transparent; box-shadow:none; color:#694a32; font:bold 14px/1.2 KaiTi,serif }
+#panel .faction-switch button[aria-pressed="true"] { background:linear-gradient(#ae5140,#88372d); color:#fff2d6; box-shadow:inset 0 0 0 1px #b98552 }
+#panel .faction-switch button:focus-visible { outline:2px solid #71441c; outline-offset:1px }
 
 #lobby:has(.deck-editor) > header { display:none }
 #panel:has(.deck-editor) { grid-row:1 / 3 }
