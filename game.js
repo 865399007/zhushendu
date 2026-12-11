@@ -1,79 +1,137 @@
-import {heroModel,isNeutralModel} from './hero-models.js?v=c3b73646733f';
-import {stages} from './campaign-stages.js?v=c3b73646733f';
-import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=c3b73646733f';
-import * as T from './three.module.js?v=c3b73646733f';
+import {heroModel,isNeutralModel,paintMaterial} from './hero-models.js?v=6f899355c85a';
+import {stages} from './campaign-stages.js?v=6f899355c85a';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=6f899355c85a';
+import * as T from './three.module.js?v=6f899355c85a';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
 camera.position.set(0,30.31,17.5);camera.lookAt(0,0,0);
-scene.add(new T.HemisphereLight(0xffefd0,0x6799ab,2));
-const sun=new T.DirectionalLight(0xffe6c6,2.4);sun.position.set(-6,13,5);scene.add(sun);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+scene.add(new T.HemisphereLight(0xfff7e9,0xd9c2ad,1.8));
+const sun=new T.DirectionalLight(0xffedd5,1.92);
+sun.position.set(8,14,-6);sun.castShadow=true;
+Object.assign(sun.shadow.camera,{left:-13,right:13,top:15,bottom:-15,near:.5,far:38});
+sun.shadow.camera.updateProjectionMatrix();sun.shadow.mapSize.set(1024,1024);
+sun.shadow.normalBias=.018;sun.shadow.bias=-.00035;scene.add(sun);
 const geo={},materials={};
 function mesh(shape,color,x,y,z,w,h,d,parent=scene){
- const geometries={fieldTile:fieldTileGeometry,roof:()=>new T.CylinderGeometry(.28,.76,1,4,1,false,Math.PI/4),disc:()=>new T.CylinderGeometry(.5,.5,1,32),diamond:()=>new T.CylinderGeometry(.65,.65,1,4),box:()=>new T.BoxGeometry(),round:()=>new T.CylinderGeometry(.5,.62,1,8),gem:()=>new T.OctahedronGeometry(.66),cone:()=>new T.ConeGeometry(.65,1,6),ball:()=>new T.IcosahedronGeometry(.5,0)};
- const obj=new T.Mesh(geo[shape]??=geometries[shape](),materials[color]??=new T.MeshStandardMaterial({color,flatShading:true}));
+ const geometries={roof:()=>new T.CylinderGeometry(.28,.76,1,4,1,false,Math.PI/4),disc:()=>new T.CylinderGeometry(.5,.5,1,32),diamond:()=>new T.CylinderGeometry(.65,.65,1,4),box:()=>new T.BoxGeometry(),round:()=>new T.CylinderGeometry(.5,.62,1,8),gem:()=>new T.OctahedronGeometry(.66),cone:()=>new T.ConeGeometry(.65,1,6),ball:()=>new T.IcosahedronGeometry(.5,0)};
+ const obj=new T.Mesh(geo[shape]??=geometries[shape](),materials[color]??=paintMaterial(T,{color}));
  obj.position.set(x,y,z);obj.scale.set(w,h,d);parent.add(obj);return obj;
 }
 const teal=0x44e5d1,teamBlue=0x367fe3,teamRed=0xdf4541,gold=0xf4c879;
 const terrainCache=new Map();
-// All land tiles share one mesh. The sloping rim catches the existing sunlight.
-function fieldTileGeometry(){
- const vertices=[];
- const ring=(r,y)=>[[-r,y,-r],[-r,y,r],[r,y,r],[r,y,-r]];
- const face=(a,b,c,d)=>vertices.push(...a,...b,...c,...a,...c,...d);
- const top=ring(.483,0),rim=ring(.495,-.018),bottom=ring(.495,-.25);
- face(...top);
- for(let i=0;i<4;i++){
-  const j=(i+1)%4;
-  face(top[i],rim[i],rim[j],top[j]);
-  face(rim[i],bottom[i],bottom[j],rim[j]);
+// One connected sandy shelf per bank. Vertex colours paint the paths without tile seams.
+function islandBank(root,arena,side,palette){
+ const positions=[],colors=[];
+ function tri(a,b,c,ca,cb=ca,cc=ca){
+  positions.push(...a,...b,...c);
+  for(const color of [ca,cb,cc])colors.push(color.r,color.g,color.b);
+ }
+ const nx=22,nz=19,rows=[];
+ for(let j=0;j<=nz;j++){
+  const v=j/nz,row=[];
+  for(let i=0;i<=nx;i++){
+   const u=i/nx,edge=i===0||i===nx;
+   const x=(u*2-1)*(6.58+.15*Math.sin(j*.93+side)+.07*Math.cos(j*1.73));
+   const shore=1.52+.10*Math.cos(x*1.31+side)+.035*Math.sin(x*2.22);
+   const z=side*(shore+(12.75+.20*Math.cos(x)-shore)*v);
+   const route=arena.bridge+(arena.tower-arena.bridge)*Math.min(1,(Math.abs(z)-1.5)/arena.depth);
+   const path=Math.exp(-((Math.abs(x)-route)**2)/.95);
+   const tone=.10+.07*Math.sin(x*.84+z*.5)+.06*Math.cos(z*.69-x*.53);
+   const c=new T.Color(palette.land).lerp(new T.Color(palette.ochre),tone+.38*(1-v)**8+(edge?.25:0));
+   c.lerp(new T.Color(palette.trail),path*.84);
+   row.push({p:[x,.006,z],c});
+  }
+  rows.push(row);
+ }
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+  const a=rows[j][i],b=rows[j][i+1],c=rows[j+1][i+1],d=rows[j+1][i];
+  for(const points of [[a,d,b],[b,d,c]]){
+   if(side<0)points.reverse();tri(...points.map(q=>q.p),...points.map(q=>q.c));
+  }
+ }
+ const rim=[...rows[0],...rows.slice(1).map(row=>row[nx]),...rows[nz].slice(0,-1).reverse(),...rows.slice(1,nz).reverse().map(row=>row[0])];
+ function ledge(p,i,y,spread){
+  const [x,,z]=p,dx=Math.abs(x)>6.35?Math.sign(x):0,dz=Math.abs(z)<2?-side:Math.abs(z)>12?side:0;
+  const width=spread*(1+.27*Math.sin(i*2.6));
+  return [x+dx*width,y,z+dz*width];
+ }
+ for(let i=0;i<rim.length;i++){
+  const next=(i+1)%rim.length,a=rim[i].p,b=rim[next].p;
+  const m=ledge(a,i,-.17,.09),n=ledge(b,next,-.17,.09),f=ledge(a,i,-.79,.22),g=ledge(b,next,-.79,.22);
+  const cap=rim[i].c.clone().lerp(new T.Color(palette.ochre),.32),rock=new T.Color(palette.cliff).multiplyScalar(.89+.13*Math.sin(i*1.31));
+  tri(a,b,m,cap);tri(b,n,m,cap);tri(m,n,f,rock);tri(n,g,f,rock);
+  // A narrow band of shallows and a broken pale lip follow the actual coastline.
+  const shelf=ledge(a,i,-.595,.48),end=ledge(b,next,-.595,.48);
+  const lip=ledge(a,i,-.592,.23),tip=ledge(b,next,-.592,.23);
+  const aqua=new T.Color(palette.shallows),foam=new T.Color(i%6===2?palette.shallows:palette.foam);
+  tri(lip,tip,shelf,foam,foam,aqua);tri(tip,end,shelf,foam,aqua,aqua);
  }
  const geometry=new T.BufferGeometry();
- geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
- geometry.computeVertexNormals();
- return geometry;
+ geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
+ const bank=new T.Mesh(geometry,paintMaterial(T,{vertexColors:true,side:T.DoubleSide}));
+ bank.receiveShadow=true;root.add(bank);
 }
 function terrain(arena){
  if(terrainCache.has(arena))return terrainCache.get(arena);
  const root=new T.Group(),sand=arena===arenas[1],ice=arena===arenas[2];
+ const palette=ice?{land:0xc6d5d3,ochre:0x9cb5bf,trail:0xe1e7db,cliff:0x869ea9,water:0x489fad,shallows:0x89cfcb,foam:0xc9e8db}
+  :sand?{land:0xe0af77,ochre:0xbf875c,trail:0xf1ca90,cliff:0xb17750,water:0x409c9b,shallows:0x87cbc0,foam:0xe5dfb5}
+  :{land:0xe6c8a0,ochre:0xb39870,trail:0xf7dfb5,cliff:0xb8906d,water:0x42aba9,shallows:0x89d7c4,foam:0xe7e8c2};
  const tile=(shape,color,x,y,z,w,h,d)=>mesh(shape,color,x,y,z,w,h,d,root);
- const stone=sand?[0xb5a383,0xbaab8c,0xc0ae91,0xb9a789]:ice?[0xa0b4ba,0xa8b9be,0xafbfc1,0xa4b6bc]:[0x99a799,0xa1ac9c,0xa7af9e,0x9dab9d];
- const road=sand?0xc3b295:ice?0xb6c7c8:0xb1b6a2;
- tile('box',sand?0x795442:ice?0x536e85:0x34474a,0,-.7,0,14.4,1,25);
- // Extend the banks behind the keeps to the portrait viewport edges.
- for(let z=-12;z<=12;z++)for(let x=-6;x<=6;x++){
-  const river=Math.abs(z)<=1,blend=Math.min(1,Math.max(0,(Math.abs(z)-1.5)/(arena.depth-1.5)));
-  const route=arena.bridge+(arena.tower-arena.bridge)*blend;
-  const color=river?(sand?0x437e79:ice?0x396d91:0x277f94):Math.abs(Math.abs(x)-route)<1?road:stone[Math.abs((x*37+z*23+x*z*7)%11)%stone.length];
-  if(river)tile('box',color,x,-.15,z,.997,.14,.997);
-  else tile('fieldTile',color,x,0,z,1,1,1);
+ tile('box',palette.water,0,-.68,0,160,.12,64);
+ // Sparse, low-contrast glints break up the water between bridge shadows.
+ for(let j=0;j<23;j++){
+  const x=6.25*Math.sin(j*2.41),z=1.08*Math.sin(j*5.37);
+  if(Math.abs(Math.abs(x)-arena.bridge)<1.18)continue;
+  const ripple=tile('gem',ice?0x88c0c9:0x81cfc1,x,-.605,z,.19+.28*(.5+.5*Math.cos(j)),.009,.047);
+  ripple.rotation.y=.16*Math.sin(j);
  }
  for(const x of [-arena.bridge,arena.bridge]){
-  const rail=sand?0x956647:ice?0x899aa9:0x80563c;
-  for(let i=-4;i<=4;i++)tile('box',sand?0xd9ac77:ice?0xd2dbe3:i%2?0xb5895c:0xd9ad7d,x,.09,i*.34,2.4,.2,.32);
-  for(const sign of [-1,1]){
-   tile('box',rail,x+sign*1.14,.44,0,.12,.12,3.3);
-   for(const z of [-1.5,1.5])tile('round',rail,x+sign*1.14,.34,z,.26,.78,.26);
+  for(let j=-4;j<=4;j++){
+   const plank=tile('box',[0xb88557,0xc29663,0xbd8a58][(j+4)%3],x,.075,j*.355,2.36,.20,.35);
+   plank.rotation.y=.009*Math.sin(j*3);
+  }
+  for(const k of [-1,1]){
+   tile('box',0x825c43,x+k*1.05,-.10,0,.21,.23,3.5);
+   tile('box',0xb08d60,x+k*1.12,.40,0,.058,.067,3.19);
+   for(const z of [-1.55,1.55]){
+    tile('round',0x805a41,x+k*1.12,.30,z,.23,.73,.23);
+    tile('round',0xd2af79,x+k*1.12,.52,z,.25,.09,.25);
+   }
   }
  }
- for(const sign of [-1,1])for(let i=0;i<15;i++){
-  const z=i*1.28-9,x=sign*(6.55+.18*Math.sin(i*17));
-  if(sand){
-   tile('ball',i%2?0x955d3f:0xbd7650,x,.2,z,1.15,.85,1.35);
-   if(i%4===0){tile('box',0x9b694c,x,.82,z,1.05,1.65,1.25);tile('box',0xd6ac75,x,1.7,z,1.17,.23,1.35);for(const n of [-.38,.38])tile('box',0xb48159,x,1.98,z+n,.9,.45,.28)}
-  }else if(ice){
-   tile('ball',0xc5d5e0,x,.17,z,1.18,.66,1.3);
-   if(i%3===0){const h=i%2?1.25:2.1;tile('box',0x7d939f,x,.2,z,1.05,.38,.99);tile('round',0xdce3df,x,.39+h/2,z,.69,h,.69);tile('box',0xa3b4be,x,.52+h,z,.96,.23,.95)}
-   else if(i%3===1)tile('gem',0x94dce1,x,.58,z,.67,1.5,.76);
-  }else{
-   tile('ball',0x536e71,x,.12,z,.95,.8,1.2);
-   if(i%3===0){tile('cone',0x285e57,x,.85,z,1.2,2,1.2);tile('cone',0x468372,x,1.48,z,.88,1.45,.88)}
+ for(const side of [-1,1])for(let j=0;j<9;j++){
+  const z=-10.4+j*2.62+.32*Math.sin(j+side),x=side*(6.52+.19*Math.cos(j*3.3));
+  if(Math.abs(z)<1.7)continue;
+  for(let k=0;k<3;k++)tile('ball',k%2?palette.cliff:palette.ochre,x+.18*k,.10+k*.022,z+.23*k,.57-k*.085,.42-k*.06,.67-k*.12);
+
+  if(ice){for(let k=0;k<3;k++)tile('gem',k%2?0xb6dcd9:0x97c4cf,x+.17*k,.29+k*.055,z+.12*k,.32,.66+k*.12,.34).rotation.z=(k-1)*.24}
+  else if(j%2===0){
+   const h=sand?.67:.91;
+   tile('round',0x92724e,x,h*.5,z,.16,h,.16).rotation.z=side*.12;
+   for(let k=0;k<7;k++){
+    const a=k*Math.PI*2/7+j,len=.90+.24*Math.sin(k*5);
+    const leaf=tile('gem',k%2?0x64864f:0x87a65c,x+Math.sin(a)*len*.32,h,z+Math.cos(a)*len*.32,.32,.18,len);
+    leaf.rotation.order='YXZ';leaf.rotation.set(.20*Math.cos(k),a,0);
+   }
   }
  }
- if(!ice&&!sand)for(const x of [-6.1,6.1]){
-  tile('round',0x74492f,x,.16,0,.68,.38,1.7);tile('box',0x694932,x,.92,0,.07,1.55,.07);
-  tile('box',0xedd4a1,x,.99,.06,.65,.85,.07).rotation.z=.15;
+ // Small clusters of beach pebbles and grass give the two banks a sense of scale.
+ for(const side of [-1,1])for(let j=0;j<14;j++){
+  const x=5.83*Math.sin(2.39*j+side),z=side*(1.92+9.2*((j*7%17)/17));
+  if(Math.abs(Math.abs(x)-arena.bridge)<1.22||Math.abs(x)<1.7&&Math.abs(z)>7)continue;
+  for(let k=0;k<3;k++){
+   const size=.07+.055*(1+Math.cos(j+k));
+   tile('ball',palette.ochre,x+k*.13,.023,z+.09*Math.sin(k*4+j),size,.05,size*.77);
+  }
+  if(j%3===0&&Math.abs(x)>4.1)for(let k=0;k<4;k++){
+   const reed=tile('gem',ice?0x9aaea3:sand?0xba9a59:0x99a562,x+k*.061,.10,z,.068,.29,.065);
+   reed.rotation.z=(k-1.5)*.37;
+  }
  }
+ // Batch static props; the continuous, painted banks have their own geometry.
  const batches=new Map();
  for(const o of [...root.children]){
   const key=o.geometry.uuid+o.material.uuid;
@@ -82,11 +140,13 @@ function terrain(arena){
  }
  for(const list of batches.values()){
   const first=list[0],batch=new T.InstancedMesh(first.geometry,first.material,list.length);
+  batch.castShadow=first.position.y>-.5;batch.receiveShadow=true;
   list.forEach((o,i)=>{o.updateMatrix();batch.setMatrixAt(i,o.matrix);root.remove(o)});root.add(batch);
  }
+ for(const side of [-1,1])islandBank(root,arena,side,palette);
  terrainCache.set(arena,root);return root;
 }
-import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=c3b73646733f';
+import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=6f899355c85a';
 const tint=s=>s===1?teamBlue:teamRed;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -167,14 +227,14 @@ function bakeFortMesh(parts){
   const geometry=new T.BufferGeometry();
   geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
   fortFragments.set(geometry,fragments);
-  return new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide}));
+  return new T.Mesh(geometry,paintMaterial(T,{vertexColors:true,side:T.DoubleSide}));
 }
 function building(b,parent){
  const key=(b.core?'keep':'tower')+b.side;
  if(!fortModels.has(key)){
   const parts=new T.Group(),launcherParts=new T.Group();
-  const stones=[0x8b8183,0x776e73,0x9b9090,0x827a80],mortar=0x514b51;
-  const wood=0x68402f,darkWood=0x442d26,bronze=0xc39754,brass=0xe0b96d;
+  const stones=[0xa29488,0x92857f,0xb4a79a,0x998e87],mortar=0x514b51;
+  const wood=0x885a41,darkWood=0x5d4035,bronze=0xc39754,brass=0xe0b96d;
   const cloth=tint(b.side),tile=b.side===1?0x284e87:0x883b38;
   const box=(color,x,y,z,w,h,d)=>mesh('box',color,x,y,z,w,h,d,parts);
   function beam(color,a,b,size){
@@ -448,7 +508,7 @@ function piece(u){
  label.className='battle-label '+(u.building?'fort':'unit')+(u.side===1?' friendly':' hostile');
  if(!u.building)value.textContent=u.elite?(u===game.horde?.boss?'首领':'精英'):(game.plays[u.playIndex]?.level??game.teams[u.side].levels[u.id]??1);
  track.append(fill);label.append(value,track);healthLayer.append(label);
- let reach;if(u.id===2||u.id===7||u.id===22){reach=ring(u.id===22?u.range:u.range+1,tint(u.side),root);reach.position.y=.23;reach.visible=false}const surfaces=[];model.traverse(o=>{if(o.isMesh)surfaces.push([o,o.material])});const v={root,label,value,fill,body,launcher,reach,model,y,surfaces,hp:u.max,pending:0};v.neutralTurret=body?.getObjectByName('neutralTurret');pieces.set(u,v);return v;
+ let reach;if(u.id===2||u.id===7||u.id===22){reach=ring(u.id===22?u.range:u.range+1,tint(u.side),root);reach.position.y=.23;reach.visible=false}const surfaces=[];model.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;surfaces.push([o,o.material])}});const v={root,label,value,fill,body,launcher,reach,model,y,surfaces,hp:u.max,pending:0};v.neutralTurret=body?.getObjectByName('neutralTurret');pieces.set(u,v);return v;
 }
 function ring(radius,color,parent=scene){
  const key='ring'+radius;

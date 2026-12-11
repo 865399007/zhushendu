@@ -1,4 +1,7 @@
 // Faceted miniatures are baked once per character and team; instances share the geometry.
+export function paintMaterial(T,options){
+ return new T.MeshStandardMaterial({flatShading:true,roughness:.88,metalness:0,...options});
+}
 const prototypes=new Map();
 const bronze=0xd29e52,steel=0xaeb9ca,ink=0x292534,jade=0x68ac83;
 const infantryLooks={
@@ -76,7 +79,7 @@ function sculpt(T,id,team){
   const geo=new T.BufferGeometry();
   geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
-  const obj=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true}));
+  const obj=new T.Mesh(geo,paintMaterial(T,{vertexColors:true}));
   positions.length=colors.length=0;obj.name=name;group.add(obj);return obj;
  }
  if(engines.has(id)){
@@ -418,7 +421,7 @@ function sculpt(T,id,team){
  }
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
- group.add(new T.Mesh(geometry,new T.MeshStandardMaterial({vertexColors:true,flatShading:true})));
+ group.add(new T.Mesh(geometry,paintMaterial(T,{vertexColors:true})));
  if(id===10)for(let i=0;i<3;i++){
   const scale=new T.Mesh(new T.OctahedronGeometry(.115),new T.MeshStandardMaterial({color:0xffbc49,emissive:0x603207}));
   scale.position.set(-.53,.65+i*.13,.38);scale.name='tigerScale'+i;group.add(scale);
