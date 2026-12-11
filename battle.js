@@ -112,6 +112,57 @@ export function battle(profile,arena=arenas[0]){
  }
  return {arena,buildings,units:[],pendingRain:[],plays:[],exchanges:[],engagements:new Map(),winds:[],events:[],teams:{1:deck(repairDeck(profile?.deck||starterDeck),profile?.levels),'-1':deck(rival)},time:120,elapsed:0,overtime:false,ai:1,result:null};
 }
+export const hordeUpgrades={
+ pierce:['贯穿箭','远程普攻穿透至后方一名敌军；再次选择提升贯穿伤害。'],
+ volley:['分裂箭','远程普攻向射程内另一名敌军补射；再次选择提升副箭伤害。'],
+ supply:['军粮补给','星能每秒额外恢复 0.18 点。'],
+ forge:['淬刃','己方普攻伤害提高 15%。'],
+ repair:['修城','所有尚存的己方城防恢复 25% 耐久。'],
+ frost:['寒铁箭头','远程普攻使目标减速 1 秒；再次选择延长减速时间。']
+};
+export function hordeBattle(profile){
+ const g=battle(profile);
+ g.buildings=g.buildings.filter(b=>b.side===1);
+ g.time=480;g.ai=Infinity;
+ g.horde={wave:0,nextWave:1,level:1,xp:0,need:5,kills:0,perks:{},choices:[],boss:null};
+ return g;
+}
+export function chooseHordeUpgrade(g,key){
+ const h=g.horde;
+ if(!h||g.result||!h.choices.includes(key))return false;
+ h.perks[key]=(h.perks[key]||0)+1;
+ if(key==='repair')for(const b of g.buildings)if(b.hp)b.hp=Math.min(b.max,b.hp+Math.ceil(b.max*.25));
+ h.level++;h.xp-=h.need;h.need=5+3*h.level;h.choices=[];
+ return true;
+}
+function spawnHorde(g){
+ const h=g.horde,tier=Math.min(7,Math.floor(g.elapsed/60));
+ const boss=!h.boss&&g.elapsed>=450;
+ if(!boss&&(g.elapsed<h.nextWave||g.elapsed>=480))return;
+ h.wave++;h.nextWave=g.elapsed+Math.max(3.7,6.5-tier*.35);
+ const elite=h.wave%6===0;
+ const flank=h.wave%2?1:-1,count=boss?1:2+Math.floor(tier*.7);
+ for(let i=0;i<count;i++){
+  const id=boss?110:elite&&i===0?10:tier>=2&&i===1?8:tier>=1&&i===2?74:1;
+  const bridge=g.arena.bridge*(tier>0&&i%2?-flank:flank);
+  const x=bridge+(i%3-1)*.48,z=-8.8+Math.floor(i/3)*.48;
+  const factor=boss?3.2:(.70+tier*.16)*(elite&&i===0?1.65:1);
+  const playIndex=g.plays.push({time:g.elapsed,side:-1,id,cost:0,level:tier+1,x,z})-1;
+  const u=summon(g,cards[id],-1,x,z,bridge,factor,playIndex);
+  u.undead=true;u.elite=boss||elite&&i===0;
+  if(boss){h.boss=u;u.hp=u.max=3200;u.dmg=125;u.speed=.72}
+ }
+}
+function finishHordeTick(g){
+ const h=g.horde,core=g.buildings.find(b=>b.core);
+ if(!core.hp||h.boss&&h.boss.hp<=0){
+  g.result={winner:core.hp?1:-1,reason:core.hp?'最终攻城车已摧毁':'主城陷落',own:core.hp,foe:h.boss?.hp||0};
+ }else if(h.xp>=h.need&&!h.choices.length){
+  const pool=Object.keys(hordeUpgrades).filter(k=>k!=='repair'||g.buildings.some(b=>b.hp&&b.hp<b.max));
+  while(h.choices.length<3)h.choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+ }
+}
+
 export function stageBattle(profile,stage){
  const game=battle(stage.loan?{deck:stage.loan}:profile,arenas[stage.map]);
  game.teams[-1]=deck(stage.enemy);
@@ -240,7 +291,7 @@ function strike(g,source,target,kind,power,from,delay,feedback=''){
  const damage=blocked?0:Math.min(incoming,target.hp);
  g.observeStrike?.({source,target,playIndex:source?.playIndex??g.spellPlay,kind,damage,overflow:blocked?0:incoming-damage,absorbed:blocked?incoming:0});
  if(blocked)target.shield=false;
- trackExchange(g,source,target);
+ if(!g.horde)trackExchange(g,source,target);
  target.hp-=damage;
  if(target.role==='focus'&&kind==='bolt'&&source===null&&g.interrupting){target.lock=null;target.attackTarget=null;target.focusHits=0}
  const play=g.plays[source?.playIndex??g.spellPlay];
@@ -258,6 +309,7 @@ function strike(g,source,target,kind,power,from,delay,feedback=''){
   if(target.meleeHits%3===0)strike(g,target,source,'hit',target.dmg*.6,point(target),0,'反击');
  }
  if(target.hp===0&&damage>0){
+  if(g.horde&&target.side===-1){g.horde.kills++;g.horde.xp+=target.elite?4:1}
   if(source&&mobile(source)&&!target.building&&!target.stationary&&['victoryRush','raider'].includes(source.ability))source.rushUntil=g.elapsed+2.5;
   if(skill==='lastBlast')for(const foe of g.units.filter(v=>mobile(v)&&v.side!==target.side&&distance(v,target)<=1.5))strike(g,target,foe,'bolt',80*target.factor,point(target),0,'爆裂');
  }
@@ -289,9 +341,14 @@ export function play(g,side,slot,p){
    }
   }
  }
- else for(let i=0;i<c.count;i++){const x=p.x+((i-(c.count-1)/2)*.54);g.units.push({...c,playIndex:g.plays.length-1,x,z:p.z,side,factor,deployTime:c.stationary ? .7 : .5,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,life:c.lifetime,lane:lane(g,p.x),used:false,shield:false,haste:0,attackCount:0,momentum:0,facing:{x:0,z:-side}})}
+ else for(let i=0;i<c.count;i++)summon(g,c,side,p.x+(i-(c.count-1)/2)*.54,p.z,lane(g,p.x),factor,g.plays.length-1);
  g.spellPlay=null;g.interrupting=false;
  return true;
+}
+function summon(g,c,side,x,z,bridge,factor,playIndex){
+ const unit={...c,playIndex,x,z,side,factor,deployTime:c.stationary ? .7 : .5,hp:Math.round(c.hp*factor),max:Math.round(c.hp*factor),dmg:Math.round(c.dmg*factor),cd:0,life:c.lifetime,lane:bridge,used:false,shield:false,haste:0,attackCount:0,momentum:0,facing:{x:0,z:-side}};
+ if(g.horde&&side===1)unit.structuresOnly=false;
+ g.units.push(unit);return unit;
 }
 function enter(g,c){
  const skill=c.ability;
@@ -344,8 +401,18 @@ function attack(g,u,target,enemies){
  const brace=['shortPike','pike'].includes(skill)&&mounted(target);
  if(brace){mult=skill==='pike'?1.7:1.6;feedback='反骑'}
  if(u.role==='focus'){u.focusHits++;mult=u.focusHits<=2?1:u.focusHits<=4?2:55/15}
+ const perks=g.horde&&u.side===1?g.horde.perks:null;
+ if(perks)mult*=1+.15*(perks.forge||0);
  const hit=strike(g,u,target,kind,u.dmg*mult,point(u),0,feedback);
  if(!u.hp)return;
+ if(perks&&kind==='shot'&&hit){
+  if(perks.frost)target.slow=Math.max(target.slow||0,1+.3*(perks.frost-1));
+  if(perks.pierce)for(const foe of lineVictims(u,target,enemies,2,1))strike(g,u,foe,kind,u.dmg*(.35+.15*perks.pierce),point(target),.05,'贯穿');
+  if(perks.volley){
+   const foe=nearest(u,enemies.filter(v=>v!==target&&v.hp&&distance(u,v)<=u.range));
+   if(foe)strike(g,u,foe,kind,u.dmg*(.30+.15*perks.volley),point(u),.05,'副箭');
+  }
+ }
  if(hit&&mobile(target)){
   if(u.id===33||skill==='pike'&&brace)target.slow=Math.max(target.slow||0,1.2);
   if(brace&&skill==='shortPike')slowTarget(g,target,.25,1);
@@ -454,6 +521,7 @@ function act(g,u,dt){
  if(u.building||u.stationary)return;
  let dest;
  if(ordinary&&u.lock)dest=u.lock;
+ else if(g.horde&&u.side===1)dest={x:u.lane,z:2.1};
  else if(u.structuresOnly&&u.lock&&u.lock.z*u.side>1.55&&u.z*u.side>1.55)dest=u.lock;
  else if(u.z*u.side>=-1.6){const aligned=Math.abs(u.x-u.lane)<.12;dest={x:u.lane,z:u.side*(aligned||u.z*u.side<1.58?-1.75:1.7)}}
  else dest=u.structuresOnly?u.lock:nearest(u,targets.filter(v=>v.building));
@@ -510,8 +578,9 @@ function separateUnits(g,dt){
  }
 }
 export function step(g,dt){
- if(g.result)return;
+ if(g.result||g.horde?.choices.length)return;
  g.elapsed+=dt;
+ if(g.horde){spawnHorde(g);g.teams[1].energy+=dt*.18*(g.horde.perks.supply||0)}
  g.time=Math.max(0,g.time-dt);for(const t of Object.values(g.teams)){
   t.energy=Math.min(10,t.energy+dt*.74*(g.overtime?2:1));
   if(t.hand.every(id=>cards[id].cost>t.energy))t.unaffordableTime+=dt;
@@ -532,6 +601,7 @@ export function step(g,dt){
  for(const u of [...g.buildings,...g.units])if(u.hp>0)act(g,u,dt);
  separateUnits(g,dt);
  g.units=g.units.filter(u=>u.hp>0);
+ if(g.horde){finishHordeTick(g);return}
  finishExchanges(g);
  const dead=g.buildings.filter(b=>b.core&&!b.hp);
  if(!dead.length&&!g.overtime&&g.time>1e-8)return;

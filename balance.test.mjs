@@ -263,3 +263,21 @@ for(const arena of arenas)for(const side of [1,-1])for(const flank of [-1,1]){
  }
 }
 console.log('Captured bridge deployments passed on both flanks of all three maps.');
+
+{
+ const {hordeBattle,chooseHordeUpgrade}=await import('./battle.js');
+ const g=hordeBattle(),h=g.horde;
+ assert.equal(g.buildings.length,3);
+ tick(g,32);assert.equal(h.wave,1);assert.ok(g.units.every(u=>u.undead));
+ h.xp=h.need;tick(g,1);
+ assert.equal(new Set(h.choices).size,3);
+ const paused=g.elapsed;tick(g,3);assert.equal(g.elapsed,paused);
+ assert.equal(chooseHordeUpgrade(g,'invalid'),false);
+ assert.ok(chooseHordeUpgrade(g,h.choices[0]));assert.equal(h.level,2);
+ g.elapsed=450;tick(g,1);assert.equal(h.boss.id,110);
+ h.boss.hp=0;tick(g,1);assert.equal(g.result.winner,1);
+ const fresh=hordeBattle();assert.equal(fresh.horde.level,1);
+ fresh.buildings.find(b=>b.core).hp=0;tick(fresh,1);
+ assert.equal(fresh.result.winner,-1);
+}
+console.log('Horde waves, upgrade pause, boss victory, defeat and run reset passed.');
