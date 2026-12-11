@@ -24,12 +24,19 @@ let detailOpen=false,civilizationFilter='全部阵营';
 function cardFace(id,action='tile-'+id,equipped=false){
  const c=cards[id],level=profile.levels[id];
  const position=cardArtStyle(id);
+ const shards=profile.copies[id]||0,needed=2*level;
+ const full=level>=10||Boolean(level&&shards>=needed);
+ const progress=level?Math.min(100,100*shards/needed):0;
+ const shardText=level>=10?'满级':level?shards+' / '+needed:'待招募';
  return '<button class="portrait-card'+(level?'':' unowned')+(equipped?' equipped':'')+'" data-rarity="'+c.rarity+'" data-act="'+action+'">'+
   '<span class="card-paint" style="'+position+'"></span>'+
   '<span class="card-cost" aria-label="'+c.cost+' 星能">'+c.cost+'</span>'+
   (equipped?'<span class="deployed-mark">已上阵</span>':'')+
   '<span class="card-caption"><b>'+c.name+'</b><small>'+cardCivilizationName(c)+' · '+(level?'等级 '+level:'待招募')+'</small></span>'+
-  '<span class="shard-count" aria-label="升级碎片">'+(level>=10?'满级':level?(profile.copies[id]||0)+' / '+(2*level):'待招募')+'</span></button>';
+  '<span class="shard-count'+(full?' full':'')+'" style="--progress:'+(level>=10?100:progress)+'%">'+
+   (level?'<span class="shard-level" aria-label="等级 '+level+'">'+level+'</span>':'')+
+   '<span class="shard-track"><span class="shard-value">'+shardText+'</span></span>'+
+   (full&&level<10?'<span class="shard-arrow" aria-label="碎片已集齐">⬆</span>':'')+'</span></button>';
 }
 let opening=null,libraryY=0,picked=null,editingFormation=false;
 function prepareOpening(){
