@@ -1,7 +1,7 @@
-import {heroModel} from './hero-models.js?v=7881cb82c739';
-import {stages} from './campaign-stages.js?v=7881cb82c739';
-import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=7881cb82c739';
-import * as T from './three.module.js?v=7881cb82c739';
+import {heroModel,isNeutralModel} from './hero-models.js?v=788fcfe05182';
+import {stages} from './campaign-stages.js?v=788fcfe05182';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=788fcfe05182';
+import * as T from './three.module.js?v=788fcfe05182';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -86,7 +86,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=7881cb82c739';
+import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=788fcfe05182';
 const tint=s=>s===1?teamBlue:teamRed;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -344,6 +344,7 @@ function skyFalcon(u,parent){
 }
 
 function soldier(u,p){
+ if(!u.undead&&isNeutralModel(u.id))return heroModel(T,u,p,tint(u.side));
  if(u.hero&&['魏','蜀'].includes(u.civilization))return heroModel(T,u,p,tint(u.side));
  if(u.hero)return expansionModel(u,p);
  if(u.id>=40||u.troop)return expansionModel(u,p);
@@ -447,7 +448,7 @@ function piece(u){
  label.className='battle-label '+(u.building?'fort':'unit')+(u.side===1?' friendly':' hostile');
  if(!u.building)value.textContent=u.elite?(u===game.horde?.boss?'首领':'精英'):(game.plays[u.playIndex]?.level??game.teams[u.side].levels[u.id]??1);
  track.append(fill);label.append(value,track);healthLayer.append(label);
- let reach;if(u.id===2||u.id===7||u.id===22){reach=ring(u.id===22?u.range:u.range+1,tint(u.side),root);reach.position.y=.23;reach.visible=false}const surfaces=[];model.traverse(o=>{if(o.isMesh)surfaces.push([o,o.material])});const v={root,label,value,fill,body,launcher,reach,model,y,surfaces,hp:u.max,pending:0};pieces.set(u,v);return v;
+ let reach;if(u.id===2||u.id===7||u.id===22){reach=ring(u.id===22?u.range:u.range+1,tint(u.side),root);reach.position.y=.23;reach.visible=false}const surfaces=[];model.traverse(o=>{if(o.isMesh)surfaces.push([o,o.material])});const v={root,label,value,fill,body,launcher,reach,model,y,surfaces,hp:u.max,pending:0};v.neutralTurret=body?.getObjectByName('neutralTurret');pieces.set(u,v);return v;
 }
 function ring(radius,color,parent=scene){
  const key='ring'+radius;
@@ -618,7 +619,7 @@ function showNumber(e){
 function showHeroSkill(e){
  const p=group(scene),a=e.caster,b=e.recipient;
  const start=new T.Vector3(a.x,1.05,a.z),end=new T.Vector3(b.x,.86,b.z);
- const direction=Math.atan2(b.x-a.x,b.z-a.z),moving=['edict','inspire','healLotus','sniper','secondBolt'].includes(e.skill);
+ const direction=Math.atan2(b.x-a.x,b.z-a.z),moving=['fieldHerb','edict','inspire','healLotus','sniper','secondBolt'].includes(e.skill);
  const bit=(shape,c,x,y,z,w,h,d)=>mesh(shape,c,x,y,z,w,h,d,p);
  const shard=(c,x,y,z,w,h,d)=>bit('gem',c,x,y,z,w,h,d);
  function segment(c,x1,y1,z1,x2,y2,z2,w){
@@ -629,6 +630,11 @@ function showHeroSkill(e){
  let duration=.42,persist=false;
  p.position.copy(moving?start:end);p.rotation.y=direction;
  switch(e.skill){
+ case 'ironCharge':
+  for(const k of [-1,0,1])shard(0xe3b077,k*.21,-.48,-Math.abs(k)*.18,.19,.28,.61);
+  break;
+ case 'fieldHerb':
+  for(const k of [-1,1])shard(0x8ce6aa,k*.10,0,0,.14,.33,.10).rotation.z=-k*.48;duration=.36;break;
  case 'benevolence': case 'leafBreak':
   for(const k of [-1,1])shard(e.skill==='leafBreak'?0xc8ffd4:0x62de97,k*.16,.12,.30,.23,.55,.12).rotation.z=-k*.48;
   break;
@@ -741,6 +747,7 @@ function displayEvent(e){
  if(e.kind==='heroSkill'){showHeroSkill(e);return}
  const p=group(scene);
  if(e.kind==='heal'){
+  if(e.source?.id===73)showHeroSkill({kind:'heroSkill',skill:'fieldHerb',caster:e.source,recipient:e.target});
   const v=pieces.get(e.target)||piece(e.target);v.hp=Math.min(e.target.max,v.hp+e.amount);
   const el=document.createElement('span');el.className='healing';el.textContent='+'+e.amount;numberLayer.append(el);
   numbers.push({el,target:e.target,age:0,offset:0});scene.remove(p);return;
@@ -764,7 +771,11 @@ function displayEvent(e){
  if(source && !e.source.building && !e.source.stationary)source.attack={age:0,x:dx/d,z:dz/d,travel};
  const weapon=group(p);
  if(e.kind==='shot'){
- if([21,32,33].includes(e.source.id)||e.source.role==='catapult')mesh('ball',0xe8a55a,0,0,0,.42,.42,.42,weapon);
+ if([2,20].includes(e.source.id)){
+  mesh('box',0x815c37,0,0,0,.075,.075,.42,weapon);mesh('gem',0xc1ccce,0,0,.24,.13,.12,.18,weapon);
+ }else if(e.source.id===33)mesh('gem',0x95edff,0,0,0,.22,.23,.56,weapon);
+ else if(e.source.id===111)mesh('ball',0x807971,0,0,0,.43,.40,.41,weapon);
+ else if([21,32].includes(e.source.id)||e.source.role==='catapult')mesh('ball',0xe8a55a,0,0,0,.42,.42,.42,weapon);
  else {mesh('box',gold,0,0,0,.085,.085,.67,weapon);
  mesh('gem',0xfaebbb,0,0,.32,.16,.13,.26,weapon);}
  weapon.rotation.y=Math.atan2(dx,dz);
@@ -886,7 +897,7 @@ function animateEffects(dt){
  else if(e.kind==='shot')sound('release','triangle',1400,450,.068,.095);
  else sound('swing','sawtooth',390,100,.058,.052)}
  const t=Math.min(1,f.age/f.travel);
- if(e.kind==='shot')f.weapon.position.set(e.from.x+(e.to.x-e.from.x)*t,(e.source.building?2:1+flightHeight(e.source))*(1-t)+(.88+flightHeight(e.target))*t+.38*Math.sin(t*Math.PI),e.from.z+(e.to.z-e.from.z)*t);
+ if(e.kind==='shot')f.weapon.position.set(e.from.x+(e.to.x-e.from.x)*t,(e.source.building?2:1+flightHeight(e.source))*(1-t)+(.88+flightHeight(e.target))*t+(e.source.id===111?1.2:.38)*Math.sin(t*Math.PI),e.from.z+(e.to.z-e.from.z)*t);
  if(e.kind==='hit')f.weapon.scale.setScalar(.45+.8*t);
  if(!f.burst&&t===1)contact(f);
  f.weapon.visible=f.age<f.travel+(e.kind==='bolt'?.1:.024);
@@ -913,6 +924,7 @@ function aimBallista(launcher,source,target,dt){
 }
 function pose(v,u,dt){
  if(u.id===10&&v.body)for(let i=0;i<3;i++)v.body.getObjectByName('tigerScale'+i).visible=i>=(u.ironHits||0);
+ if(v.neutralTurret)aimBallista(v.neutralTurret,u,u.attackTarget?.hp>0?u.attackTarget:null,dt);
  if(v.launcher&&u.hp>0)aimBallista(v.launcher,u,u.attackTarget?.hp>0?u.attackTarget:null,dt);
  let x=0,z=0,squash=0;
  if(v.attack){const a=v.attack;a.age+=dt;const t=a.age/a.travel;
@@ -979,7 +991,7 @@ function sync(dt){
    worldPoint.set(u.x,v.y+v.model.position.y,u.z-(u.building?.48:0)).project(camera);
    v.label.style.left=((worldPoint.x+1)*50)+'%';v.label.style.top=((1-worldPoint.y)*50)+'%';
   }
- if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){v.body.rotation.y=Math.atan2(u.facing.x,u.facing.z);if(u.peachShield&&!v.body.userData.leaf){
+ if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){v.body.rotation.y=v.neutralTurret?(u.side===1?Math.PI:0):Math.atan2(u.facing.x,u.facing.z);if(u.peachShield&&!v.body.userData.leaf){
   const leaf=mesh('gem',0x64c892,-.31,.73,.38,.42,.58,.13,v.body);leaf.rotation.z=-.28;v.body.userData.leaf=leaf;
  }if(v.body.userData.leaf)v.body.userData.leaf.visible=!!(u.peachShield&&u.shield);
  if(u.homeReady&&!v.body.userData.rampart){

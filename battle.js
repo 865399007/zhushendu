@@ -234,7 +234,7 @@ const point=u=>({x:u.x,z:u.z});
 const mounted=u=>['cavalry','mountedBow','chariot'].includes(u.role);
 const mobile=u=>u.hp>0&&!u.building&&!u.stationary;
 const nearAllies=(g,u,r)=>g.units.filter(v=>v.side===u.side&&mobile(v)&&distance(v,u)<=r);
-function restore(g,u,amount,source=u){const n=Math.min(u.max-u.hp,Math.round(amount));if(n<=0)return;u.hp+=n;g.observeHeal?.(source.playIndex,u,n);g.events.push({kind:'heal',target:u,to:point(u),hp:u.hp,amount:n,side:u.side})}
+function restore(g,u,amount,source=u){const n=Math.min(u.max-u.hp,Math.round(amount));if(n<=0)return;u.hp+=n;g.observeHeal?.(source.playIndex,u,n);g.events.push({kind:'heal',source,target:u,to:point(u),hp:u.hp,amount:n,side:u.side})}
 // Group interacting deployments, counting a multi-unit card only once.
 function trackExchange(g,source,target){
  const ids=[source?.playIndex??g.spellPlay,target.playIndex].filter(id=>id!=null);
@@ -411,6 +411,7 @@ function attack(g,u,target,enemies){
  const hit=strike(g,u,target,kind,u.dmg*mult,point(u),0,feedback);
  if(!u.hp)return;
  if((first&&['scoutCharge','shockCharge','spearCharge','westCharge'].includes(skill))||(skill==='hunter'&&ranged)||['singleLine','doubleLine','sweep'].includes(skill)||(skill==='frostBurst'&&third))heroSkill(g,skill,u,target);
+ if(u.id===92&&first)heroSkill(g,'ironCharge',u,target);
  if(skill==='desperate'&&u.rushUntil>g.elapsed)heroSkill(g,'ringSlash',u,target);
  if(perks&&kind==='shot'&&hit){
   if(perks.frost)target.slow=Math.max(target.slow||0,1+.3*(perks.frost-1));

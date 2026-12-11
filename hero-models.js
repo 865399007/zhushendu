@@ -1,7 +1,13 @@
 // Faceted miniatures are baked once per character and team; instances share the geometry.
 const prototypes=new Map();
 const bronze=0xd29e52,steel=0xaeb9ca,ink=0x292534,jade=0x68ac83;
-const looks={
+const infantryLooks={
+ 1:[0xb29a70,.88],2:[0x887350,.86],8:[0xb29063,.86],59:[0x777e79,1.04],
+ 73:[0xc8bc99,.85],74:[0x70815b,.86],85:[0x788482,.98],92:[0x535b62,1.1]
+};
+const engines=new Set([20,21,22,33,110,111,112]);
+export function isNeutralModel(id){return id in infantryLooks||engines.has(id)}
+const looks={...infantryLooks,
  0:[0x454061,0.96],3:[0x44536a,1.02],6:[0x394963,1],10:[0x9e653c,1.38],
  11:[0x543e42,1.28],12:[0x4e6275,1.04],17:[0x65517d,.92],28:[0x514955,.82],
  51:[0x4a5261,1.15],56:[0x625167,.98],57:[0xe0d7af,.88],58:[0x726080,.86],
@@ -17,7 +23,7 @@ export function heroModel(T,u,parent,team){
 }
 function sculpt(T,id,team){
  const skin=id===69?0xbd6650:id===83?0xc28160:0xe2a373;
- const [coat,width]=looks[id],mounted=[6,17,56,75,82,96].includes(id),sage=[0,57,58,63,64,65,76,90].includes(id);
+ const [coat,width]=looks[id]||[],mounted=[6,8,17,56,75,82,92,96].includes(id),sage=[0,57,58,63,64,65,73,76,90].includes(id);
  const lift=mounted?.55:0,hair=id===81?0xe0dfd5:id===63?0xaaaaaf:ink;
  const group=new T.Group(),positions=[],colors=[];
  const primitives={box:new T.BoxGeometry(),orb:new T.IcosahedronGeometry(.5,1),gem:new T.OctahedronGeometry(.6),drum:new T.CylinderGeometry(.45,.55,1,8),tip:new T.ConeGeometry(.54,1,6)};
@@ -63,6 +69,77 @@ function sculpt(T,id,team){
    limb(.04,k*.63,.23,0,0xe4d2a1,.022);
   }
  }
+ function finishPart(name){
+  const geo=new T.BufferGeometry();
+  geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+  geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+  const obj=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,flatShading:true}));
+  positions.length=colors.length=0;obj.name=name;group.add(obj);return obj;
+ }
+ if(engines.has(id)){
+  const stone=0x81817c,wood=0x815537,iron=0x454952,rope=0xc6a274;
+  const block=(c,x,y,z,w,h,d,rx=0,ry=0,rz=0)=>part('box',c,x,y,z,w,h,d,rx,ry,rz);
+  if(id===110||id===111){
+   for(const k of [-1,1]){
+    block(wood,k*.32,.39,0,.14,.18,1.34);
+    for(const z of [-.43,.43]){
+     part('drum',iron,k*.44,.24,z,.47,.13,.47,0,0,Math.PI/2);
+     part('drum',bronze,k*.52,.24,z,.20,.07,.20,0,0,Math.PI/2);
+    }
+   }
+   for(const z of [-.43,0,.43])block(wood,0,.44,z,.78,.13,.19);
+   if(id===110){
+    for(const z of [-.38,.36])for(const k of [-1,1])block(wood,k*.21,.74,z,.10,.71,.12,0,0,k*.38);
+    block(team,0,1.06,0,.25,.10,1.18);
+    for(const z of [-.29,.32])block(rope,0,.82,z,.08,.39,.09);
+    part('drum',wood,0,.71,.07,.32,1.56,.32,Math.PI/2);
+    part('gem',iron,0,.71,.84,.39,.38,.49);
+   }else{
+    for(const k of [-1,1]){
+     block(wood,k*.31,.77,-.06,.13,.75,.15,.40);block(team,k*.31,.68,.18,.12,.54,.10,-.52);
+    }
+    part('drum',rope,0,.90,0,.25,.88,.26,0,0,Math.PI/2);
+    block(wood,0,.96,-.23,.13,.15,1.55,.58);part('drum',bronze,0,1.30,-.82,.45,.14,.45);
+    part('orb',stone,0,1.43,-.82,.38,.34,.37);
+   }
+  }else{
+   for(const k of [-1,1])for(const j of [-1,1])block(stone,k*.28,.15,j*.27,.54,.28,.51);
+   if(id===20||id===21){
+    for(const k of [-1,1])for(const j of [-1,1])block(wood,k*.33,.52,j*.31,.16,.55,.17);
+    block(team,0,.74,0,.98,.12,.91);part('drum',bronze,0,.86,0,.62,.13,.62);
+    finishPart('footing');
+    if(id===20){
+     for(const k of [-1,1]){
+      block(wood,k*.28,1,.25,.65,.12,.12,0,k*.46);
+      block(rope,k*.25,1,-.02,.62,.025,.025,0,-k*.46);
+     }
+     for(const x of [-.13,0,.13]){block(wood,x,.96,.10,.10,.16,1.02);part('gem',steel,x,1.04,.54,.09,.08,.25);}
+    }else{
+     part('drum',iron,0,1.13,.14,.63,.94,.63,1.05);
+     part('drum',bronze,0,1.36,.55,.68,.15,.68,1.05);
+     part('drum',ink,0,1.405,.62,.43,.03,.43,1.05);
+    }
+    finishPart('neutralTurret');
+   }else if(id===22){
+    part('drum',wood,0,.63,0,.60,.82,.60);part('drum',team,0,.85,0,.70,.14,.70);
+    for(const k of [-1,1])block(bronze,k*.32,1.10,0,.10,.44,.52,0,0,-k*.32);
+    part('drum',iron,0,1.15,0,.85,.22,.85);
+    part('gem',0xde552e,0,1.45,0,.59,.68,.58);part('gem',0xffcb60,.10,1.58,.08,.30,.63,.32);
+   }else{
+    part('drum',team,0,.48,0,.79,.47,.79);
+    part('drum',id===33?steel:bronze,0,.73,0,.90,.14,.90);
+    if(id===33){
+     for(const k of [-1,0,1])part('gem',k?0xa6e6e7:0x55b8dd,k*.29,k?1.08:1.28,0,.34,k?.70:1.17,.41,0,0,-k*.34);
+    }else{
+     for(let i=0;i<3;i++){const a=i*2*Math.PI/3;block(bronze,Math.sin(a)*.32,1.02,Math.cos(a)*.32,.12,.59,.15,0,a);}
+     part('gem',0xffba53,0,1.27,0,.47,.80,.47);
+     part('drum',bronze,0,1.25,0,.78,.08,.78);
+    }
+   }
+  }
+  if(positions.length)finishPart('engine');
+  for(const g of Object.values(primitives))g.dispose();return group;
+ }
  if(mounted){
   const horse=id===75?0xe0dfd2:id===82?0xa8623b:id===96?0x524139:id===6?0x47434a:id===17?0x995f42:0x81513a;
   part('orb',horse,0,.56,.02,.67,.68,1.36);part('orb',horse,0,.93,.51,.39,.83,.42,-.43);
@@ -73,7 +150,7 @@ function sculpt(T,id,team){
    part('gem',ink,k*.176,1.27,.82,.06,.065,.07);
    for(const z of [-.39,.40]){part('drum',horse,k*.22,.29,z,.145,.51,.15,k*.15);part('box',ink,k*.22,.07,z,.16,.12,.18)}
    part('box',bronze,k*.19,1.19,.84,.035,.085,.39,-.2);
-   if(id===6||id===82)part('gem',coat,k*.27,.61,.23,.17,.51,.61);
+   if(id===6||id===82||id===92)part('gem',coat,k*.27,.61,.23,.17,.51,.61);
   }
   part('box',team,0,.79,-.12,.68,.12,.53);
  }
@@ -127,6 +204,28 @@ function sculpt(T,id,team){
  }
  if([6,17,28,51,56].includes(id))part('drum',coat,0,1.52+lift,-.02,.67,.21,.60);
  switch(id){
+ case 1:
+  wrap(team);blade(.33,.56,.24,.6);break;
+ case 2:
+  helm(0x705339);part('box',0x684732,0,.73,.35,.64,.13,.14);
+  part('box',0x976c44,0,.76,.39,.15,.19,.63);part('box',bronze,0,.85,.34,.21,.13,.30);break;
+ case 8:
+  wrap(team);cape(0x93764d);blade(.38,.65,.18,.66);break;
+ case 59:
+  helm(steel);plate(0x5c5242,[[-.27,.33],[.25,.33],[.29,-.18],[0,-.44],[-.28,-.20]],-.27,.75,.32,.1);
+  part('gem',bronze,-.27,.75,.45,.22,.24,.10);blade(.38,.58,.18,.65);break;
+ case 73:
+  cape(0x7c967c);wrap(0xeee0be);shaft(.40,.13,1.6);
+  for(const k of [-1,1])part('gem',jade,.40+k*.08,1.66,.13,.16,.32,.12,0,0,-k*.45);
+  part('orb',0x986a46,-.28,.64,.22,.28,.29,.17);break;
+ case 74:
+  part('tip',0x6b7550,0,1.54,0,.75,.40,.63);bow(.94,0x805635);
+  part('drum',0x775333,.25,1.03,-.24,.22,.65,.21,0,0,-.34);break;
+ case 85:
+  helm(steel);lance(steel,team,1.85);break;
+ case 92:
+  helm(0x535b62);part('box',steel,0,1.30+lift,.285,.41,.14,.09);lance(steel,team,1.70);
+  part('gem',0x535b62,0,1.29,.85,.38,.45,.36);break;
  case 65:
   cape(0x678657);part('drum',jade,0,1.68,0,.31,.26,.31);
   for(const k of [-1,1]){
