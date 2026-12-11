@@ -555,21 +555,14 @@ button:focus-visible{outline-color:#884a27}
 
 /* Muster hall and collection share a single screen. */
 #panel .formation-book { padding:0; gap:0; display:flex; flex-flow:column; background:#172c47; color:#f2e7ca; overflow:hidden }
-.formation-stage { flex:none; padding:6px 3% 5px; background:linear-gradient(0deg,#203a5360,transparent 62%),url('./card-art/formation-hall.webp') center 52%/cover }
+.formation-stage { flex:none; padding:6px 3% 5px }
 #lobby .formation-heading { display:flex; justify-content:center; gap:14px; padding:3px 0 5px; border:none; background:transparent }
 #panel .formation-heading h2 { color:#fff0c8; margin:0; font:bold 18px KaiTi,serif; text-shadow:0 2px 4px #15243b }
 .formation-book .book-tabs { width:auto; max-width:none; margin:0; gap:3px }
 #panel .formation-book .book-tabs button { min-height:29px; width:29px; padding:0; background:#263c58; border:1px solid #8194a8; border-radius:4px; color:#d9e5ee }
 #panel .formation-book .book-tabs button:disabled { color:#352617; background:#f3d28d; border-color:#fff1c5 }
-.formation-book .opening-slots { width:min(100%,590px); margin:auto; gap:1px 4px; grid-template-rows:repeat(2,minmax(0,1fr)); height:clamp(124px,28dvh,275px) }
-.formation-book .opening-slot { height:auto; min-height:0; aspect-ratio:auto; background:transparent }
-#panel .opening-slot .stand-unit { position:relative; border:0; border-radius:0; box-shadow:none; background:transparent; overflow:visible }
-.unit-plinth { position:absolute; width:86%; height:23%; bottom:12%; left:7%; border-radius:50%; background:radial-gradient(ellipse,var(--rarity-frame),#344a66 75%); border:2px solid #283244; box-shadow:0 4px #35465a,0 6px #18283e,1px 8px 4px #18273b80 }
-.unit-miniature,.spell-token { position:absolute; aspect-ratio:1; left:50%; bottom:22%; transform:translateX(-50%); background-image:url('./card-art/formation-units.webp?v=wu1'); background-size:1200% 1000%; background-repeat:no-repeat; width:auto; height:78%; max-width:99%; filter:drop-shadow(1px 2px 1px #18243caa) }
-.spell-token { height:55%; border-radius:50%; border:2px solid #b6a27c; bottom:27% }
-#panel .stand-unit b,#panel .stand-unit small { position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap; color:#fff1cd; text-shadow:0 1px 3px #101722,1px 1px 2px #101722 }
-#panel .stand-unit b { bottom:13%; font:bold clamp(11px,3.1vw,15px) KaiTi,serif }
-#panel .stand-unit small { bottom:0; background:#1c2d43; padding:0 6px; border-radius:8px; font:700 10px/1.2 system-ui }
+.formation-book .opening-slots { width:min(100%,46dvh,440px); margin:auto; gap:5px; grid-template-rows:repeat(2,minmax(0,1fr)); height:auto }
+.formation-book .opening-slot { height:auto; min-height:0; aspect-ratio:192/232; background:transparent }
 .formation-command { display:flex; flex:none; align-items:center; justify-content:space-between; gap:4px; padding:4px 3%; background:#425e7d; border-block:1px solid #8295a3; font:600 clamp(11px,3vw,15px)/1.2 system-ui }
 #panel .formation-command button,#panel .formation-metric button { min-height:30px; padding:3px 10px; border:1px solid #afd3da; border-radius:5px; background:#86c8d1; color:#19374a; font-weight:bold }
 .formation-metric { margin:6px 4% 0; border-radius:5px; background:#102239; text-align:center; padding:4px; color:#bccbd9; font-size:13px }
@@ -596,7 +589,7 @@ button:focus-visible{outline-color:#884a27}
 @media (orientation:landscape) and (max-height:590px) {
  #panel .formation-book { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto }
  .formation-stage { grid-column:1;grid-row:1/3;align-self:stretch;padding:3px }
- .formation-book .opening-slots { height:calc(100% - 36px) }
+ .formation-book .opening-slots { width:min(100%,56dvh); height:auto }
  .formation-command { grid-column:1;grid-row:3 }
  .formation-metric { grid-column:1;grid-row:4;margin:2px }
  .formation-book .catalog-heading { grid-column:2;grid-row:1 }

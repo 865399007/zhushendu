@@ -21,7 +21,7 @@ const button=(text,action,disabled=false)=>'<button data-act="'+action+'" '+(dis
 function msg(s){$('#notice').textContent=s}
 function title(s){return '<h2>'+s+'</h2>'}
 let detailOpen=false,civilizationFilter='全部阵营';
-function cardFace(id,action='tile-'+id,equipped=false){
+function cardFace(id,action='tile-'+id,equipped=false,showShards=true){
  const c=cards[id],level=profile.levels[id];
  const position=cardArtStyle(id);
  const shards=profile.copies[id]||0,needed=2*level;
@@ -33,10 +33,10 @@ function cardFace(id,action='tile-'+id,equipped=false){
   '<span class="card-cost" aria-label="'+c.cost+' 星能">'+c.cost+'</span>'+
   (equipped?'<span class="deployed-mark">已上阵</span>':'')+
   '<span class="card-caption"><b>'+c.name+'</b><small>'+cardCivilizationName(c)+' · '+(level?'等级 '+level:'待招募')+'</small></span>'+
-  '<span class="shard-count'+(full?' full':'')+'" style="--progress:'+(level>=10?100:progress)+'%">'+
+  (showShards?'<span class="shard-count'+(full?' full':'')+'" style="--progress:'+(level>=10?100:progress)+'%">'+
    (level?'<span class="shard-level" aria-label="等级 '+level+'">'+level+'</span>':'')+
    '<span class="shard-track"><span class="shard-value">'+shardText+'</span></span>'+
-   (full&&level<10?'<span class="shard-arrow" role="img" aria-label="碎片已集齐"></span>':'')+'</span></button>';
+   (full&&level<10?'<span class="shard-arrow" role="img" aria-label="碎片已集齐"></span>':'')+'</span>':'')+'</button>';
 }
 let opening=null,libraryY=0,picked=null,editingFormation=false;
 function prepareOpening(){
@@ -49,10 +49,7 @@ function collection(){
  const average=filled.length?(filled.reduce((sum,id)=>sum+cards[id].cost,0)/filled.length).toFixed(1):'—';
  const slots=opening.map((id,i)=>{
   if(id===null)return '<div class="opening-slot" data-slot="'+i+'">'+button('＋','fill-'+i)+'</div>';
-  const c=cards[id],art=c.hp?'background-position:'+((id%12)*100/11)+'% '+(Math.floor(id/12)*100/9)+'%':cardArtStyle(id);
-  return '<div class="opening-slot" data-slot="'+i+'"><button class="portrait-card stand-unit" data-act="slot-'+i+'" data-rarity="'+c.rarity+'">'+
-   '<span class="unit-plinth"></span><span class="'+(c.hp?'unit-miniature':'spell-token')+'" style="'+art+'"></span>'+
-   '<b>'+c.name+'</b><small>'+profile.levels[id]+'级</small></button></div>';
+  return '<div class="opening-slot" data-slot="'+i+'">'+cardFace(id,'slot-'+i,false,false)+'</div>';
  }).join('');
  const changed=opening.some((id,i)=>id!==profile.deck[i]);
  const counts=['hero','troop','building','consumable'].map((type,i)=>['武将','兵种','建筑','法术'][i]+' <b>'+filled.filter(id=>cardType(cards[id])===type).length+'</b>').join('　');
@@ -323,7 +320,7 @@ export function initLobby(start,art){
   await request('selectPreset',{preset:profile.activePreset,next:n,...(changed?{deck:opening.slice()}:{})});
   prepareOpening();
  }
- else if(type==='editformation'){editingFormation=true;msg('点选卡牌上阵，或从图鉴拖入上方兵台')}
+ else if(type==='editformation'){editingFormation=true;msg('点选卡牌上阵，或从图鉴拖入上方卡位')}
  else if(type==='slot'||type==='owned'){
   const reserve=type==='owned';
   if(!reserve&&picked!==null){placeOpening(picked,n);return}
