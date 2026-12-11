@@ -13,7 +13,7 @@ function mesh(shape,color,x,y,z,w,h,d,parent=scene){
  const obj=new T.Mesh(geo[shape]??=geometries[shape](),materials[color]??=new T.MeshStandardMaterial({color,flatShading:true}));
  obj.position.set(x,y,z);obj.scale.set(w,h,d);parent.add(obj);return obj;
 }
-const teal=0x44e5d1,red=0xff776a,gold=0xf4c879;
+const teal=0x44e5d1,teamBlue=0x367fe3,teamRed=0xdf4541,gold=0xf4c879;
 const terrainCache=new Map();
 // All land tiles share one mesh. The sloping rim catches the existing sunlight.
 function fieldTileGeometry(){
@@ -86,7 +86,7 @@ function terrain(arena){
  terrainCache.set(arena,root);return root;
 }
 import {arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js';
-const tint=s=>s===1?teal:red;
+const tint=s=>s===1?teamBlue:teamRed;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
 function group(parent){const g=new T.Group();parent.add(g);return g}
@@ -174,7 +174,7 @@ function building(b,parent){
   const parts=new T.Group(),launcherParts=new T.Group();
   const stones=[0x8b8183,0x776e73,0x9b9090,0x827a80],mortar=0x514b51;
   const wood=0x68402f,darkWood=0x442d26,bronze=0xc39754,brass=0xe0b96d;
-  const cloth=b.side===1?0x233e79:0x8c3434,tile=0x373c4c;
+  const cloth=tint(b.side),tile=b.side===1?0x284e87:0x883b38;
   const box=(color,x,y,z,w,h,d)=>mesh('box',color,x,y,z,w,h,d,parts);
   function beam(color,a,b,size){
    const start=new T.Vector3(...a),end=new T.Vector3(...b),delta=end.clone().sub(start);
@@ -259,8 +259,8 @@ function building(b,parent){
    }
    box(wood,0,1.49,0,1.28,.14,1.28);
    for(const sign of [-1,1]){
-    box(wood,sign*.58,1.70,0,.10,.12,1.18);
-    box(wood,0,1.70,sign*.58,1.18,.12,.10);
+    box(cloth,sign*.58,1.70,0,.10,.12,1.18);
+    box(cloth,0,1.70,sign*.58,1.18,.12,.10);
     for(const f of [-1,1]){
      box(wood,sign*.58,1.62,f*.58,.14,.43,.14);
      box(brass,sign*.58,1.82,f*.58,.17,.12,.17);
@@ -412,9 +412,9 @@ function expansionModel(u,p){
  const lift=mounted?.3:0;
  if(mounted){m('ball',0x90603f,0,.35,-.1,.78,.65,1.2);m('ball',0x9f724b,0,.72,.4,.36,.56,.48);for(const x of [-.23,.23])for(const z of [-.4,.2])m('box',0x523c2d,x,.13,z,.16,.34,.16)}
  if(u.role==='chariot'){m('box',wood,0,.27,-.55,.93,.35,.74);for(const x of [-.47,.47])m('round',0x644d36,x,.28,-.55,.48,.13,.48).rotation.z=Math.PI/2}
- m('round',color,0,.43+lift,0,.63,.67,.53);m('box',side,0,.45+lift,.24,.49,.12,.08);
+ m('round',side,0,.43+lift,0,.63,.67,.53);m('box',steel,0,.45+lift,.24,.49,.12,.08);
  m('ball',0xe8c29a,0,.92+lift,0,.47,.44,.46);m('round',steel,0,1.09+lift,0,.49,.19,.48);
- if(u.civilization==='魏')m('box',0xad4237,0,1.23+lift,0,.1,.26,.45);
+ if(u.civilization==='魏')m('box',side,0,1.23+lift,0,.1,.26,.45);
  else if(u.civilization==='蜀'){m('round',color,0,1.14+lift,0,.65,.2,.6);for(const x of [-.3,.3])m('box',color,x,.99+lift,0,.12,.27,.39)}
  else if(u.civilization==='埃及文明'){m('box',gold,0,1.12+lift,-.02,.52,.2,.51);for(const x of [-.22,.22])m('box',0x43849d,x,.94+lift,0,.12,.42,.3)}
  else if(u.civilization==='吴')m('cone',wood,0,1.26+lift,0,.5,.38,.48);
@@ -422,7 +422,7 @@ function expansionModel(u,p){
  else if(u.civilization==='维京文明')m('ball',0x98633d,0,.8+lift,.15,.37,.31,.25);
  else if(u.troop)m('round',0x777a72,0,1.12+lift,0,.55,.18,.54);
  else m('cone',gold,0,1.28+lift,0,.19,.41,.19);
- if(u.ability==='roar'){for(const x of [-.22,.22])m('box',0xb64238,x,1.55+lift,-.02,.075,.65,.08).rotation.z=-x*2.1}
+ if(u.ability==='roar'){for(const x of [-.22,.22])m('box',side,x,1.55+lift,-.02,.075,.65,.08).rotation.z=-x*2.1}
  if(['bow','mountedBow','chariot','crossbow'].includes(u.role)){for(const s of [-1,1])m('box',wood,s*.24,.72+lift,.29,.12,.1,.61).rotation.y=s*.75;m('box',gold,0,.74+lift,.32,.06,.06,.68)}
  else if(u.role==='gun'){m('box',wood,.28,.7+lift,.25,.13,.12,.72);m('box',steel,.28,.77+lift,.35,.09,.09,.91)}
  else if(u.role==='axe'||u.role==='throw'){m('box',wood,.35,.79+lift,0,.08,1.05,.08);m('box',steel,.44,1.2+lift,.02,.4,.32,.14)}

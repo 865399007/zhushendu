@@ -445,12 +445,12 @@ button:focus-visible{outline-color:#884a27}
 #stage-hint:not([hidden]){position:absolute;z-index:1;bottom:8%;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;background:#fff4dcf2;color:#81382a;border-radius:6px;padding:5px 10px;font-size:13px}
 
 .battle-health { position:absolute; inset:0; pointer-events:none; overflow:hidden; transform:translate(var(--shake-x,0px),var(--shake-y,0px)) }
-.battle-label { --hp:#66dfd4; position:absolute; display:flex; align-items:center; transform:translate(-50%,-100%); font:800 11px/1 system-ui,sans-serif; color:#fff9e8; font-variant-numeric:tabular-nums }
+.battle-label { --hp:#4498ff; position:absolute; display:flex; align-items:center; transform:translate(-50%,-100%); font:800 11px/1 system-ui,sans-serif; color:#fff9e8; font-variant-numeric:tabular-nums }
 .battle-label[hidden] { display:none }
-.battle-label.hostile { --hp:#ff8277 }
+.battle-label.hostile { --hp:#ef514d }
 .battle-label > i { display:block; width:17px; height:5px; background:#302b30; border:1px solid #44372b; border-radius:2px; overflow:hidden }
 .battle-label i i { display:block; height:100%; background:var(--hp); transform-origin:left }
-.battle-label.unit b { background:#225e61; border:1px solid #efd494; border-radius:3px; padding:0 2px }
+.battle-label.unit b { background:#245294; border:1px solid #efd494; border-radius:3px; padding:0 2px }
 .battle-label.unit.hostile b { background:#963d36 }
 .battle-label.fort { flex-direction:column; gap:1px; text-shadow:0 1px 2px #241a12,1px 0 1px #241a12,-1px 0 1px #241a12 }
 .battle-label.fort b { font-size:13px }
@@ -488,8 +488,8 @@ button:focus-visible{outline-color:#884a27}
 .controls .energy b::before { content:""; display:inline-block; width:10px; height:14px; margin-right:4px; vertical-align:-2px }
 #meter { height:14px; gap:1px }
 #meter span { border-color:#563363; box-shadow:inset 0 1px #f4caff55,inset 0 -2px #38164745 }
-.battle-label.friendly { --hp:#54ded7 }
-.battle-label.hostile { --hp:#e76253 }
+.battle-label.friendly { --hp:#4498ff }
+.battle-label.hostile { --hp:#ef514d }
 .battle-label.fort > i { width:clamp(40px,10vw,62px); height:6px; border-color:#413023; box-shadow:0 0 0 1px #eed19b70 }
 .battle-label.fort b { line-height:1; text-shadow:1px 1px 1px #211910,-1px -1px 1px #211910 }
 @media (orientation:portrait) {
