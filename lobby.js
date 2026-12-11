@@ -1,5 +1,5 @@
-import {chapters,canEnterStage,stageById} from './campaign-stages.js?v=fccddb8f2575';
-import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,rarityName,civilizations} from './battle.js?v=fccddb8f2575';
+import {chapters,canEnterStage,stageById} from './campaign-stages.js?v=7e3b7f0eacd7';
+import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,rarityName,civilizations} from './battle.js?v=7e3b7f0eacd7';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -9,7 +9,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=fccddb8f2575';
+import {localRequest as sendRequest} from './local-campaign.js?v=7e3b7f0eacd7';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -192,7 +192,8 @@ function campaignCoop(){
 function home(){
  if(battleMode==='modes')return '<section class="battle-modes">'+title('选择模式')+
   '<button class="campaign-mode" data-act="campaign"><b>战役</b></button>'+
-  '<button class="training-mode" data-act="training"><b>自由对战</b></button></section>';
+  '<button class="training-mode" data-act="training"><b>自由对战</b></button>'+
+  '<button class="horde-mode" data-act="horde"><b>尸潮围城</b><small>双桥守城 · 击杀升级 · 击破最终攻城车</small></button></section>';
  if(battleMode==='campaign')return campaignView==='select'?campaignModes():campaignView==='coop'?campaignCoop():chapterId?campaignChapter():campaignWorld();
  const p=profile,tier=Math.floor(p.trophies/100);
  return '<div class="campaign-heading">'+button('‹ 模式选择','modes')+'<strong>自由对战</strong></div><div class="arena-art">'+mapArrow(-1,'上一张地图')+mapArrow(1,'下一张地图')+'<div><small>战区 · 第 '+(tier+1)+' 阶</small><h2>'+arenas[mapIndex].name+'</h2></div></div><article><div class="row"><b>'+esc(p.name)+'</b><span>战功 '+p.trophies+'</span></div><progress max="100" value="'+(p.trophies%100)+'"></progress><small>距下一阶 '+(100-p.trophies%100)+' 战功　·　胜场 '+p.wins+'</small></article><div class="row actions">'+button('开启战利箱 ×'+p.chests,'chest',!p.chests)+button('出征 · 对战 AI','begin')+'</div>';
@@ -294,6 +295,7 @@ export function initLobby(start,art){
  else if(type==='stageedit'){editStageDeck(stageById(chapterId+'-'+selectedStage));return}
  else if(type==='backstage'){editingStage=null;openLobby();return}
  else if(type==='map'){mapIndex=n;localStorage.setItem('crossing.arena',arenas[n].name);previewMap()}
+ else if(type==='horde'){editingStage=null;$('#lobby').hidden=true;launch(null,'horde');return}
  else if(type==='begin'){const r=await request('begin');match=r.match;battleMode='training';campaignView='select';chapterId=null;selectedStage=null;$('#lobby').hidden=true;launch();return}
  else if(type==='closecard'){$('#card-dialog').close();return}
  else if(type==='faction'){

@@ -1,6 +1,6 @@
-import {stages} from './campaign-stages.js?v=fccddb8f2575';
-import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=fccddb8f2575';
-import * as T from './three.module.js?v=fccddb8f2575';
+import {stages} from './campaign-stages.js?v=7e3b7f0eacd7';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=7e3b7f0eacd7';
+import * as T from './three.module.js?v=7e3b7f0eacd7';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -85,7 +85,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=fccddb8f2575';
+import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=7e3b7f0eacd7';
 const tint=s=>s===1?teamBlue:teamRed;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -436,10 +436,14 @@ function expansionModel(u,p){
 function piece(u){
  const root=group(scene);let body,launcher;
  const model=group(root);if(u.building)launcher=building(u,model);else{mesh(u.side===1?'disc':'diamond',tint(u.side),0,.05,0,.88,.06,.88,root);body=soldier(u,model)}
+ if(u.undead&&body){
+  if(u.elite)body.scale.multiplyScalar(u.id===110?1.65:1.22);
+  body.traverse(o=>{if(o.isMesh&&o.material===materials[0xe8c29a])o.material=materials.undeadSkin??=new T.MeshStandardMaterial({color:0x829c74,flatShading:true})});
+ }
  const y=u.building?(u.core?2.98:2.42):u.role==='cavalry'?2.2:1.9;
  const label=document.createElement('div'),value=document.createElement('b'),track=document.createElement('i'),fill=document.createElement('i');
  label.className='battle-label '+(u.building?'fort':'unit')+(u.side===1?' friendly':' hostile');
- if(!u.building)value.textContent=game.plays[u.playIndex]?.level??game.teams[u.side].levels[u.id]??1;
+ if(!u.building)value.textContent=u.elite?(u===game.horde?.boss?'首领':'精英'):(game.plays[u.playIndex]?.level??game.teams[u.side].levels[u.id]??1);
  track.append(fill);label.append(value,track);healthLayer.append(label);
  let reach;if(u.id===2||u.id===7||u.id===22){reach=ring(u.id===22?u.range:u.range+1,tint(u.side),root);reach.position.y=.23;reach.visible=false}const surfaces=[];model.traverse(o=>{if(o.isMesh)surfaces.push([o,o.material])});const v={root,label,value,fill,body,launcher,reach,model,y,surfaces,hp:u.max,pending:0};pieces.set(u,v);return v;
 }
@@ -914,10 +918,29 @@ function showEnergy(value){
   if(cell.style.getPropertyValue('--fill')!==fill)cell.style.setProperty('--fill',fill);
  });
 }
-function ui(){const n=Math.ceil(game.time);$('#extra-time').hidden=!game.overtime;$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy(game.teams[1].energy)}
-let chosenArena=arenas[0],activeStage=null;
-function reset(){inspectRange(null);shownEnergy=-1;$('#overlay').classList.remove('victory');cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();healthLayer.replaceChildren();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=activeStage?stageBattle(roster(),activeStage):battle(roster(),chosenArena);scene.add(terrain(game.arena));slot=null;aim=null;sync(0);hand();ui()}
-function overlay(title,text,button){$('#home').textContent='返回军营';$('#start').disabled=false;$('#overlay').classList.remove('victory');cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
+function ui(){
+ const hud=$('#horde-hud'),h=game.horde;hud.hidden=!h;
+ if(h){
+  const text=(h.boss?'最终攻城车 '+Math.ceil(100*h.boss.hp/h.boss.max)+'%':'第 '+Math.max(1,h.wave)+' 波')+'　等级 '+h.level+'　经验 '+h.xp+'/'+h.need+'　击破 '+h.kills;
+  if(hud.textContent!==text)hud.textContent=text;
+ }
+ const n=Math.ceil(game.time);$('#extra-time').hidden=!game.overtime;$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy(game.teams[1].energy)}
+let chosenArena=arenas[0],activeStage=null,hordeMode=false;
+function reset(){ $('#horde-choices').hidden=true;$('#start').hidden=false;$('.clock-caption').textContent=hordeMode?'尸潮倒计时':'对战剩余时间';inspectRange(null);shownEnergy=-1;$('#overlay').classList.remove('victory');cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();healthLayer.replaceChildren();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=hordeMode?hordeBattle(roster()):activeStage?stageBattle(roster(),activeStage):battle(roster(),chosenArena);scene.add(terrain(game.arena));slot=null;aim=null;sync(0);hand();ui()}
+function overlay(title,text,button){$('#horde-choices').hidden=true;$('#start').hidden=false;$('#home').textContent='返回军营';$('#start').disabled=false;$('#overlay').classList.remove('victory');cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
+function showHordeChoices(){
+ state='upgrade';carry=0;
+ overlay('临阵军略','选择一项，本次守城持续生效。','');
+ $('#pause').disabled=true;$('#start').hidden=true;
+ const choices=$('#horde-choices');choices.hidden=false;
+ choices.innerHTML=game.horde.choices.map(k=>'<button data-upgrade="'+k+'"><b>'+hordeUpgrades[k][0]+'</b><small>'+hordeUpgrades[k][1]+'</small></button>').join('');
+ choices.firstElementChild.focus({preventScroll:true});
+}
+$('#horde-choices').onclick=e=>{
+ const key=e.target.closest('button')?.dataset.upgrade;
+ if(state!=='upgrade'||!chooseHordeUpgrade(game,key))return;
+ state='play';$('#horde-choices').hidden=true;$('#start').hidden=false;$('#overlay').hidden=true;$('#pause').disabled=false;ui();
+};
 $('#home').onclick=()=>{
  const edit=state==='end'&&activeStage&&!activeStage.loan&&game.result.winner!==1;
  state='ready';carry=0;if(edit)editStageDeck(activeStage);else openLobby();
@@ -1072,11 +1095,19 @@ function resize(){
  camera.updateProjectionMatrix();camera.updateMatrixWorld();
  renderer.setSize(w,h,false);
 }
-new ResizeObserver(resize).observe(field);reset();resize();initLobby(stage=>{activeStage=stage??null;state='ready';$('#start').disabled=false;$('#start').click()},arena=>{activeStage=null;chosenArena=arena;reset();resize();renderer.render(scene,camera);return canvas.toDataURL('image/webp',.82)});
+new ResizeObserver(resize).observe(field);reset();resize();initLobby((stage,mode)=>{hordeMode=mode==='horde';activeStage=stage??null;state='ready';$('#start').disabled=false;$('#start').click()},arena=>{hordeMode=false;activeStage=null;chosenArena=arena;reset();resize();renderer.render(scene,camera);return canvas.toDataURL('image/webp',.82)});
 let prev=performance.now(),carry=0;
 renderer.setAnimationLoop(now=>{const dt=Math.min(.25,(now-prev)/1000);prev=now;
- if(state==='play'){const stopped=Math.min(dt,freeze);freeze-=stopped;carry+=dt-stopped;while(carry>=1/30&&!game.result){step(game,1/30);carry-=1/30}sync(dt);ui();
- if(game.result&&!fx.length&&!numbers.length){const r=game.result;recordBattle(game);state='end';document.getElementById("pause").disabled=true;carry=0;overlay(r.winner===1?'守将大捷':r.winner===-1?'渡口失守':'双方平局',r.reason+' · 建筑总生命　我方 '+r.own+' ／ 敌方 '+r.foe,'回营整备');$('#overlay').classList.toggle('victory',r.winner===1);$('#home').hidden=true;if(activeStage){void stageResult();return}const resultText=$('#desc').textContent;reward(r.winner).then(message=>{if(state==='end')$('#desc').textContent=resultText+' · '+message}).catch(()=>{if(state==='end')$('#desc').textContent=resultText+' · 奖励未同步'})}}
+ if(state==='play'){const stopped=Math.min(dt,freeze);freeze-=stopped;carry+=dt-stopped;while(carry>=1/30&&!game.result&&!game.horde?.choices.length){step(game,1/30);carry-=1/30}sync(dt);ui();
+ if(game.horde?.choices.length&&!game.result)showHordeChoices();
+ if(game.result&&!fx.length&&!numbers.length){const r=game.result;
+ if(game.horde){
+  state='end';carry=0;$('#pause').disabled=true;
+  overlay(r.winner===1?'尸潮已破':'守城失利',r.reason+' · 击破 '+game.horde.kills+' 名敌军 · 军略等级 '+game.horde.level,'回营整备');
+  $('#overlay').classList.toggle('victory',r.winner===1);$('#home').hidden=true;
+  return;
+ }
+ recordBattle(game);state='end';document.getElementById("pause").disabled=true;carry=0;overlay(r.winner===1?'守将大捷':r.winner===-1?'渡口失守':'双方平局',r.reason+' · 建筑总生命　我方 '+r.own+' ／ 敌方 '+r.foe,'回营整备');$('#overlay').classList.toggle('victory',r.winner===1);$('#home').hidden=true;if(activeStage){void stageResult();return}const resultText=$('#desc').textContent;reward(r.winner).then(message=>{if(state==='end')$('#desc').textContent=resultText+' · '+message}).catch(()=>{if(state==='end')$('#desc').textContent=resultText+' · 奖励未同步'})}}
  if($('#lobby').hidden)renderer.render(scene,camera)});
 
 

@@ -544,3 +544,11 @@ button:focus-visible{outline-color:#884a27}
 @media (orientation:portrait) {
   #lobby:has(.deck-editor) { padding-top:env(safe-area-inset-top,0px) }
 }
+
+#panel .horde-mode { background:linear-gradient(110deg,#4e3633,#372a2e); border-color:#b69364; color:#ffebc7 }
+#panel .horde-mode small { color:#eed6b3 }
+#horde-hud:not([hidden]) { position:absolute; top:13%; left:50%; transform:translateX(-50%); z-index:1; padding:3px 8px; white-space:nowrap; border:1px solid #ab8955; border-radius:4px; color:#fff2d6; background:#382729ee; font:bold 12px/1.4 system-ui,sans-serif; pointer-events:none }
+#horde-choices:not([hidden]) { display:grid; gap:5px }
+#horde-choices button { text-align:left; padding:6px 10px; background:#f2dfbf; color:#51342a; border:1px solid #ad8c56 }
+#horde-choices small { display:block; margin-top:2px; font-size:12px }
+#overlay:has(#horde-choices:not([hidden])) { max-height:96%; overflow:auto; z-index:3 }
