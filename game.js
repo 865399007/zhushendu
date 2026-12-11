@@ -155,8 +155,10 @@ function bakeFortFragments(parts){
 function building(b,parent){
  const key=(b.core?'keep':'tower')+b.side;
  if(!fortModels.has(key)){
-  const parts=new T.Group(),stone=0xb9aa8d,base=0x776e62,wood=0x703e2c,bronze=0xc58a46;
-  const tile=b.side===1?0x296166:0x934036,trim=b.side===1?0x44828a:0xbd6150;
+  const parts=new T.Group();
+  const stones=[0x8b8183,0x776e73,0x9b9090,0x827a80],mortar=0x514b51;
+  const wood=0x68402f,darkWood=0x442d26,bronze=0xc39754,brass=0xe0b96d;
+  const cloth=b.side===1?0x233e79:0x8c3434,tile=0x373c4c;
   const box=(color,x,y,z,w,h,d)=>mesh('box',color,x,y,z,w,h,d,parts);
   function beam(color,a,b,size){
    const start=new T.Vector3(...a),end=new T.Vector3(...b),delta=end.clone().sub(start);
@@ -166,61 +168,133 @@ function building(b,parent){
   function roof(x,y,z,w,d,h){
    const surface=new T.Mesh(hipRoof(w,d,h),materials[tile]??=new T.MeshStandardMaterial({color:tile}));
    surface.userData.hipRoof=true;surface.position.set(x,y,z);parts.add(surface);
-   box(bronze,x,y+h+.02,z,w*.49,.075,.09);
-   for(const k of [-1,1]){
-    beam(bronze,[x+k*w*.23,y+h,z],[x+k*w*.29,y+h+.09,z],.065);
-    for(const f of [-1,1])beam(trim,[x+k*w*.32,y+.03,z+f*d*.5],[x+k*w*.50,y+h*.28,z+f*d*.5],.08);
+   box(bronze,x,y+h,z,w*.48,.055,.075);
+   for(const sign of [-1,1]){
+    beam(brass,[x+sign*w*.23,y+h,z],[x+sign*w*.30,y+h+.07,z],.055);
+    for(let i=-5;i<=5;i++){
+     const t=i/5,curl=t**4*.28;
+     const top=[x+t*w*.23,y+h,z],mid=[x+t*w*.365,y+h*(.25+curl*.5),z+sign*d*.25];
+     const eave=[x+t*w*.5,y+h*curl,z+sign*d*.5];
+     const edge=Math.abs(i)===5;
+     beam(edge?bronze:0x545967,top,mid,edge?.042:.022);
+     beam(edge?bronze:0x545967,mid,eave,edge?.042:.022);
+     if(i<5)beam(wood,eave,[x+(t+.2)*w*.5,y+h*((t+.2)**4)*.28,z+sign*d*.5],.044);
+    }
    }
   }
+  function stoneCourse(y,width,height,count,row,gate=false){
+   const block=width/count,edge=width/2-block/2;
+   for(const sign of [-1,1])for(let i=0;i<count;i++){
+    const at=(i-(count-1)/2)*block,color=stones[(i+row+(sign+1))%4];
+    if(!gate||sign<0||Math.abs(at)>.36)box(color,at,y,sign*edge,block-.014,height,block-.012);
+    if(i>0&&i<count-1)box(color,sign*edge,y,at,block-.012,height,block-.014);
+   }
+  }
+  function banner(x,y,z,w,h,angle=0){
+   function strip(color,dx,dy,dz,width,height,depth){
+    const c=Math.cos(angle),s=Math.sin(angle);
+    box(color,x+dx*c+dz*s,y+dy,z-dx*s+dz*c,width,height,depth).rotation.y=angle;
+   }
+   strip(cloth,0,0,0,w,h,.035);
+   for(const side of [-1,1])strip(bronze,side*w*.44,0,.02,.018,h*.93,.012);
+   strip(brass,0,-h*.41,.023,w*.9,.024,.014);
+   strip(bronze,0,h*.49,0,w*1.13,.055,.065);
+   // Bake the embroidered character into the same destructible mesh as the cloth.
+   const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
+   const ctx=canvas.getContext('2d');ctx.font='bold 28px serif';ctx.textAlign='center';ctx.textBaseline='middle';
+   ctx.fillText('魏',16,16);const pixels=ctx.getImageData(0,0,32,32).data,vertices=[];
+   for(let row=0;row<32;row++){
+    let col=0;
+    while(col<32){
+     if(pixels[(row*32+col)*4+3]<110){col++;continue}
+     const first=col++;while(col<32&&pixels[(row*32+col)*4+3]>=110)col++;
+     const l=(first/32-.5)*w*.86,r=(col/32-.5)*w*.86,t=(.5-row/32)*w*.86,bot=t-w*.86/32;
+     vertices.push(l,bot,0,r,bot,0,l,t,0,r,bot,0,r,t,0,l,t,0);
+    }
+   }
+   const glyph=new T.BufferGeometry();glyph.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
+   const embroidery=new T.Mesh(glyph,materials[brass]);embroidery.position.set(x+.028*Math.sin(angle),y,z+.028*Math.cos(angle));
+   embroidery.rotation.y=angle;parts.add(embroidery);
+  }
   if(b.core){
-   const sideLength=2.96,wall=1.30,corner=1.19;
-   box(base,0,.12,0,sideLength,.24,sideLength);
-   box(stone,0,.36,0,2.78,.45,2.78);
+   box(mortar,0,.12,0,2.96,.24,2.96);
+   box(0x756960,0,.74,0,2.35,.40,2.35);
+   for(let row=0;row<4;row++)stoneCourse(.21+row*.24,3.02-row*.08,.233,row%2?9:8,row,true);
    for(const side of [-1,1]){
-    box(base,side*wall,.72,0,.18,.55,2.72);
-    box(stone,0,.72,side*wall,2.72,.55,.18);
     for(let i=-2;i<=2;i++){
-     box(stone,side*wall,1.06,i*.38,.22,.18,.21);
-     box(stone,i*.38,1.06,side*wall,.21,.18,.22);
+     box(stones[2],side*1.31,1.10,i*.41,.22,.18,.25);
+     if(side<0||i)box(stones[2],i*.41,1.10,side*1.31,.25,.18,.22);
     }
     for(const end of [-1,1]){
-     const x=side*corner,z=end*corner;
-     box(wood,x,1.08,z,.5,.64,.5);roof(x,1.36,z,.68,.68,.27);
+     const x=side*1.22,z=end*1.22;
+     box(stones[1],x,.86,z,.50,.65,.50);
+     box(wood,x,1.32,z,.45,.39,.45);
+     for(const face of [-1,1]){
+      box(darkWood,x,1.36,z+face*.229,.28,.14,.018);
+      box(darkWood,x+face*.229,1.36,z,.018,.14,.28);
+     }
+     for(const dx of [-.19,.19])for(const dz of [-.19,.19])box(bronze,x+dx,1.34,z+dz,.045,.40,.045);
+     roof(x,1.52,z,.64,.64,.23);
     }
    }
-   box(wood,0,1.09,0,1.58,1.08,1.58);
-   roof(0,1.53,0,2.16,2.16,.48);
-   box(wood,0,1.99,0,1.18,.53,1.18);
-   for(const x of [-.44,0,.44])for(const f of [-1,1])box(bronze,x,2.02,f*.60,.08,.37,.055);
-   roof(0,2.22,0,1.66,1.66,.51);
-   box(0x49322b,0,.52,1.41,.76,.77,.09);
-   for(const x of [-.43,.43])box(bronze,x,.53,1.44,.12,.84,.18);
-   roof(0,.98,1.33,1.10,.60,.23);
-   for(let i=0;i<3;i++)box(stone,0,.06+i*.06,1.64-i*.11,.90,.12+i*.10,.16);
+   for(const [y,w,d,h] of [[1.25,1.85,1.58,.68],[1.96,1.40,1.10,.50]]){
+    box(darkWood,0,y,0,w,h,d);
+    for(const sign of [-1,1]){
+     for(let i=-2;i<=2;i++)box(wood,i*w*.21,y,sign*(d/2+.018),.08,h,.075);
+     box(bronze,0,y+h*.36,sign*(d/2+.04),w,.06,.09);
+    }
+    roof(0,y+h/2,0,w+.43,d+.36,h*.81);
+   }
+   for(const k of [-1,1]){
+    box(wood,k*.22,.51,1.365,.43,.84,.10);
+    for(let j=0;j<3;j++)box(bronze,k*.21,.31+j*.18,1.428,.045,.045,.025);
+    box(stones[2],k*.49,.55,1.39,.17,1.0,.22);
+    banner(k*.91,.80,1.436,.31,.52);
+    banner(k*1.40,.80,0,.34,.48,k*Math.PI/2);
+    const poleX=k*1.25;box(wood,poleX,1.94,-1.23,.036,.77,.036);
+    box(cloth,poleX+k*.14,2.19,-1.23,.28,.20,.025);
+   }
+   box(bronze,0,1.03,1.39,1.14,.17,.22);
+   for(let i=-2;i<=2;i++){
+    box(darkWood,i*.20,1.05,1.506,.13,.023,.015);
+    box(darkWood,i*.20-.055,1.02,1.506,.023,.076,.015);
+    box(darkWood,i*.20-.02,.987,1.506,.09,.023,.015);
+   }
+   for(let i=0;i<3;i++)box(stones[2],0,.04+i*.045,1.72-i*.12,.94,.08+i*.07,.15);
   }else{
-   mesh('round',base,0,.20,0,1.34,.40,1.31,parts);
-   box(stone,0,.53,0,1.06,.53,.98);
-   for(const x of [-.45,.45])for(const z of [-.39,.39]){
-    box(wood,x,1.14,z,.17,1.26,.17);
-    box(bronze,x,1.41,z,.21,.11,.21);
+   box(mortar,0,.12,0,1.46,.23,1.46);
+   for(let j=0;j<3;j++)stoneCourse(.16+j*.19,1.52-j*.08,.185,j===1?4:3,j);
+   box(darkWood,0,1.02,0,.96,1.05,.96);
+   for(const a of [-1,1])for(const f of [-1,1]){
+    beam(wood,[a*.56,.46,f*.56],[a*.46,1.49,f*.46],.17);
+    box(bronze,a*.55,.57,f*.55,.20,.15,.20);
    }
+   box(wood,0,1.49,0,1.28,.14,1.28);
+   for(const sign of [-1,1]){
+    box(wood,sign*.58,1.70,0,.10,.12,1.18);
+    box(wood,0,1.70,sign*.58,1.18,.12,.10);
+    for(const f of [-1,1]){
+     box(wood,sign*.58,1.62,f*.58,.14,.43,.14);
+     box(brass,sign*.58,1.82,f*.58,.17,.12,.17);
+    }
+    banner(0,1.05,sign*.563,.44,.68,sign===1?0:Math.PI);
+    banner(sign*.563,1.05,0,.44,.68,sign*Math.PI/2);
+   }
+   mesh('disc',bronze,0,1.61,0,.73,.12,.73,parts);
+   mesh('disc',darkWood,0,1.76,0,.61,.20,.61,parts);
+   mesh('disc',brass,0,1.87,0,.64,.045,.64,parts);
+   const first=parts.children.length;
    for(const k of [-1,1]){
-    beam(wood,[k*.45,.72,-.39],[k*.45,1.5,.39],.10);
-    beam(wood,[-.45,.72,k*.39],[.45,1.5,k*.39],.10);
+    box(wood,k*.11,1.99,.04,.13,.18,1.27);
+    for(const z of [-.42,.47])box(bronze,k*.11,2.00,z,.15,.20,.085);
+    beam(bronze,[0,2.04,.39],[k*.40,2.04,.36],.085);
+    beam(wood,[k*.40,2.04,.36],[k*.64,2.04,.12],.075);
+    beam(0xe0cda4,[k*.64,2.04,.12],[0,2.06,-.41],.023);
    }
-   box(wood,0,1.64,0,1.47,.21,1.44);
-   for(const k of [-1,1]){
-    box(tile,k*.65,1.88,0,.13,.34,1.27);
-    box(wood,k*.48,2.16,-.38,.13,1,.14);
-   }
-   roof(0,2.58,-.32,1.65,1.05,.39);
-   mesh('round',bronze,0,1.90,.19,.47,.32,.47,parts);
-   box(wood,0,2.12,.46,.22,.17,1.13);
-   for(const k of [-1,1]){
-    beam(bronze,[0,2.15,.74],[k*.57,2.17,.46],.11);
-    beam(0xf3d69c,[k*.57,2.17,.46],[0,2.15,.05],.035);
-   }
-   mesh('gem',0xd8ceaf,0,2.17,1.07,.13,.13,.39,parts);
+   box(0x927454,0,2.10,.22,.052,.052,1.48);
+   mesh('gem',0xbab7b5,0,2.10,.98,.16,.12,.38,parts);
+   const yaw=.38,axis=new T.Vector3(0,1,0);
+   for(const part of parts.children.slice(first)){part.position.applyAxisAngle(axis,yaw);part.rotateOnWorldAxis(axis,yaw)}
   }
   // Bake static pieces into one shared vertex-coloured mesh per team and building type.
   const pos=[],colors=[];
@@ -385,7 +459,7 @@ function expansionModel(u,p){
 function piece(u){
  const root=group(scene);let body;
  const model=group(root);if(u.building)building(u,model);else{mesh(u.side===1?'disc':'diamond',tint(u.side),0,.05,0,.88,.06,.88,root);body=soldier(u,model)}
- const y=u.building?(u.core?3.05:3.28):u.role==='cavalry'?2.2:1.9;
+ const y=u.building?(u.core?2.98:2.42):u.role==='cavalry'?2.2:1.9;
  const label=document.createElement('div'),value=document.createElement('b'),track=document.createElement('i'),fill=document.createElement('i');
  label.className='battle-label '+(u.building?'fort':'unit')+(u.side===1?' friendly':' hostile');
  if(!u.building)value.textContent=game.plays[u.playIndex]?.level??game.teams[u.side].levels[u.id]??1;
