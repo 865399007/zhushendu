@@ -1,6 +1,6 @@
-import {stages} from './campaign-stages.js?v=0a543b07dfd7';
-import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=0a543b07dfd7';
-import * as T from './three.module.js?v=0a543b07dfd7';
+import {stages} from './campaign-stages.js?v=fc63e55f710d';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=fc63e55f710d';
+import * as T from './three.module.js?v=fc63e55f710d';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -85,7 +85,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=0a543b07dfd7';
+import {arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=fc63e55f710d';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -512,6 +512,14 @@ function updateZones(id,ready){
 const marker=group(landmarks), rangeRing=ring(1,gold,marker);
 const jumpMarkers=[1,2,3].map((n)=>{const a=group(landmarks);ring(.5,gold,a);for(let i=0;i<n;i++)mesh('box',gold,(i-(n-1)/2)*.14,.28,0,.085,.38,.085,a);return a});
 let game,state='ready',slot=null,aim=null;
+let inspected=null,rangeOutline=null;
+function inspectRange(unit){
+ rangeOutline?.removeFromParent();
+ inspected=unit;rangeOutline=null;
+ if(!unit)return;
+ rangeOutline=ring(unit.range,tint(unit.side),pieces.get(unit).root);
+ rangeOutline.position.y=.24;
+}
 function preview(){
  const id=game.teams[1].hand[slot];landmarks.visible=state==='play'&&Boolean(drag?.card);
  const tutorial=state==='play'&&game.stage?.loan&&!game.plays.some(p=>p.side===1);
@@ -820,6 +828,7 @@ function syncRain(){
  }
 }
 function sync(dt){
+ if(inspected&&inspected.hp<=0)inspectRange(null);
  syncRain();
  for(const e of game.events)displayEvent(e);game.events.length=0;
  animateEffects(dt);
@@ -871,7 +880,7 @@ function hand(clearError=true){
  const c=cards[id],b=document.createElement('button');b.className=(c.civilization?(isHan(id)?'han':'greek'):'neutral-hand')+(i===slot?' active':'');
  b.dataset.rarity=c.rarity;
  const artPosition=cardArtStyle(id);
- b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="'+artPosition+'"></span><em>'+c.cost+'</em><span class="hand-caption"><b>'+c.name+'</b></span>';b.title=cardCivilizationName(c)+' · '+cardTypeName(c)+' · '+c.desc;b.onclick=e=>{if(!e.detail&&state==='play'&&!drag){slot=slot===i?null:i;aim=null;hand()}};$('#cards').append(b)});
+ b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="'+artPosition+'"></span><em>'+c.cost+'</em><span class="hand-caption"><b>'+c.name+'</b></span>';b.title=cardCivilizationName(c)+' · '+cardTypeName(c)+' · '+c.desc;b.onclick=e=>{if(!e.detail&&state==='play'&&!drag){inspectRange(null);slot=slot===i?null:i;aim=null;hand()}};$('#cards').append(b)});
  const c=cards[team.hand[slot]];$('#detail').textContent=c?c.title+' · '+(handTips[c.id]??c.desc):'';
  energyMeter.classList.toggle('show-cost',Boolean(c));
  if(c)energyMeter.style.setProperty('--card-cost',c.cost);
@@ -905,7 +914,7 @@ function showEnergy(value){
 }
 function ui(){const n=Math.ceil(game.time);$('#extra-time').hidden=!game.overtime;$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy(game.teams[1].energy)}
 let chosenArena=arenas[0],activeStage=null;
-function reset(){shownEnergy=-1;$('#overlay').classList.remove('victory');cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();healthLayer.replaceChildren();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=activeStage?stageBattle(roster(),activeStage):battle(roster(),chosenArena);scene.add(terrain(game.arena));slot=null;aim=null;sync(0);hand();ui()}
+function reset(){inspectRange(null);shownEnergy=-1;$('#overlay').classList.remove('victory');cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();healthLayer.replaceChildren();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=activeStage?stageBattle(roster(),activeStage):battle(roster(),chosenArena);scene.add(terrain(game.arena));slot=null;aim=null;sync(0);hand();ui()}
 function overlay(title,text,button){$('#home').textContent='返回军营';$('#start').disabled=false;$('#overlay').classList.remove('victory');cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
 $('#home').onclick=()=>{
  const edit=state==='end'&&activeStage&&!activeStage.loan&&game.result.winner!==1;
@@ -937,10 +946,29 @@ async function afterStage(){
 $('#start').onclick=()=>{if(state==='end'){if(activeStage)void afterStage();else openLobby();return}unlockAudio();if(state!=='paused')reset();state='play';document.getElementById('pause').disabled=false;$('#overlay').hidden=true;$('#pause').textContent='暂停';preview()};
 $('#pause').onclick=()=>{if(state==='paused')$('#start').click();else if(state==='play'){state='paused';$('#pause').textContent='继续';overlay('战局暂停','两岸兵马暂歇，继续后恢复计时。','继续对战')}};
 const ray=new T.Raycaster(),plane=new T.Plane(new T.Vector3(0,1,0),0),canvas=renderer.domElement;
-function locate(e){let r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);
+function pointRay(e){const r=canvas.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera);
+}
+function locate(e){pointRay(e);
  if(game.teams[1].hand[slot]===4){const enemies=game.units.filter(u=>u.side===-1&&pieces.has(u));
  const hit=ray.intersectObjects(enemies.map(u=>pieces.get(u).root),true)[0];if(hit){let o=hit.object;while(o.parent!==scene)o=o.parent;return enemies.find(u=>pieces.get(u).root===o)}}
  return ray.ray.intersectPlane(plane,new T.Vector3())}
+canvas.addEventListener('click',e=>{
+ if(state!=='play'||drag||game.result)return;
+ pointRay(e);
+ const owners=new Map();
+ for(const [unit,view] of pieces){
+  if(unit.hp>0&&view.root.visible)owners.set(view.model,unit);
+ }
+ const hits=ray.intersectObjects([...owners.keys()],true);
+ let selected=null;
+ for(const hit of hits){
+  let node=hit.object;
+  while(node&&node.visible&&!owners.has(node))node=node.parent;
+  if(node?.visible&&owners.has(node)){selected=owners.get(node);break}
+ }
+ if(selected&&slot!==null){slot=null;aim=null;hand()}
+ inspectRange(selected===inspected?null:selected);
+});
 let deployErrorTimer;
 function deploy(p){const c=cards[game.teams[1].hand[slot]];
  if(!c)return false;
@@ -1005,6 +1033,7 @@ function updateDrag(e){
 tray.onpointerdown=e=>{
  const b=e.target.closest('button');
  if(!b||state!=='play'||drag||!e.isPrimary||e.button!==0)return;
+ inspectRange(null);
  drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,slot:Array.from(tray.children).indexOf(b)};
  // Capture on the tray because selecting a card redraws the four hand buttons.
  tray.setPointerCapture(e.pointerId);
