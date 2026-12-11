@@ -1,6 +1,6 @@
-import {stages} from './campaign-stages.js?v=fc63e55f710d';
-import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=fc63e55f710d';
-import * as T from './three.module.js?v=fc63e55f710d';
+import {stages} from './campaign-stages.js?v=06ff808e4594';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=06ff808e4594';
+import * as T from './three.module.js?v=06ff808e4594';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -85,7 +85,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=fc63e55f710d';
+import {arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=06ff808e4594';
 const tint=s=>s===1?teal:red;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
@@ -206,32 +206,6 @@ function building(b,parent){
     if(i>0&&i<count-1)box(color,sign*edge,y,at,block-.012,height,block-.014);
    }
   }
-  function banner(x,y,z,w,h,angle=0){
-   function strip(color,dx,dy,dz,width,height,depth){
-    const c=Math.cos(angle),s=Math.sin(angle);
-    box(color,x+dx*c+dz*s,y+dy,z-dx*s+dz*c,width,height,depth).rotation.y=angle;
-   }
-   strip(cloth,0,0,0,w,h,.035);
-   for(const side of [-1,1])strip(bronze,side*w*.44,0,.02,.018,h*.93,.012);
-   strip(brass,0,-h*.41,.023,w*.9,.024,.014);
-   strip(bronze,0,h*.49,0,w*1.13,.055,.065);
-   // Bake the embroidered character into the same destructible mesh as the cloth.
-   const canvas=document.createElement('canvas');canvas.width=canvas.height=32;
-   const ctx=canvas.getContext('2d');ctx.font='bold 28px serif';ctx.textAlign='center';ctx.textBaseline='middle';
-   ctx.fillText('魏',16,16);const pixels=ctx.getImageData(0,0,32,32).data,vertices=[];
-   for(let row=0;row<32;row++){
-    let col=0;
-    while(col<32){
-     if(pixels[(row*32+col)*4+3]<110){col++;continue}
-     const first=col++;while(col<32&&pixels[(row*32+col)*4+3]>=110)col++;
-     const l=(first/32-.5)*w*.86,r=(col/32-.5)*w*.86,t=(.5-row/32)*w*.86,bot=t-w*.86/32;
-     vertices.push(l,bot,0,r,bot,0,l,t,0,r,bot,0,r,t,0,l,t,0);
-    }
-   }
-   const glyph=new T.BufferGeometry();glyph.setAttribute('position',new T.Float32BufferAttribute(vertices,3));
-   const embroidery=new T.Mesh(glyph,materials[brass]);embroidery.position.set(x+.028*Math.sin(angle),y,z+.028*Math.cos(angle));
-   embroidery.rotation.y=angle;parts.add(embroidery);
-  }
   if(b.core){
    box(mortar,0,.12,0,2.96,.24,2.96);
    box(0x756960,0,.74,0,2.35,.40,2.35);
@@ -265,8 +239,6 @@ function building(b,parent){
     box(wood,k*.22,.51,1.365,.43,.84,.10);
     for(let j=0;j<3;j++)box(bronze,k*.21,.31+j*.18,1.428,.045,.045,.025);
     box(stones[2],k*.49,.55,1.39,.17,1.0,.22);
-    banner(k*.91,.80,1.436,.31,.52);
-    banner(k*1.40,.80,0,.34,.48,k*Math.PI/2);
     const poleX=k*1.25;box(wood,poleX,1.94,-1.23,.036,.77,.036);
     box(cloth,poleX+k*.14,2.19,-1.23,.28,.20,.025);
    }
@@ -293,8 +265,6 @@ function building(b,parent){
      box(wood,sign*.58,1.62,f*.58,.14,.43,.14);
      box(brass,sign*.58,1.82,f*.58,.17,.12,.17);
     }
-    banner(0,1.05,sign*.563,.44,.68,sign===1?0:Math.PI);
-    banner(sign*.563,1.05,0,.44,.68,sign*Math.PI/2);
    }
    mesh('disc',bronze,0,1.61,0,.73,.12,.73,parts);
    mesh('disc',darkWood,0,1.76,0,.61,.20,.61,parts);

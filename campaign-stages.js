@@ -1,4 +1,4 @@
-import {starterDeck} from './battle.js?v=fc63e55f710d';
+import {starterDeck} from './battle.js?v=06ff808e4594';
 
 export const stages=[
  {id:'han-1',name:'赤壁试兵',map:0,brief:'先用盾甲兵接敌，再让黄忠跟进，掩护投石车攻塔。',featured:[1,85],loan:starterDeck,enemy:[1,85,59,73,8,22,2,35],opening:[1],lane:-1,delay:4,interval:7,coins:25},
