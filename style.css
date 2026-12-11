@@ -579,17 +579,19 @@ button:focus-visible{outline-color:#884a27}
 #panel .formation-book .catalog-heading h2 { color:#efdfbd; font-size:16px }
 .formation-book .owned-rail { width:100%; max-width:680px; margin:auto; box-sizing:border-box; padding:4px 4% 12px; gap:8px 6px }
 #panel .formation-book .reserve-card>.portrait-card { aspect-ratio:0.78; border-radius:7px; background:#13253b }
-.formation-book .reserve-card .card-paint { bottom:14px }
-.formation-book .reserve-card .card-caption { bottom:14px; padding:10px 0 2px }
+.formation-book .reserve-card .card-paint { bottom:20px }
+.formation-book .reserve-card .card-caption { bottom:20px; padding:10px 0 2px }
 .formation-book .card-caption b { font-size:13px }
 .formation-book .reserve-card .card-caption small { font-size:9px!important }
-.shard-count { position:absolute; inset:auto 0 0; height:15px; display:flex; align-items:center; padding:0 3px; gap:1px; background:#142236; color:white; font:800 10px/1 system-ui; pointer-events:none }
-.shard-track { flex:1; position:relative; overflow:hidden; background:#101721; border:1px solid #465368; border-radius:5px; text-align:center; height:11px; line-height:11px }
-.shard-track::before { content:""; position:absolute; inset:0 auto 0 0; width:var(--progress); background:linear-gradient(#91d34b,#4e942d) }
-.shard-value { position:relative; text-shadow:0 1px 2px #16220f,1px 0 1px #16220f }
-.shard-level { width:16px; height:13px; line-height:13px; text-align:center; background:#465678; clip-path:polygon(22% 0,78% 0,100% 50%,78% 100%,22% 100%,0 50%) }
-.shard-count.full .shard-track { border-color:#91b95a }
-.shard-arrow { color:#9aed55; font:900 14px/1 system-ui; text-shadow:0 1px #3d6e29 }
+.shard-count { position:absolute; inset:auto 0 0; height:20px; display:flex; align-items:center; gap:1px; padding:0 2px; background:linear-gradient(#405775,#25374f 24%,#192a40 76%,#101d30); box-shadow:inset 0 1px #7186a2; color:#fff; font:900 11px/1 "Trebuchet MS",system-ui,sans-serif; font-variant-numeric:tabular-nums; pointer-events:none }
+.shard-track { flex:1; min-width:0; position:relative; height:15px; box-sizing:border-box; display:grid; place-items:center; isolation:isolate; overflow:hidden; border:2px solid #101827; border-radius:8px; background:linear-gradient(#101b2a,#2b3b50); box-shadow:0 1px #61758e }
+.shard-track::before { content:""; position:absolute; inset:0 auto 0 0; width:var(--progress); border-radius:5px; background:linear-gradient(#d9fc92 0 12%,#9be64b 13% 44%,#72c235 45% 79%,#529c29 80%); box-shadow:inset -1px 0 #548c2e }
+.shard-value,.shard-level { position:relative; z-index:1; white-space:nowrap; color:white; -webkit-text-stroke:1.5px #203020; paint-order:stroke fill; text-shadow:0 1px 1px #112013 }
+.shard-level { flex:0 0 17px; height:17px; display:grid; place-items:center; isolation:isolate; --shield:polygon(50% 0,97% 27%,89% 76%,50% 100%,11% 76%,3% 27%); background:#0e182a; clip-path:var(--shield) }
+.shard-level::before { content:""; position:absolute; z-index:-1; inset:1.5px; clip-path:var(--shield); background:linear-gradient(140deg,#c4e0ff,#7193c1 32%,#426396 34%,#2a446e 73%,#7092b9) }
+.shard-arrow { flex:0 0 14px; height:17px; position:relative; filter:drop-shadow(0 1px 0 #0d1923); --arrow:polygon(50% 0,100% 52%,75% 52%,75% 96%,25% 96%,25% 52%,0 52%) }
+.shard-arrow::before,.shard-arrow::after { content:""; position:absolute; inset:0; clip-path:var(--arrow); background:#18351c }
+.shard-arrow::after { inset:2px 1.5px; background:linear-gradient(110deg,#e7ffae 0 20%,#a9f04d 22% 49%,#71c82f 50% 75%,#469724 76%) }
 .deployed-mark { position:absolute; top:3px; right:2px; padding:1px 3px; color:#fff0c4; background:#a64332; border-radius:3px; font:700 9px/1.3 system-ui }
 @media (orientation:landscape) and (max-height:590px) {
  #panel .formation-book { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto }

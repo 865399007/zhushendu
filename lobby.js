@@ -1,5 +1,5 @@
-import {chapters,canEnterStage,stageById} from './campaign-stages.js?v=416dda18e344';
-import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,rarityName,civilizations} from './battle.js?v=416dda18e344';
+import {chapters,canEnterStage,stageById} from './campaign-stages.js?v=d652efc4572a';
+import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,rarityName,civilizations} from './battle.js?v=d652efc4572a';
 const $=s=>document.querySelector(s);
 let profile,page='对战',focus=0,busy=false,launch,match,search='',socialTab='军团';
 let secret=localStorage.getItem('zhushendu.identity');
@@ -9,7 +9,7 @@ async function remoteRequest(action,data){
  const reply=await res.json();if(!res.ok)throw Error(reply.error||'连接失败');
  return reply;
 }
-import {localRequest as sendRequest} from './local-campaign.js?v=416dda18e344';
+import {localRequest as sendRequest} from './local-campaign.js?v=d652efc4572a';
 async function request(action,data={}){
  const reply=await sendRequest(action,data,secret);
  if(reply.secret){secret=reply.secret;localStorage.setItem('zhushendu.identity',secret)}
@@ -36,7 +36,7 @@ function cardFace(id,action='tile-'+id,equipped=false){
   '<span class="shard-count'+(full?' full':'')+'" style="--progress:'+(level>=10?100:progress)+'%">'+
    (level?'<span class="shard-level" aria-label="等级 '+level+'">'+level+'</span>':'')+
    '<span class="shard-track"><span class="shard-value">'+shardText+'</span></span>'+
-   (full&&level<10?'<span class="shard-arrow" aria-label="碎片已集齐">⬆</span>':'')+'</span></button>';
+   (full&&level<10?'<span class="shard-arrow" role="img" aria-label="碎片已集齐"></span>':'')+'</span></button>';
 }
 let opening=null,libraryY=0,picked=null,editingFormation=false;
 function prepareOpening(){

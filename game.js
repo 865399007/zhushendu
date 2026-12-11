@@ -1,6 +1,6 @@
-import {stages} from './campaign-stages.js?v=416dda18e344';
-import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=416dda18e344';
-import * as T from './three.module.js?v=416dda18e344';
+import {stages} from './campaign-stages.js?v=d652efc4572a';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=d652efc4572a';
+import * as T from './three.module.js?v=d652efc4572a';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -85,7 +85,7 @@ function terrain(arena){
  }
  terrainCache.set(arena,root);return root;
 }
-import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=416dda18e344';
+import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=d652efc4572a';
 const tint=s=>s===1?teamBlue:teamRed;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
