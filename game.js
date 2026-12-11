@@ -1,7 +1,7 @@
-import {heroModel,isNeutralModel,paintMaterial} from './hero-models.js?v=6f899355c85a';
-import {stages} from './campaign-stages.js?v=6f899355c85a';
-import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=6f899355c85a';
-import * as T from './three.module.js?v=6f899355c85a';
+import {heroModel,isNeutralModel,paintMaterial} from './hero-models.js?v=be76e5061470';
+import {stages} from './campaign-stages.js?v=be76e5061470';
+import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=be76e5061470';
+import * as T from './three.module.js?v=be76e5061470';
 const $=s=>document.querySelector(s),field=$('#field'),scene=new T.Scene(),camera=new T.OrthographicCamera();
 const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));field.append(renderer.domElement);
@@ -21,7 +21,22 @@ function mesh(shape,color,x,y,z,w,h,d,parent=scene){
 }
 const teal=0x44e5d1,teamBlue=0x367fe3,teamRed=0xdf4541,gold=0xf4c879;
 const terrainCache=new Map();
-// One connected sandy shelf per bank. Vertex colours paint the paths without tile seams.
+// Repeat a two-by-two tile swatch across the land at one world unit per square.
+function groundGrid(){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=128;
+ const ctx=canvas.getContext('2d');
+ for(let row=0;row<2;row++)for(let col=0;col<2;col++){
+  const x=64*col,y=64*row;
+  ctx.fillStyle=(row+col)%2?'#f2f2f2':'#ffffff';ctx.fillRect(x,y,64,64);
+  ctx.fillStyle='#bcbcbc';ctx.fillRect(x,y,64,1.5);ctx.fillRect(x,y,1.5,64);
+ }
+ const map=new T.CanvasTexture(canvas);
+ map.colorSpace=T.SRGBColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;
+ return map;
+}
+const bankSurface=paintMaterial(T,{vertexColors:true,map:groundGrid()});
+const bankEdge=paintMaterial(T,{vertexColors:true,side:T.DoubleSide});
 function islandBank(root,arena,side,palette){
  const positions=[],colors=[];
  function tri(a,b,c,ca,cb=ca,cc=ca){
@@ -51,6 +66,7 @@ function islandBank(root,arena,side,palette){
    if(side<0)points.reverse();tri(...points.map(q=>q.p),...points.map(q=>q.c));
   }
  }
+ const topCount=positions.length/3;
  const rim=[...rows[0],...rows.slice(1).map(row=>row[nx]),...rows[nz].slice(0,-1).reverse(),...rows.slice(1,nz).reverse().map(row=>row[0])];
  function ledge(p,i,y,spread){
   const [x,,z]=p,dx=Math.abs(x)>6.35?Math.sign(x):0,dz=Math.abs(z)<2?-side:Math.abs(z)>12?side:0;
@@ -70,7 +86,12 @@ function islandBank(root,arena,side,palette){
  }
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3));geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();
- const bank=new T.Mesh(geometry,paintMaterial(T,{vertexColors:true,side:T.DoubleSide}));
+ const uv=[];
+ for(let i=0;i<positions.length;i+=3)uv.push((positions[i]+.5)/2,(positions[i+2]+.5)/2);
+ geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2));
+ geometry.addGroup(0,topCount,0);
+ geometry.addGroup(topCount,positions.length/3-topCount,1);
+ const bank=new T.Mesh(geometry,[bankSurface,bankEdge]);
  bank.receiveShadow=true;root.add(bank);
 }
 function terrain(arena){
@@ -146,7 +167,7 @@ function terrain(arena){
  for(const side of [-1,1])islandBank(root,arena,side,palette);
  terrainCache.set(arena,root);return root;
 }
-import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=6f899355c85a';
+import {hordeBattle,hordeUpgrades,chooseHordeUpgrade,arenas,fieldLimits,lane,battle,stageBattle,cards,activeCards,cardCivilizationName,isHan,chain,downwind,play,step,valid,cardTypeName,spellRadii,cardArtStyle,civilizationColors} from './battle.js?v=be76e5061470';
 const tint=s=>s===1?teamBlue:teamRed;
 const pieces=new Map(), fx=[],windViews=new Map(), landmarks=new T.Group();
 scene.add(landmarks);
