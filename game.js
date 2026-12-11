@@ -687,6 +687,35 @@ function shatterTower(target,view){
  if(!reducedMotion.matches)shake=Math.max(shake,target.core?3:2.4);
  sound('collapse','triangle',120,30,.32,.2);
 }
+// Share the smoke animation across casualties: each burst draws a single billboard.
+const smokeFrames=[];
+function smokeFrame(index){
+ if(smokeFrames[index])return smokeFrames[index];
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+ const ctx=canvas.getContext('2d'),t=index/19,spread=1-(1-t)**3;
+ for(let i=0;i<9;i++){
+  const angle=i*2.4,distance=(i===0?0:17+i%4*5)*spread;
+  const x=64+Math.cos(angle)*distance,y=76+Math.sin(angle)*distance*.72-18*t;
+  const radius=(10+i%3*2)*(1+.75*spread);
+  const gradient=ctx.createRadialGradient(x-radius*.22,y-radius*.3,0,x,y,radius);
+  gradient.addColorStop(0,'#f3ecde');gradient.addColorStop(.55,'#cbbfb4');
+  gradient.addColorStop(.82,'#968b85');gradient.addColorStop(1,'rgba(133,123,119,0)');
+  ctx.globalAlpha=(1-t*t)*.90;ctx.fillStyle=gradient;
+  ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
+ }
+ const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;
+ smokeFrames[index]=new T.SpriteMaterial({map:texture,transparent:true,depthWrite:false});
+ return smokeFrames[index];
+}
+function deathSmoke(unit,view){
+ if(view.deathSmoke||unit.building)return;
+ view.deathSmoke=true;
+ const cloud=new T.Sprite(smokeFrame(0)),size=unit.stationary?2.3:1.8;
+ cloud.position.set(unit.x,.65+view.model.position.y,unit.z);
+ cloud.scale.set(size,size,1);scene.add(cloud);
+ view.root.visible=false;view.label.hidden=true;
+ fx.push({p:cloud,e:{kind:'deathSmoke'},age:0,duration:reducedMotion.matches?.27:.55});
+}
 function contact(f){
  const {e}=f,v=pieces.get(e.target);v.pending--;v.hp=Math.max(0,v.hp-e.damage);
  const heavy=e.kind==='bolt'||e.source?.ability==='ironBody'||!e.hp;
@@ -699,6 +728,7 @@ function contact(f){
  spark.userData.dir=new T.Vector3(Math.cos(angle),.42+(i%3)*.35,Math.sin(angle));spark.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),spark.userData.dir.clone().normalize())}
  if(accentCooldown<=0){freeze=heavy?.042:.026;if(!e.target.building&&!e.target.stationary)shake=Math.max(shake,heavy?.58:.30);accentCooldown=heavy?.26:.18}
  if(e.hp===0&&e.damage>0&&(e.target.building||e.target.stationary))shatterTower(e.target,v);
+ if(e.hp===0&&e.damage>0)deathSmoke(e.target,v);
  if(e.blocked)sound('guard','sine',1250,520,.12,.1);
  else{sound('impact','triangle',heavy?161:238,heavy?38:61,heavy?.16:.105,heavy?.25:.17);sound('crack','square',660,95,.039,.037)}
 }
@@ -708,7 +738,9 @@ function animateEffects(dt){
  field.style.setProperty('--shake-x',(wave*1.05).toFixed(2)+'px');field.style.setProperty('--shake-y',(Math.sin(shake*38)*shake*.58).toFixed(2)+'px');
  for(let i=fx.length-1;i>=0;i--){
  const f=fx[i],e=f.e;f.age+=dt;f.p.visible=f.age>=0;if(f.age<0)continue;
- if(e.kind==='collapse'){
+ if(e.kind==='deathSmoke'){
+  f.p.material=smokeFrame(Math.min(19,Math.floor(20*f.age/f.duration)));
+ }else if(e.kind==='collapse'){
   for(const shard of f.p.children){
    const {start,end,initial,rotation,delay,fall,size}=shard.userData;
    const t=f.quiet?1:Math.min(1,Math.max(0,(f.age-delay)/fall));
@@ -803,12 +835,12 @@ function sync(dt){
  for(const e of game.events)displayEvent(e);game.events.length=0;
  animateEffects(dt);
  const alive=new Set([...game.buildings,...game.units].filter(u=>u.hp));
- for(const [u,v] of pieces)if(!alive.has(u)){if(v.pending||v.reaction)alive.add(u);else{scene.remove(v.root);v.label.remove();pieces.delete(u)}}
+ for(const [u,v] of pieces)if(!alive.has(u)){if(v.pending||v.reaction)alive.add(u);else{if(u.hp<=0)deathSmoke(u,v);scene.remove(v.root);v.label.remove();pieces.delete(u)}}
  for(const u of alive){
  const v=pieces.get(u)||piece(u);v.root.position.set(u.x,0,u.z);
   pose(v,u,dt);
   const hp=v.pending?v.hp:u.hp;
-  v.label.hidden=hp<=0||!!v.shattered;
+  v.label.hidden=hp<=0||!!v.shattered||!!v.deathSmoke;
   if(!v.label.hidden){
    if(v.shownHp!==hp){
     v.shownHp=hp;v.fill.style.transform='scaleX('+Math.min(1,hp/u.max)+')';
