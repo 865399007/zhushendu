@@ -8,7 +8,7 @@ const address = process.argv[2] || Object.values(networkInterfaces()).flat()
   .find(n => n.family === 'IPv4' && !n.internal && /^(192\.168\.|10\.|172\.(1[6-9]|2\d|3[01])\.)/.test(n.address))?.address;
 if (!address) throw new Error('未找到局域网地址，请指定电脑的局域网 IPv4 地址。');
 const files = new Map([
-  ['/', 'index.html'], ['/index.html', 'index.html'], ['/style.css', 'style.css'], ['/nav-buttons.webp','nav-buttons.webp'], ['/nav-icons.webp','nav-icons.webp'],
+  ['/', 'index.html'], ['/index.html', 'index.html'], ['/style.css', 'style.css'], ['/nav-buttons-v2.webp','nav-buttons-v2.webp'], ['/nav-buttons.webp','nav-buttons.webp'], ['/nav-icons.webp','nav-icons.webp'],
   ['/synergy.js','synergy.js'],['/cards.js','cards.js'],['/combat-rules.js','combat-rules.js'],['/hero-models.js','hero-models.js'], ['/lobby.js','lobby.js'], ['/game.js', 'game.js'], ['/battle.js', 'battle.js'], ['/campaign-stages.js','campaign-stages.js'],
   ['/node_modules/three/build/three.module.js', 'node_modules/three/build/three.module.js']
 ]);

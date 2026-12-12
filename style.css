@@ -633,3 +633,12 @@ button:focus-visible{outline-color:#884a27}
 
 #synergy-hud{position:absolute;left:6px;top:6px;color:#fff0c7;text-shadow:0 1px 2px black;font-size:11px;line-height:1.3;max-width:31%;white-space:pre-line;pointer-events:none}
 #bond-panel{max-height:80dvh;overflow:auto}
+
+#quality{max-width:26vw;color:#fff1ce;background:#263b57;border:1px solid #a28c69;border-radius:5px;padding:5px 3px;font:inherit;font-size:12px}
+.formation-book .shard-count{justify-content:center;font-size:clamp(9px,2.5vw,11px);white-space:nowrap;color:#ffebc3}
+#card-dialog{max-height:85dvh;overflow:auto}
+#card-dialog .row{align-items:center;flex-wrap:wrap;margin-block:6px}
+#synergy-hud:not(:empty){background:#162035ba;border:1px solid #d2b67880;border-radius:5px;padding:3px 5px}
+
+.battle-label.citadel.hostile{--core-safe-top:23px}
+@media (orientation:portrait){.battle-label.citadel.hostile{--core-safe-top:calc(63px + env(safe-area-inset-top,0px))}}

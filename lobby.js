@@ -156,7 +156,7 @@ function showCardDialog(){
   if(c.lifetime)fields.push('寿命 '+c.lifetime+' 秒');
  }
  box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p class="card-civilization-detail"><b>所属阵营：</b>'+(c.civilization||'无（中立）')+'</p><p class="card-kind-detail"><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span> · '+rarityName[c.rarity]+' · '+(c.stationary?'部署固定建筑':c.hp?'召唤战场单位':'直接释放效果，不召唤单位')+'</p><p>一级 · '+fields.join('　')+'</p><p>'+c.desc+'</p><small>'+
- (c.duty||cardTypeName(c))+' · '+(c.canTargetAir||c.canHitAir?'可对空':'地面目标')+(c.hp?' · 建筑倍率 '+c.towerMultiplier:'')+'<br>'+c.advantage+'<br>反制 · '+c.counterReason+'<br>'+c.counterCards.map(i=>cards[i].name).join('、')+'</small>'+
+ (c.duty||cardTypeName(c))+' · '+(c.canTargetAir||c.canHitAir?'可对空':c.stationary&&!c.dmg?'支援':'地面目标')+(c.hp&&!c.stationary?' · 建筑倍率 '+c.towerMultiplier:'')+'<br>'+c.advantage+'<br>反制 · '+c.counterReason+'<br>'+(c.counterCards||[]).map(i=>cards[i].name).join('、')+'</small>'+
  '<p>自由对战固定 1 级 · 战役测试 '+lv+' 级</p>'+['单卡','卡组'].map((label,i)=>'<div class="row">'+label+[1,5,10].map(v=>button(v+'级',(i?'decklevel':'level')+'-'+v)).join('')+'</div>').join('');
  if(!box.open)box.showModal();
 }

@@ -17,7 +17,7 @@ try{
  const match=run(fixture(42));
  const actual=await page.evaluate(async({config,commands})=>{
   const {battle,arenas,play,step,cards}=await import('./battle.js');
-  const levels=Array.from({length:cards.length},()=>config.level),g=battle({deck:config.decks[0],levels},arenas[config.map]);
+  const levels=Array.from({length:cards.length},()=>config.level),g=battle({deck:config.decks[0],enemyDeck:config.decks[1],pve:true,levels},arenas[config.map]);
   g.ai=Infinity;const order=config.decks[1];Object.assign(g.teams[-1],{order,hand:order.slice(0,4),queue:order.slice(4),levels});
   let i=0,tick=0;const events=[];
   while(!g.result&&tick<5402){

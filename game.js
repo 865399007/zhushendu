@@ -533,6 +533,7 @@ function piece(u){
  const y=u.building?(u.core?2.98:2.42):u.role==='cavalry'?2.2:1.9;
  const label=document.createElement('div'),value=document.createElement('b'),track=document.createElement('i'),fill=document.createElement('i');
  label.className='battle-label '+(u.building?'fort':'unit')+(u.side===1?' friendly':' hostile');
+ if(u.core)label.classList.add('citadel');
  if(!u.building)value.textContent=u.elite?(u===game.horde?.boss?'首领':'精英'):(game.plays[u.playIndex]?.level??game.teams[u.side].levels[u.id]??1);
  track.append(fill);label.append(value,track);healthLayer.append(label);
  let reach;if(u.id===2||u.id===7||u.id===22){reach=ring(u.id===22?u.range:u.range+1,tint(u.side),root);reach.position.y=.23;reach.visible=false}const surfaces=[];model.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;surfaces.push([o,o.material])}});const v={side:u.side,root,label,value,fill,body,launcher,reach,model,y,surfaces,hp:u.max,pending:0};v.neutralTurret=body?.getObjectByName('neutralTurret');pieces.set(u,v);return v;
@@ -607,7 +608,7 @@ function preview(){
  if(!legal)return;
  if(id===4){chain(game,1,aim).forEach((v,i)=>{jumpMarkers[i].position.set(v.x,.21,v.z);jumpMarkers[i].visible=true});return}
  marker.visible=true;marker.position.set(id===5?lane(game,aim.x):aim.x,.24,id===5?0:aim.z);
- rangeRing.scale.setScalar(spellRadii[id]|| (id===5?3:cards[id].ability==='roar'?2:cards[id].range));
+ rangeRing.scale.setScalar(spellRadii[id]|| (id===5?3:id===70?2:id===102?cards[id].skill.params[2]:cards[id].range));
 }
 const flashMaterial=new T.MeshBasicMaterial({color:0xffffff});
 let audioContext,output,freeze=0,shake=0,accentCooldown=0,numberIndex=0;
@@ -1239,6 +1240,7 @@ function syncGroundSkills(){
     mesh('cone',0xff8132,0,.41,.3,.32,.62,.32,v);
    }else if(zone.kind==='rune')skillLayer(v,runeInk,1.16,1.16);
    else if(zone.kind==='fire'){v.rotation.y=-Math.atan2(zone.dz,zone.dx);skillLayer(v,fireBed,2.5,.8);skillLayer(v,fireTongues,2.5,1,true)}
+   else if(zone.kind==='embers'){skillLayer(v,fireBed,2.1,2.1);ring(1.3,0xff8132,v)}
    else ring(1.3,zone.kind==='blast'?0xff5533:gold,v);
   }
   if(zone.kind==='cart'){v.position.set(zone.x,.14,zone.z);continue}
@@ -1294,6 +1296,16 @@ function showStatusEffects(v,u,time){
   if(key!=='frozen')fx.rotation.y=time*(key==='stunned'?4:1.8);
  }
 }
+const buffLabels={slow:'缓',guard:'御',shred:'破甲',haste:'疾',tower:'攻城',rapid:'速攻'};
+function combatStatus(u){
+ if(u.stealth)return '地遁';
+ if(u.stunnedUntil>game.elapsed)return '硬直';
+ if(u.rootUntil>game.elapsed)return '停步';
+ if(u.charging)return '冲锋';
+ if(u.burn)return '灼烧';
+ if(u.shield)return '盾';
+ return buffLabels[u.effects?.find(e=>e.end>game.elapsed)?.key]||'';
+}
 function sync(dt){
  if(inspected&&inspected.hp<=0)inspectRange(null);
  const team=game.teams[1];
@@ -1311,17 +1323,15 @@ function sync(dt){
   const hp=game.practiceLife&&!u.building&&!u.stationary?u.max:v.pending?v.hp:u.hp;
   v.label.hidden=hp<=0||!!v.shattered||!!v.deathSmoke;
   if(!v.label.hidden){
-   if(v.statusFx||u.poisonUntil||u.frozenUntil||u.stunnedUntil||u.silencedUntil){
-    showStatusEffects(v,u,game.elapsed);
-    const statuses=Object.entries(statusNames).filter(([key])=>u[key+'Until']>game.elapsed).map(([,name])=>name).join(' · ');
-    if(v.label.dataset.status!==statuses)v.label.dataset.status=statuses;
-   }
+   if(v.statusFx||u.stunnedUntil)showStatusEffects(v,u,game.elapsed);
+   const tag=combatStatus(u);
+   if(v.label.dataset.status!==tag)v.label.dataset.status=tag;
    if(v.shownHp!==hp){
     v.shownHp=hp;v.fill.style.transform='scaleX('+Math.min(1,hp/u.max)+')';
     if(u.building)v.value.textContent=hp;
    }
    worldPoint.set(u.x,v.y+v.model.position.y,u.z-(u.building?.48:0)).project(camera);
-   v.label.style.left=((worldPoint.x+1)*50)+'%';v.label.style.top=((1-worldPoint.y)*50)+'%';
+   v.label.style.left=((worldPoint.x+1)*50)+'%';v.label.style.top=u.core&&u.side===-1?'max('+((1-worldPoint.y)*50)+'%, var(--core-safe-top))':((1-worldPoint.y)*50)+'%';
   }
  if(v.reach)v.reach.visible=u.id===22||downwind(game,u);if(v.body){const aim=u.attackTarget?.hp>0&&!(u.parryUntil>game.elapsed)?{x:u.attackTarget.x-u.x,z:u.attackTarget.z-u.z}:u.facing;v.body.rotation.y=v.neutralTurret?(u.side===1?Math.PI:0):Math.atan2(aim.x,aim.z);if(u.peachShield&&!v.body.userData.leaf){
   const leaf=mesh('gem',0x64c892,-.31,.73,.38,.42,.58,.13,v.body);leaf.rotation.z=-.28;v.body.userData.leaf=leaf;
@@ -1383,9 +1393,12 @@ function ui(){
   const info=groups.map(([key,name,ids,n])=>{
    const left=Math.ceil((cool[key]||0)-game.elapsed);
    const count=ids.filter(i=>members(game,{side},i).length).length;
-   return left>0?name+' '+left+'秒':count>=n?name+' 就绪':'';
+   return left>0?name+(left===12?' 触发':' '+left+'秒'):count>=n?name+' 就绪':'';
   }).filter(Boolean);
-  if(nation)info.unshift(nation+'·'+(game.elapsed<4?nations[nation]:nations[nation].slice(0,2)));
+  if(nation){
+   const pulse=game.triggers.slice(-6).some(e=>e.side===side&&e.key===nation&&game.elapsed-e.time<.8);
+   info.unshift(nation+'·'+(game.elapsed<4?nations[nation]:nations[nation].slice(0,2))+(pulse?' ↑':''));
+  }
   return info.length?(side===1?'我 ':'敌 ')+info.join(' '):'';
  }).filter(Boolean).join('\n');
  if(badge.textContent!==text)badge.textContent=text;
@@ -1527,7 +1540,7 @@ function updateDrag(e){
 }
 tray.onpointerdown=e=>{
  const b=e.target.closest('button');
- if(!b||state!=='play'||drag||!e.isPrimary||e.button!==0)return;
+ if(!b||b.disabled||state!=='play'||drag||!e.isPrimary||e.button!==0)return;
  inspectRange(null);
  drag={pointer:e.pointerId,x:e.clientX,y:e.clientY,slot:Array.from(tray.children).indexOf(b)};
  // Capture on the tray because selecting a card redraws the four hand buttons.
@@ -1549,9 +1562,9 @@ function recordBattle(g){
  const teams=Object.values(g.teams).map(t=>t.order.map(id=>({id,level:t.levels[id]||1})));
  const towers=g.buildings.map(b=>({side:b.side,x:b.x,damage:b.max-b.hp}));
  const unaffordableSeconds=Object.fromEntries(Object.entries(g.teams).map(([side,t])=>[side,t.unaffordableTime]));
- const record={version:'1.3',unaffordableSeconds,map:g.arena.name,teams,plays:g.plays,winner:g.result.winner,duration:g.elapsed,overtime:g.overtime,towers,exchanges:g.exchanges};
+ const record={version:'2.5',synergy:g.synergy,triggers:g.triggers,unaffordableSeconds,map:g.arena.name,teams,plays:g.plays,winner:g.result.winner,duration:g.elapsed,overtime:g.overtime,towers,exchanges:g.exchanges};
  try{
-  const key='zhushendu.balance.v1',history=JSON.parse(localStorage.getItem(key)||'[]');
+  const key='zhushendu.balance.v25',history=JSON.parse(localStorage.getItem(key)||'[]');
   localStorage.setItem(key,JSON.stringify([...history.slice(-99),record]));
  }catch{/* Storage may be unavailable in private browsing. */}
 }
@@ -1587,9 +1600,9 @@ function beginExercise(){
  function place(side,card,x,z){
   const team=game.teams[side],start=game.units.length;
   team.hand[0]=card;team.energy=10;
-  if(card===102)z=-side*2.7;
+  if(card===102)z=-side*1.65;
   if(!play(game,side,0,{x,z}))throw Error('Invalid exercise position');
-  if(card===102)for(let i=0;i<24;i++)step(game,1/30);
+  if(card===102&&!duel)for(let i=0;i<24;i++)step(game,1/30);
   return game.units.slice(start);
  }
  if(duel){
@@ -1604,7 +1617,7 @@ function beginExercise(){
   $('#lab-result').textContent=duelSummary();
  }else{
  const [hero]=place(1,id,3,2.2);
- const allies=place(1,59,1.8,2.8);
+ const allies=[0,57].includes(id)?[...place(1,28,2.2,2.6),...place(1,6,3.8,2.6)]:place(1,59,1.8,2.8);
  for(const u of allies){
   u.practiceStandby=true;
   u.hp=Math.ceil(u.max*.45);
@@ -1653,7 +1666,7 @@ renderer.setAnimationLoop(now=>{const dt=Math.min(.25,(now-prev)/1000);prev=now;
  if(game.horde?.choices.length&&!game.result)showHordeChoices();
  if(duelDamage){
   const sides=new Set(game.units.filter(u=>u.hp>0).map(u=>u.side));
-  const done=sides.size<2||game.result||game.elapsed>=35;
+  const done=(sides.size<2&&!game.drops.length&&!game.groundSkills.length)||game.result||game.elapsed>=35;
   const verdict=!sides.size?'同归于尽':sides.size===1?(sides.has(1)?'我方胜':'敌方胜'):game.result?(game.result.winner===1?'我方胜':game.result.winner===-1?'敌方胜':'平局'):'到时结束';
   $('#lab-result').textContent=(done?verdict:'对测中')+' · '+game.elapsed.toFixed(1)+'秒　'+duelSummary();
   if(done){state='end';carry=0;$('#lab-freeze').disabled=true;$('#lab-result').textContent+=' · 可点重演';return}
