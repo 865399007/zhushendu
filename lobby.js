@@ -42,6 +42,26 @@ let opening=null,libraryY=0,picked=null;
 function prepareOpening(){
  opening=profile.deck.slice();libraryY=0;picked=null;
 }
+function bondPanel(deck){
+ const heroes=new Set(deck.filter(id=>cards[id]?.hero));
+ const countries=[
+  ['魏','严阵','魏将入场获8%生命护盾，持续4秒','护盾升至12%，破盾后下次普攻提前0.4秒'],
+  ['蜀','协战','两名蜀将2秒内集火同一敌兵，追加后手攻击力25%的伤害，每目标冷却3秒','追加伤害提升至40%'],
+  ['吴','乘势','吴将首次普攻命中，附近3格的一名友军获得20%移速，持续2秒','可带动两名友军']
+ ].map(([country,name,base,advanced])=>{
+  const n=[...heroes].filter(id=>cards[id].civilization===country).length;
+  return '<li><b>'+country+' · '+name+'</b><small>'+n+'将 · '+(n>=5?'已达5将':n>=3?'已达3将':'差'+(3-n)+'将')+'</small><p>3将　'+base+'<br>5将　'+advanced+'</p></li>';
+ }).join('');
+ const pairs=[
+  ['虎卫护主',0,10,'许褚拉走近战袭击曹操的敌兵'],
+  ['遗计伏雷',58,6,'张辽击中伏符旁的敌兵时提前引爆伏符'],
+  ['八阵龙胆',76,75,'八阵聚起至少两名敌兵后，附近赵云沿阵心穿刺'],
+  ['桃园并肩',69,70,'张飞吼中关羽面前的敌兵时，关羽消耗架势反斩'],
+  ['赤壁东风',98,104,'黄盖的火车穿过周瑜火线后，撞击火区向后排延伸1格'],
+  ['锦帆截江',102,106,'甘宁拉动敌兵时，孙尚香可提前消耗下一次普攻追射']
+ ].map(([name,a,b,desc])=>({name,a,b,desc,n:Number(heroes.has(a))+Number(heroes.has(b))})).sort((x,y)=>y.n-x.n);
+ return '<section id="bond-panel" popover role="dialog" aria-labelledby="bond-title"><header><h2 id="bond-title">卡组羁绊</h2><button type="button" popovertarget="bond-panel" popovertargetaction="hide" aria-label="关闭">×</button></header><p>编组预览 · 战斗效果待实装</p><h3>国家增益</h3><ul>'+countries+'</ul><h3>双将羁绊</h3><ul>'+pairs.map(({name,a,b,desc,n})=>'<li><b>'+name+'</b><small>'+n+'/2 · '+(n===2?'已配齐':n===1?'缺'+cards[heroes.has(a)?b:a].name:'未配齐')+'</small><p>'+cards[a].name+' ＋ '+cards[b].name+'<br>'+desc+'</p></li>').join('')+'</ul></section>';
+}
 function collection(){
  if(!opening)prepareOpening();
  const shown=activeCards.filter(c=>civilizationFilter==='全部阵营'||cardCivilizationName(c)===civilizationFilter);
@@ -53,7 +73,7 @@ function collection(){
  }).join('');
  const changed=opening.some((id,i)=>id!==profile.deck[i]);
  const counts=['hero','troop','building','consumable'].map((type,i)=>['武将','兵种','建筑','法术'][i]+' <b>'+filled.filter(id=>cardType(cards[id])===type).length+'</b>').join('　');
- return '<section class="deck-editor formation-book"><div class="formation-stage"><header class="formation-heading"><h2>上阵卡组</h2><nav class="book-tabs" aria-label="选择上阵卡组">'+profile.decks.map((_,i)=>button(String(i+1),'preset-'+i,i===profile.activePreset)).join('')+'</nav></header>'+
+ return '<section class="deck-editor formation-book"><div class="formation-stage"><header class="formation-heading"><button class="bond-trigger" type="button" popovertarget="bond-panel" aria-label="查看当前卡组增益和羁绊"><span aria-hidden="true"></span></button><h2>上阵卡组</h2><nav class="book-tabs" aria-label="选择上阵卡组">'+profile.decks.map((_,i)=>button(String(i+1),'preset-'+i,i===profile.activePreset)).join('')+'</nav></header>'+bondPanel(filled)+
  '<div class="opening-slots">'+slots+'</div></div>'+
  '<div class="formation-command"><span>'+counts+'</span></div>'+
  '<div class="formation-metric">'+(editingStage?button('返回关卡','backstage',changed):'')+'平均星能 <b>'+average+'</b></div>'+
@@ -211,7 +231,7 @@ function home(){
  if(battleMode==='modes')return '<section class="battle-modes">'+title('选择模式')+
   '<button class="campaign-mode" data-act="campaign"><b>战役</b></button>'+
   '<button class="training-mode" data-act="training"><b>自由对战</b></button>'+
-  '<button class="horde-mode" data-act="horde"><b>尸潮围城</b><small>双桥守城 · 击杀升级 · 击破最终攻城车</small></button></section>';
+  '<button class="horde-mode" data-act="horde"><b>尸潮围城</b><small>双桥守城 · 击杀升级 · 击破最终攻城车</small></button><button class="training-mode" data-act="skilllab"><b>战斗测试场</b><small>技能演练 · 数值对测</small></button></section>';
  if(battleMode==='campaign')return campaignView==='select'?campaignModes():campaignView==='coop'?campaignCoop():chapterId?campaignChapter():campaignWorld();
  const p=profile,tier=Math.floor(p.trophies/100);
  return '<div class="campaign-heading">'+button('‹ 模式选择','modes')+'<strong>自由对战</strong></div><div class="arena-art">'+mapArrow(-1,'上一张地图')+mapArrow(1,'下一张地图')+'<div><small>战区 · 第 '+(tier+1)+' 阶</small><h2>'+arenas[mapIndex].name+'</h2></div></div><article><div class="row"><b>'+esc(p.name)+'</b><span>战功 '+p.trophies+'</span></div><progress max="100" value="'+(p.trophies%100)+'"></progress><small>距下一阶 '+(100-p.trophies%100)+' 战功　·　胜场 '+p.wins+'</small></article><div class="row actions">'+button('开启战利箱 ×'+p.chests,'chest',!p.chests)+button('出征 · 对战 AI','begin')+'</div>';
@@ -313,6 +333,7 @@ export function initLobby(start,art){
  else if(type==='stageedit'){editStageDeck(stageById(chapterId+'-'+selectedStage));return}
  else if(type==='backstage'){editingStage=null;openLobby();return}
  else if(type==='map'){mapIndex=n;localStorage.setItem('crossing.arena',arenas[n].name);previewMap()}
+ else if(type==='skilllab'){location.assign('?test-lab');return}
  else if(type==='horde'){editingStage=null;$('#lobby').hidden=true;launch(null,'horde');return}
  else if(type==='begin'){const r=await request('begin');match=r.match;battleMode='training';campaignView='select';chapterId=null;selectedStage=null;$('#lobby').hidden=true;launch();return}
  else if(type==='closecard'){$('#card-dialog').close();return}

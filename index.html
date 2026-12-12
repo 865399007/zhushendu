@@ -24,6 +24,12 @@
     <div id="overlay"><span class="victory-crown" aria-hidden="true">♛</span><h2>诸神渡</h2><p id="desc">两岸各据一城，双塔镇守渡口。<br>把兵牌拖到己岸空地，松手部署。</p><div id="horde-choices" hidden></div><button id="start">开始对战</button><button id="home" hidden>返回军营</button></div>
   </div>
   <section class="controls" aria-label="出牌区">
+    <section id="skill-lab" hidden aria-label="战斗测试场">
+      <header class="lab-header"><nav aria-label="测试类型"><button type="button" data-lab-mode="skill" aria-pressed="true">技能演练</button><button type="button" data-lab-mode="duel" aria-pressed="false">数值对测</button></nav><a href="./">返回军营</a></header>
+      <div class="lab-toolbar"><label id="lab-picker"><span id="lab-portrait" aria-hidden="true"></span><select id="lab-hero" aria-label="测试英雄"></select></label><div id="lab-matchup" hidden><label>我方<select id="lab-own"></select></label><label>敌方<select id="lab-foe"></select></label></div>
+      <div class="lab-actions"><button id="lab-restart">重演</button><button id="lab-freeze">暂停</button></div></div>
+      <p id="lab-desc"></p><output id="lab-result"></output>
+    </section>
     <div class="info"><p id="detail"></p></div>
     <div id="cards" aria-label="手牌"></div>
     <div class="energy"><b>星能 <span id="value"></span></b><div id="meter" role="meter" aria-label="星能" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div></div>

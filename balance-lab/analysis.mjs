@@ -14,19 +14,19 @@ export function interval(values){
  for(let i=0;i<1000;i++){let sum=0;for(let j=0;j<values.length;j++)sum+=values[Math.floor(r()*values.length)];samples.push(sum/values.length)}
  samples.sort((a,b)=>a-b);return [samples[24],samples[974]];
 }
-export function civDeck(civ,seed,style='random'){
- const r=rng(seed),heroes=sample(activeCards.filter(c=>c.civilization===civ),r);
+export function civDeck(civ,seed,style='random',heroCount=3){
+ const r=rng(seed),heroes=sample(activeCards.filter(c=>c.hero&&c.civilization===civ),r);
  const neutral=sample(activeCards.filter(c=>!c.civilization),r);
  const weight=c=>({rush:-c.cost,heavy:c.cost,swarm:c.count,building:Number(c.stationary),range:c.range,defense:c.hp/(c.cost||1),split:c.speed}[style]||0);
  if(style!=='random'){heroes.sort((a,b)=>weight(b)-weight(a));neutral.sort((a,b)=>weight(b)-weight(a))}
- return sample([...heroes.slice(0,3),...neutral.slice(0,5)],r).map(c=>c.id);
+ return sample([...heroes.slice(0,heroCount),...neutral.slice(0,8-heroCount)],r).map(c=>c.id);
 }
 export function paired(c){return [c,{...c,decks:[...c.decks].reverse(),ai:[...c.ai].reverse(),flipped:true}]}
-export async function matrix(pairs,dir,workers,seed,filter=civilizations,profile='tactical'){
+export async function matrix(pairs,dir,workers,seed,filter=civilizations,profile='tactical',heroCount=3,map,level=1){
  const configs=[],styles=['random','rush','heavy','swarm','range','defense','building','split'];
  for(let i=0;i<filter.length;i++)for(let j=i;j<filter.length;j++)for(let k=0;k<pairs;k++){
   const s=k+seed,style=styles[k%styles.length],a=filter[i],b=filter[j];
-  const c={...fixture(s),civs:[a,b],style,ai:[profile,profile],decks:[civDeck(a,s,style),civDeck(b,s,style)]};
+  const c={...fixture(s,map),level,civs:[a,b],style,ai:[profile,profile],decks:[civDeck(a,s,style,heroCount),civDeck(b,s,style,heroCount)]};
   configs.push(...paired(c));
  }
  const {rows,summary}=await batch(dir,configs,workers);
@@ -69,7 +69,7 @@ export function scenario(a,b,map=0,mode='duel'){
  if(mode==='swarm'&&cards[b].count<2)return {status:'N/A',reason:'守方不是多单位卡'};
  if(mode==='siege'&&(!cards[a].hp||!cards[b].stationary))return {status:'N/A',reason:'需要部队对固定建筑'};
  if(mode==='spell'&&cards[a].hp)return {status:'N/A',reason:'攻方不是消耗卡'};
- if(mode==='support'&&![36,37,38].includes(a)&&!['heal','groupHeal'].includes(cards[a].ability))return {status:'N/A',reason:'需要治疗或增益卡'};
+ if(mode==='support'&&![36,37,38].includes(a)&&!['heal','twinHeal','fieldHeal','inspire','command','benevolence','edict'].includes(cards[a].ability))return {status:'N/A',reason:'需要治疗或增益卡'};
  if(!cards[a].hp&&!cards[b].hp)return {status:'N/A',reason:'没有可供消耗卡交互的部队'};
  const runs=[];
  for(const side of [1,-1])for(const depth of (mode==='distance'?[2.8,4.2]:[3.6]))for(const assisted of (mode==='support'?[false,true]:[false])){

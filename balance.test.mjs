@@ -20,7 +20,8 @@ for(const arena of arenas){
   const siege=deploy(g,side,id,arena.bridge,side*3);
   const lure=deploy(g,-side,22,arena.bridge*.7,-side*2.6);
   deploy(g,-side,1,arena.bridge,-side*4.2);
-  tick(g,180);
+  // Allow the slower ram to reach the lure and complete its first swing.
+  tick(g,300);
   const attacks=g.events.filter(e=>e.source===siege);
   assert.ok(attacks.some(e=>e.target===lure));
   assert.ok(attacks.every(e=>e.target.stationary||e.target.building));
@@ -178,7 +179,7 @@ console.log('V1.2 spell thresholds and all 3,844 ordered deployment pairs passed
  const fighter=deploy(g,1,105,3,2),tank=deploy(g,-1,6,3,-2);
  fighter.z=.3;tank.z=-.3;tank.dmg=0;
  tick(g,140);
- assert.deepEqual(g.events.filter(e=>e.source===fighter).slice(0,4).map(e=>e.damage),[27,36,27,36]);
+ assert.deepEqual(g.events.filter(e=>e.source===fighter&&e.kind==='hit').slice(0,4).map(e=>e.damage),[27,36,27,36]);
 }
 
 // Regulation tower ties carry the live field into a single double-energy overtime.
@@ -281,3 +282,34 @@ console.log('Captured bridge deployments passed on both flanks of all three maps
  assert.equal(fresh.result.winner,-1);
 }
 console.log('Horde waves, upgrade pause, boss victory, defeat and run reset passed.');
+
+for(const arena of arenas)for(const side of [1,-1])for(const flank of [1,-1]){
+ const g=battle(null,arena);g.ai=Infinity;
+ const bridge=flank*arena.bridge;
+ deploy(g,side,59,bridge,side*2.4);
+ const soldiers=[...g.units];
+ for(const fort of g.buildings)fort.cd=Infinity;
+ tick(g,210);
+ assert.equal(soldiers.length,2);
+ assert.ok(soldiers.every(u=>u.z*side < -1.6),'Both shield soldiers must exit the bridge');
+}
+
+for(const side of [1,-1]){
+ const g=battle();g.ai=Infinity;
+ for(const fort of g.buildings)fort.cd=Infinity;
+ const ram=deploy(g,-side,110,3,-side*2);
+ const squadStart=g.units.length;
+ deploy(g,side,1,3,side*3);
+ const squad=g.units.slice(squadStart);
+ Object.assign(ram,{x:3,z:side*2.7,deployTime:0});
+ squad.forEach((u,i)=>Object.assign(u,{x:3+(i-1.5)*.16,z:side*1.7,deployTime:0}));
+ let movingHits=0;
+ for(let i=0;i<85;i++){
+  const before=ram.z;
+  step(g,1/30);
+  if(Math.abs(ram.z-before)>.001)
+   movingHits+=g.events.filter(e=>e.target===ram&&squad.includes(e.source)&&e.damage>0).length;
+  g.events.length=0;
+ }
+ assert.ok(movingHits>=2,'Pursuers should land repeated hits before the ram stops');
+}

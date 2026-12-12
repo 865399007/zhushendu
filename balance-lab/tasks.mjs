@@ -29,7 +29,7 @@ export async function execute(cmd,o){
  mkdirSync(dir,{recursive:true});
  if(cmd==='matrix'){
   const civs=o.civ?[o.civ]:civilizations;if(!civs.every(c=>civilizations.includes(c)))throw Error('Unknown civilization');
-  return (await matrix(pairs,dir,workers,seed,civs,ai)).summary;
+  return (await matrix(pairs,dir,workers,seed,civs,ai,num('heroes',3,3,5),o.map==null?undefined:map,num('level',1,1,10))).summary;
  }
  if(cmd==='synergy')return synergy(a,b,dir,seed,pairs,workers,o.c?num('c',0,0,cards.length-1):null);
  if(cmd==='optimize')return optimize(dir,a,o.key||'hp',pairs,seed,workers);

@@ -595,3 +595,38 @@ button:focus-visible{outline-color:#884a27}
  .formation-book .catalog-heading { grid-column:2;grid-row:1 }
  .formation-book .owned-rail { grid-column:2;grid-row:2/5; height:100%; margin:0 }
 }
+
+.lab-entry{display:block;text-align:center;color:var(--red);padding:9px}
+.testing-skills .controls{display:block;padding:8px}
+.testing-skills .controls > :not(#skill-lab),.testing-skills #pause,.testing-skills #stage-hint{display:none}
+
+
+.battle-label[data-status]:not([data-status=""])::after{content:attr(data-status);position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#332541;color:white;border-radius:4px;padding:1px 4px;font:bold 11px sans-serif}
+#lobby .formation-heading{position:relative;min-height:40px;align-items:center;padding-inline:40px;box-sizing:border-box}
+#lobby .bond-trigger{position:absolute;left:0;top:50%;transform:translateY(-50%);height:38px;width:38px;padding:3px;border:1px solid #cead6a;border-radius:8px;background:#f1dfb3}
+.bond-trigger span{display:block;width:100%;height:100%;background:url('./nav-icons.webp') 100% center/400% 100% no-repeat}
+#bond-panel{box-sizing:border-box;width:min(92vw,420px);max-height:76dvh;overflow:auto;overscroll-behavior:contain;padding:16px;background:#202f47;color:#fff2d3;border:1px solid #c5a46a;border-radius:12px;text-align:left}
+#bond-panel::backdrop{background:#10172499}
+#bond-panel header{display:flex;align-items:center;justify-content:space-between}
+#bond-panel h2,#bond-panel h3{color:#ffdfa0;margin:8px 0}
+#bond-panel ul{list-style:none;padding:0;margin:0}
+#bond-panel li{padding:8px 0;border-top:1px solid #516077}
+#bond-panel small{float:right;color:#f1cc86}
+#bond-panel p{font-size:13px;line-height:1.5;margin:4px 0;color:#dce4ed}
+.battle-label .inspect-name{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#292334;color:#ffe5a2;padding:2px 5px;border-radius:4px;font:bold 12px sans-serif;pointer-events:none}
+
+.testing-skills .controls{padding:8px 12px max(8px,env(safe-area-inset-bottom));background:linear-gradient(155deg,#283447,#1a202d 74%);border-top:2px solid #b39761;color:#fff2d5}
+#skill-lab [hidden]{display:none!important}
+.lab-header,.lab-toolbar,.lab-actions,.lab-header nav,#lab-picker,#lab-matchup,#lab-matchup label{display:flex;align-items:center;gap:5px;min-width:0}
+.lab-header,.lab-toolbar{justify-content:space-between}
+.lab-header{border-bottom:1px solid #655b48;padding-bottom:5px}
+#skill-lab button,#skill-lab select,.lab-header a{font-weight:600;line-height:1.2;font-family:inherit;font-size:14px;min-height:34px;border:1px solid #827359;border-radius:5px;color:#f9e8c4;background:#303a49;padding:4px 9px}
+.lab-header a{display:inline-grid;place-items:center;text-decoration:none;box-sizing:border-box}
+#skill-lab [aria-pressed=true],#lab-restart{background:linear-gradient(#ad503b,#833628);border-color:#d7af71;color:#fff3d8}
+.lab-toolbar{margin:6px 0}
+#lab-picker,#lab-matchup{flex:1}
+#lab-portrait{width:32px;height:37px;flex:none;border:1px solid #cbad74;border-radius:4px;background-size:cover;background-position:center}
+#skill-lab select{min-width:0;flex:1;color-scheme:dark;padding-inline:4px}
+#lab-matchup label{flex:1;color:#d2c3a3;font-size:12px;white-space:nowrap}
+#lab-desc{font-size:13px;line-height:1.4;max-height:2.8em;overflow:auto;margin:4px 0;color:#e2d9c7}
+#lab-result{display:block;border-top:1px solid #544e43;padding-top:4px;font-size:12px;line-height:1.45;color:#f3cf88;font-variant-numeric:tabular-nums}

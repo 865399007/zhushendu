@@ -24,7 +24,7 @@ export const activeCards=[
   {"id": 51, "name": "曹仁", "title": "坚壁拒守", "cost": 5, "hp": 420, "dmg": 32, "interval": 1.2, "range": 1.2, "speed": 1.05, "role": "shield", "ability": "fortress", "count": 1, "stationary": false, "hero": true, "civilization": "魏", "desc": "部署后首次抵消1次敌方远程普攻；生命高于50%时受到近战伤害降低15%。"},
   {"id": 56, "name": "曹洪", "title": "虎骑先登", "cost": 4, "hp": 275, "dmg": 34, "interval": 1.1, "range": 1.25, "speed": 1.75, "role": "cavalry", "ability": "scoutCharge", "count": 1, "stationary": false, "hero": true, "civilization": "魏", "desc": "首次攻击造成1.6倍伤害；若目标为远程移动单位，额外减速20%，持续1秒。"},
   {"id": 57, "name": "荀彧", "title": "王佐之才", "cost": 4, "hp": 210, "dmg": 18, "interval": 1.6, "range": 3.4, "speed": 1.05, "role": "staff", "ability": "inspire", "count": 1, "stationary": false, "hero": true, "civilization": "魏", "desc": "部署时使2.5格内最多3名友方移动单位攻击间隔缩短12%，持续3秒；与烽火台、其他攻速增益取最高值，不叠加。"},
-  {"id": 58, "name": "郭嘉", "title": "遗计定辽东", "cost": 4, "hp": 190, "dmg": 24, "interval": 1.5, "range": 4.0, "speed": 1.05, "role": "staff", "ability": "expose", "count": 1, "stationary": false, "hero": true, "civilization": "魏", "desc": "每第3次命中标记目标2.5秒，使其受到的下一次友军伤害提高20%；标记只消耗一次，不可叠加。"},
+  {"id": 58, "name": "郭嘉", "title": "十胜伏策", "cost": 4, "hp": 190, "dmg": 24, "interval": 1.5, "range": 4.0, "speed": 1.05, "role": "staff", "ability": "runeTrap", "count": 1, "stationary": false, "hero": true, "civilization": "魏", "desc": "攻击移动敌军时，在其前方一格布下伏符（冷却7秒），持续5秒。首个踏入的敌军受到36点雷击并停顿0.7秒。"},
   { name: "盾甲兵", title: "盾墙", cost: 3, hp: 125, dmg: 18, range: 1.2, speed: 1.1, role: "shield", ability: "shield", interval: 1.15, count: 2, civilization: null, stationary: false, desc: "各1次远程格挡；全队总生命250；防射手但怕重击。", id: 59, troop: true },
   {"id": 63, "name": "司马懿", "title": "鹰视狼顾", "cost": 5, "hp": 220, "dmg": 30, "interval": 1.6, "range": 4.1, "speed": 1.0, "role": "staff", "ability": "frostBurst", "count": 1, "stationary": false, "hero": true, "civilization": "魏", "desc": "每第3次攻击在目标周围1.3格造成50%溅射，并使受溅射的移动单位减速25%，持续1.2秒。"},
   {"id": 64, "name": "甄姬", "title": "洛水清歌", "cost": 4, "hp": 220, "dmg": 16, "interval": 1.6, "range": 3.2, "speed": 1.0, "role": "staff", "ability": "twinHeal", "count": 1, "stationary": false, "hero": true, "civilization": "魏", "desc": "每1.8秒治疗范围2.8格内生命比例最低的2名友军，每人恢复24生命；治疗优先于攻击，不治疗建筑。"},
@@ -32,7 +32,7 @@ export const activeCards=[
   {"id": 69, "name": "关羽", "title": "青龙偃月", "cost": 5, "hp": 340, "dmg": 44, "interval": 1.0, "range": 1.25, "speed": 1.35, "role": "axe", "ability": "sweep", "count": 1, "stationary": false, "hero": true, "civilization": "蜀", "desc": "普攻对目标周围1.4格其他敌军造成基础伤害的65%；溅射不再触发二次溅射。"},
   {"id": 70, "name": "张飞", "title": "燕人咆哮", "cost": 4, "hp": 320, "dmg": 34, "interval": 1.0, "range": 1.0, "speed": 1.4, "role": "spear", "ability": "roar", "count": 1, "stationary": false, "hero": true, "civilization": "蜀", "desc": "部署后首次接敌时，对正前方2格扇区内最多2名移动敌军造成短击退；每次部署仅触发一次。"},
   { name: "战地祭司", title: "战地救护", cost: 3, hp: 135, dmg: 12, range: 3, speed: 1.1, role: "staff", ability: "heal", interval: 1.5, count: 1, civilization: null, stationary: false, desc: "每1.5秒治疗32；最近受伤友军，不能治疗自己或任何建筑。", id: 73, troop: true },
-  { name: "弓箭手", title: "弓箭齐射", cost: 3, hp: 80, dmg: 18, range: 3.8, speed: 1.35, role: "bow", ability: "", interval: 0.95, count: 2, civilization: null, stationary: false, desc: "双人DPS约37.9；箭雨后各剩20，烈焰轰击可清除。", id: 74, troop: true },
+  { name: "弓箭手", title: "弓箭齐射", cost: 3, hp: 80, dmg: 16, range: 3.8, speed: 1.35, role: "bow", ability: "", interval: 0.95, count: 2, civilization: null, stationary: false, desc: "双人DPS约33.7；箭雨后各剩20，烈焰轰击可清除。", id: 74, troop: true },
   {"id": 75, "name": "赵云", "title": "龙胆银枪", "cost": 4, "hp": 250, "dmg": 33, "interval": 1.0, "range": 1.2, "speed": 2.05, "role": "cavalry", "ability": "spearCharge", "count": 1, "stationary": false, "hero": true, "civilization": "蜀", "desc": "首次攻击造成1.8倍伤害；首击后不再触发。"},
   {"id": 76, "name": "诸葛亮", "title": "八阵奇谋", "cost": 5, "hp": 205, "dmg": 26, "interval": 1.55, "range": 4.2, "speed": 1.0, "role": "staff", "ability": "formationSlow", "count": 1, "stationary": false, "hero": true, "civilization": "蜀", "desc": "每第3次命中使目标周围1.2格内移动敌军减速25%，持续1.5秒；不造成额外溅射伤害。"},
   {"id": 81, "name": "黄忠", "title": "百步穿杨", "cost": 4, "hp": 145, "dmg": 38, "interval": 1.55, "range": 4.5, "speed": 1.15, "role": "bow", "ability": "sniper", "count": 1, "stationary": false, "hero": true, "civilization": "蜀", "desc": "攻击距离达到3.5格时造成150%伤害；射程4.5格。"},
@@ -40,13 +40,13 @@ export const activeCards=[
   {"id": 83, "name": "魏延", "title": "子午奇袭", "cost": 4, "hp": 295, "dmg": 35, "interval": 1.05, "range": 1.2, "speed": 1.55, "role": "sword", "ability": "desperate", "count": 1, "stationary": false, "hero": true, "civilization": "蜀", "desc": "生命首次低于40%时，攻击间隔缩短20%，持续3秒；每次部署触发一次。"},
   { name: "长枪兵", title: "拒马枪阵", cost: 3, hp: 115, dmg: 19, range: 1.65, speed: 1.3, role: "spear", ability: "pike", interval: 1.1, count: 2, civilization: null, stationary: false, desc: "对骑兵造成170%伤害并减速35%，持续1.2秒。双人枪阵怕范围攻击。", id: 85, troop: true },
   {"id": 88, "name": "姜维", "title": "麒麟破阵", "cost": 4, "hp": 275, "dmg": 34, "interval": 1.1, "range": 1.55, "speed": 1.35, "role": "spear", "ability": "doubleLine", "count": 1, "stationary": false, "hero": true, "civilization": "蜀", "desc": "攻击目标后，对其身后直线1.5格内最多2名敌军造成基础伤害的55%。"},
-  {"id": 89, "name": "黄月英", "title": "木牛流马", "cost": 4, "hp": 205, "dmg": 22, "interval": 1.45, "range": 3.6, "speed": 1.0, "role": "crossbow", "ability": "secondBolt", "count": 1, "stationary": false, "hero": true, "civilization": "蜀", "desc": "每第3次攻击额外发射1枚机关弩矢，对第二个目标造成基础伤害的70%；若没有第二目标则不触发。"},
+  {"id": 89, "name": "黄月英", "title": "木甲代阵", "cost": 4, "hp": 205, "dmg": 22, "interval": 1.45, "range": 3.6, "speed": 1.0, "role": "crossbow", "ability": "woodGuard", "count": 1, "stationary": false, "hero": true, "civilization": "蜀", "desc": "部署时在身前组装一具木甲傀儡，拥有120生命，每1.4秒挥臂造成16点伤害，可独立推进并承伤。"},
   {"id": 90, "name": "法正", "title": "奇谋善断", "cost": 4, "hp": 200, "dmg": 20, "interval": 1.5, "range": 3.6, "speed": 1.0, "role": "staff", "ability": "weaken", "count": 1, "stationary": false, "hero": true, "civilization": "蜀", "desc": "每第3次命中降低目标15%减伤效果，持续2秒；不增加目标受到的基础伤害，不可叠加。"},
   {"id": 91, "name": "王平", "title": "汉中屏障", "cost": 3, "hp": 250, "dmg": 24, "interval": 1.3, "range": 3.2, "speed": 1.1, "role": "bow", "ability": "homeGuard", "count": 1, "stationary": false, "hero": true, "civilization": "蜀", "desc": "部署在己方半场时，首次受到的敌方移动单位普攻伤害降低35%；离开己方半场后不再获得该效果。"},
   { name: "重骑兵", title: "重甲冲锋", cost: 5, hp: 340, dmg: 41, range: 1.3, speed: 1.75, role: "cavalry", ability: "charge", interval: 1.3, count: 1, civilization: null, stationary: false, desc: "首击1.8倍；承伤推进，怕长枪兵与聚能塔。", id: 92, troop: true },
   {"id": 96, "name": "马岱", "title": "伏兵斩将", "cost": 3, "hp": 225, "dmg": 29, "interval": 1.0, "range": 1.2, "speed": 1.65, "role": "cavalry", "ability": "ambush", "count": 1, "stationary": false, "hero": true, "civilization": "蜀", "desc": "首次攻击生命低于50%的敌方移动单位时造成1.6倍伤害；对满血单位不加成。"},
   {"id": 97, "name": "孙权", "title": "江东统御", "cost": 5, "hp": 300, "dmg": 28, "interval": 1.5, "range": 3.5, "speed": 1.1, "role": "staff", "ability": "command", "count": 1, "stationary": false, "hero": true, "civilization": "吴", "desc": "部署时使最近3名友方移动单位移速提高20%，持续3秒；不与其他移速增益叠加。"},
-  {"id": 98, "name": "周瑜", "title": "赤壁烈焰", "cost": 5, "hp": 220, "dmg": 38, "interval": 1.5, "range": 4.0, "speed": 1.0, "role": "staff", "ability": "fireBurst", "count": 1, "stationary": false, "hero": true, "civilization": "吴", "desc": "每第3次攻击对目标周围1.5格造成基础伤害的65%范围伤害；不附加持续灼烧。"},
+  {"id": 98, "name": "周瑜", "title": "赤壁火线", "cost": 5, "hp": 220, "dmg": 38, "interval": 1.5, "range": 4.0, "speed": 1.0, "role": "staff", "ability": "fireLine", "count": 1, "stationary": false, "hero": true, "civilization": "吴", "desc": "每第3次攻击在目标脚下横铺3格火线，预警0.8秒后每秒对线内敌军造成20点伤害，共3次。常驻城塔免疫。"},
   {"id": 99, "name": "陆逊", "title": "火烧连营", "cost": 4, "hp": 205, "dmg": 27, "interval": 1.45, "range": 3.8, "speed": 1.05, "role": "staff", "ability": "burn", "count": 1, "stationary": false, "hero": true, "civilization": "吴", "desc": "每第3次命中附加30点灼烧总伤害，分2秒结算；同一目标灼烧不叠层，只刷新。"},
   {"id": 100, "name": "吕蒙", "title": "白衣渡江", "cost": 4, "hp": 260, "dmg": 34, "interval": 1.0, "range": 1.2, "speed": 1.55, "role": "sword", "ability": "thirdAmbush", "count": 1, "stationary": false, "hero": true, "civilization": "吴", "desc": "首次攻击远程移动单位造成1.6倍伤害；攻击近战单位和建筑不加成。"},
   {"id": 101, "name": "太史慈", "title": "神亭酣战", "cost": 4, "hp": 220, "dmg": 35, "interval": 1.35, "range": 4.2, "speed": 1.15, "role": "bow", "ability": "repeatArrow", "count": 1, "stationary": false, "hero": true, "civilization": "吴", "desc": "每第3次攻击追加一次基础伤害50%的副箭，优先射向原目标；不额外触发其他技能。"},
@@ -58,7 +58,7 @@ export const activeCards=[
   {"id": 107, "name": "鲁肃", "title": "榻上策", "cost": 4, "hp": 230, "dmg": 16, "interval": 1.6, "range": 3.0, "speed": 1.0, "role": "staff", "ability": "fieldHeal", "count": 1, "stationary": false, "hero": true, "civilization": "吴", "desc": "每1.8秒治疗最近的1名受伤友方移动单位30生命；优先治疗生命比例最低目标，不治疗自身与建筑。"},
   {"id": 108, "name": "丁奉", "title": "雪中奋短兵", "cost": 4, "hp": 300, "dmg": 34, "interval": 1.15, "range": 1.65, "speed": 1.1, "role": "spear", "ability": "shortPike", "count": 1, "stationary": false, "hero": true, "civilization": "吴", "desc": "攻击骑乘单位造成160%伤害并减速25%，持续1秒；对非骑乘单位为普通伤害。"},
   {"id": 109, "name": "程普", "title": "江表老将", "cost": 4, "hp": 330, "dmg": 30, "interval": 1.15, "range": 1.5, "speed": 1.0, "role": "spear", "ability": "veteran", "count": 1, "stationary": false, "hero": true, "civilization": "吴", "desc": "部署后自身获得1层远程普攻格挡；在己方半场时受到伤害降低10%。"},
-  { name: "攻城槌", title: "快速攻城", cost: 4, hp: 310, dmg: 90, range: 1.1, speed: 2, interval: 1.8, troop: true, structuresOnly: true, role: "ram", desc: "仅攻击建筑，移速2.0；明确标记为非骑兵，不触发反骑倍率；中置建筑牵引。", id: 110, civilization: null, count: 1 },
+  { name: "攻城槌", title: "重型攻城", cost: 4, hp: 341, dmg: 90, range: 1.1, speed: 0.95, interval: 1.8, troop: true, structuresOnly: true, role: "ram", desc: "仅攻击建筑，移速0.95；明确标记为非骑兵，不触发反骑倍率；中置建筑牵引。", id: 110, civilization: null, count: 1 },
   { name: "投石车", title: "远程攻城", cost: 5, hp: 210, dmg: 70, range: 5.8, speed: 0.75, interval: 2.2, troop: true, structuresOnly: true, role: "catapult", desc: "仅攻击建筑；移速0.75；降低跨河无风险消耗能力，侧翼突袭可解。", id: 111, civilization: null, count: 1 },
   { name: "聚能塔", title: "持续锁定", cost: 5, hp: 280, dmg: 15, range: 4.2, speed: 0, interval: 0.7, stationary: true, role: "focus", desc: "伤害15/30/55；前2/中2/后续；离射程、换目标、雷霆/寒潮打断即清零。", id: 112, civilization: null, count: 1, lifetime: 25 },
   { name: "箭雨", title: "延迟清场", cost: 2, spell: "rain", desc: "伤害60、城塔15、半径2.8、延迟0.6秒。清52血轻步兵，不清65血弩兵、80血弓手；不格挡。", id: 113, civilization: null, count: 1 }
@@ -70,6 +70,47 @@ const rarityGroups={
  legendary:[0,63,65,69,75,76,97,98]
 };
 export const rarityName={common:'普通',rare:'稀有',epic:'史诗',legendary:'传说'};
+// Signature orders supplement each hero's original combat technique.
+const orders={
+ 0:['虎卫随军','enter','guard'],3:['独目怒喝','wound','repel'],6:['突阵夺旗','first','disarm'],
+ 10:['虎痴擒将','first','pull'],11:['双戟封门','wound','storm'],12:['断后斧','third','repel'],
+ 17:['巧变夺隙','first','flank'],28:['先登破垒','first','breach'],51:['八门金锁','wound','ward'],
+ 56:['白鹄接应','wound','retreat'],57:['王佐护策','enter','ward'],63:['冢虎寒狱','third','frozen'],
+ 64:['洛水涤尘','heal','cleanse'],65:['仁德济危','wound','rescue'],69:['偃月迎锋','third','parry'],
+ 70:['长坂断桥','first','repel'],75:['七进七出','first','pierceDash'],76:['八阵归心','third','gather'],
+ 81:['定军穿云','third','snipe'],82:['铁骑踏阵','first','storm'],83:['绝境奋刀','wound','storm'],
+ 88:['麒麟交锋','third','crossSpear'],90:['奇谋封策','third','silenced'],91:['无当穿林','third','snipe'],
+ 96:['伏骑淬刃','first','poison'],97:['江东督阵','enter','rally'],99:['引火连营','third','spread'],
+ 100:['白衣断弦','first','disarm'],101:['双矢定弦','third','pin'],102:['锦帆飞索','first','pull'],
+ 103:['舍身截击','cover','bodyguard'],104:['苦肉火船','wound','fireCart'],105:['旋刃开道','third','storm'],
+ 106:['枭姬追矢','third','pursuit'],107:['阵前劝降','parley','convert'],108:['短兵破骑','first','pin'],
+ 109:['铁壁护阵','enter','ward']
+};
+// Seconds between signature orders. Each deployed hero owns its own timer.
+const orderCooldown={0:12,3:7,6:6,10:6,11:7,17:6,28:12,51:8,56:8,57:12,65:12,70:7,75:6,82:7,83:12,96:6,97:12,100:12,102:6,104:10,107:16,108:7,109:8};
+const triggers={cover:'每4秒最多一次，',parley:'成功后冷却16秒，',enter:'入场时',first:'普攻时',third:'每第3次攻击时',wound:'半血及以下受伤且存活时',heal:'每次成功施疗后',fall:'阵亡时'};
+const effects={
+ poison:'使当前敌兵中毒3秒，每秒受到12点基础毒伤',frozen:'冰冻当前敌兵1秒，使其无法移动或攻击',silenced:'沉默当前敌兵2秒，期间仍可移动和普攻',
+ flank:'若同岸3格内敌方射手侧翼有空位，绕到侧面突袭',crossSpear:'横扫目标两侧，0.35秒后沿原枪路直刺',bodyguard:'替2格内半血以下友兵挡下一次远程普攻',fireCart:'沿所在桥路推出火车，撞敌后留下三段火线',convert:'对3格内半血以下普通敌兵读条1秒使其倒戈，受控制时打断',
+ breach:'对当前目标追加破垒一击，建筑受36点基础伤害，其他目标受12点',pursuit:'后撤前向当前敌人补射一箭，造成普攻60%的伤害',
+ gather:'朝攻击方向前方2.2格布阵，持续牵引2.2秒，将阵心周围3.4格内最多4名敌兵拉至中心并短暂困住，优先卷入外圈敌兵',pierceDash:'沿枪路突向目标身后的敌兵并补刺；没有同线后兵时原地回刺当前目标',parry:'面向目标架刀1.2秒，首次遭到正面近战普攻时对前方敌兵反斩一次',
+ guard:'召来一名盾甲兵',infantry:'召来一名轻步兵',pikes:'召来一名长枪兵',archer:'召来一名弓箭手',drum:'架设一面持续8秒的军鼓（烽火台光环）',turret:'架设一座持续8秒的连弩台',ambush:'在目标侧翼召来一名轻步兵',
+ repel:'将身边2格内敌兵推开0.9格',pull:'将当前敌兵拉近最多1格',disarm:'解除目标的远程盾，并将其下次普攻延后0.8秒',
+ storm:'对身边1.6格内敌兵造成24点伤害',snipe:'向射程外延1格内最远的另一名敌兵射出24伤副箭',execute:'落雷打击目标周围2格内生命比例最低的敌兵，造成32点伤害',
+ ward:'为附近2.5格内最多两名友兵各补一层远程盾',rally:'令附近2.5格最多两名友兵接下来2秒加速行军',cleanse:'驱散本次治疗目标的减速、灼烧、中毒、冰冻、眩晕和沉默',
+ retreat:'向己方底线后撤最多1格并恢复30生命',rescue:'为附近3格生命比例最低的一名友兵恢复45生命并赋予远程盾',bindArea:'让目标周围1.2格敌兵停步0.6秒',
+ spread:'令目标周围1.5格最多两名其他敌兵燃烧2秒',pin:'使当前敌兵眩晕0.9秒',blaze:'在原地留下横向火线，预警后灼烧三次'
+};
+for(const c of activeCards){
+ const order=orders[c.id];if(!order)continue;
+ c.orderTip=order[0]+'：'+triggers[order[1]]+effects[order[2]]+'。';
+ if(orderCooldown[c.id]&&order[1]!=='parley'){
+  const timing=order[1]==='enter'?'入场后每隔':'冷却';
+  c.orderTip+=timing+orderCooldown[c.id]+'秒。';
+  if(['guard','infantry','pikes','archer','drum','turret','ambush'].includes(order[2]))c.orderTip+='此技最多维持一个召唤物。';
+ }
+ c.desc+=c.orderTip;
+}
 export const cards=[];
 for(const card of activeCards)cards[card.id]=card;
 for(const [rarity,ids] of Object.entries(rarityGroups))for(const id of ids)cards[id].rarity=rarity;
@@ -110,7 +151,7 @@ export function battle(profile,arena=arenas[0]){
  const core=x===0,hp=core?1450:620;
  buildings.push({side,x,z:side*(core?8:arena.depth)+(side===1?1:0),core,building:true,hp,max:hp,range:4.1,dmg:core?35:26,cd:0});
  }
- return {arena,buildings,units:[],pendingRain:[],plays:[],exchanges:[],engagements:new Map(),winds:[],events:[],teams:{1:deck(repairDeck(profile?.deck||starterDeck),profile?.levels),'-1':deck(rival)},time:120,elapsed:0,overtime:false,ai:1,result:null};
+ return {arena,buildings,units:[],groundSkills:[],pendingRain:[],plays:[],exchanges:[],engagements:new Map(),winds:[],events:[],teams:{1:deck(repairDeck(profile?.deck||starterDeck),profile?.levels),'-1':deck(rival)},time:120,elapsed:0,overtime:false,ai:1,result:null};
 }
 export const hordeUpgrades={
  pierce:['贯穿箭','远程普攻穿透至后方一名敌军；再次选择提升贯穿伤害。'],
@@ -267,6 +308,14 @@ function finishExchanges(g){
   for(const id of group)g.engagements.delete(id);
  }
 }
+export const statusNames={poison:'中毒',frozen:'冰冻',stunned:'眩晕',silenced:'沉默'};
+function applyStatus(g,u,status,duration,source){
+ if(!mobile(u)||!Object.hasOwn(statusNames,status))return;
+ if(status==='poison'&&!(u.poisonUntil>g.elapsed))u.poisonNext=g.elapsed+1;
+ if(status==='poison')u.poisonSource=source;
+ u[status+'Until']=Math.max(u[status+'Until']||0,g.elapsed+duration);
+}
+function activeSkill(g,u){return u.silencedUntil>g.elapsed?'':u.ability}
 function heroSkill(g,skill,caster,recipient){
  g.events.push({kind:'heroSkill',skill,caster,recipient});
 }
@@ -275,8 +324,19 @@ function strike(g,source,target,kind,power,from,delay,feedback=''){
  const primary=!['溅射','反击','灼烧','爆裂','副箭','贯穿'].includes(feedback);
  const melee=primary&&kind==='hit'&&source&&!source.building&&!source.stationary;
  const ordinary=source&&!source.building&&!source.stationary&&primary&&(kind==='shot'||kind==='hit');
+ if(ordinary&&kind==='shot'&&!feedback.includes('溅射')&&mobile(target)&&target.hp<=target.max/2){
+  const guard=nearest(target,g.units.filter(v=>v.id===103&&v!==target&&v.side===target.side&&mobile(v)&&distance(v,target)<=2&&!(v.coverReady>g.elapsed||v.deployTime>0||controlled(g,v))));
+  if(guard){
+   const d=distance(target,source)||1;
+   const dest={x:target.x+.5*(source.x-target.x)/d,z:target.z+.5*(source.z-target.z)/d};
+   if(clearRoute(g,guard,dest)){
+    guard.x=dest.x;guard.z=dest.z;guard.coverReady=g.elapsed+4;target=guard;
+    g.events.push({kind:'orderEffect',effect:'bodyguard',caster:guard,recipient:guard});
+   }
+  }
+ }
  const blocked=Boolean(target.shield)&&kind==='shot'&&!source?.building&&feedback!=='溅射';
- const skill=target.ability;
+ const skill=activeSkill(g,target);
  let reduction=target.guardUntil>g.elapsed?(target.guardRate||0):0;
  reduction=Math.max(reduction,target.edictUntil>g.elapsed?.15:0);
  if(skill==='fortress'&&target.hp>target.max/2&&melee)reduction+=.15;
@@ -296,13 +356,17 @@ function strike(g,source,target,kind,power,from,delay,feedback=''){
  if(blocked){target.shield=false;if(target.peachShield){target.peachShield=false;heroSkill(g,'leafBreak',target,target)}if(skill==='fortress'||skill==='veteran')heroSkill(g,skill,target,target)}
  if(!g.horde)trackExchange(g,source,target);
  target.hp-=damage;
+ const refill=g.practiceLife&&target.hp===0&&!target.building&&!target.stationary;
  if(target.role==='focus'&&kind==='bolt'&&source===null&&g.interrupting){target.lock=null;target.attackTarget=null;target.focusHits=0}
  const play=g.plays[source?.playIndex??g.spellPlay];
  if(play){
   if(target.building)play.towerDamage=(play.towerDamage||0)+damage;
   if(damage>0&&target.hp===0)play.kills=(play.kills||0)+1;
  }
- g.events.push({kind,source,target,from,to:point(target),side:-target.side,stage:source?.role==='focus'?(source.focusHits<=2?0:source.focusHits<=4?1:2):0,delay,damage,hp:target.hp,blocked,feedback});
+ g.events.push({kind,source,target,from,to:point(target),side:-target.side,stage:source?.role==='focus'?(source.focusHits<=2?0:source.focusHits<=4?1:2):0,delay,damage,hp:refill?target.max:target.hp,blocked,feedback});
+ if(damage>0&&target.hp>0&&target.hp<=target.max/2&&orders[target.id]?.[1]==='wound'){
+  signature(g,target,'wound');
+ }
  if(damage>0&&target.hp>0&&!target.lowTriggered){
   if(skill==='lastStand'&&target.hp<target.max*.5){target.lowTriggered=true;target.guardUntil=g.elapsed+3;target.guardRate=.2;heroSkill(g,skill,target,target)}
   if(skill==='desperate'&&target.hp<target.max*.4){target.lowTriggered=true;target.rushUntil=g.elapsed+3;heroSkill(g,skill,target,target)}
@@ -311,11 +375,22 @@ function strike(g,source,target,kind,power,from,delay,feedback=''){
   target.meleeHits=(target.meleeHits||0)+1;
   if(target.meleeHits%3===0){heroSkill(g,skill,target,source);strike(g,target,source,'hit',target.dmg*.6,point(target),0,'反击')}
  }
+ if(target.hp>0&&target.parryUntil>g.elapsed&&!(target.silencedUntil>g.elapsed)&&melee&&mobile(source)){
+  const front=v=>(v.x-target.x)*target.guardFacing.x+(v.z-target.z)*target.guardFacing.z>=distance(v,target)*.35;
+  if(front(source)){
+   target.parryUntil=0;
+   heroSkill(g,'sweep',target,source);
+   for(const v of g.units.filter(v=>mobile(v)&&v.side!==target.side&&distance(target,v)<=1.9&&front(v)))
+    strike(g,target,v,'hit',target.dmg*.65,point(target),0,'反击');
+  }
+ }
  if(target.hp===0&&damage>0){
   if(g.horde&&target.side===-1){g.horde.kills++;g.horde.xp+=target.elite?4:1}
   if(source&&mobile(source)&&!target.building&&!target.stationary&&['victoryRush','raider'].includes(source.ability)) {source.rushUntil=g.elapsed+2.5;heroSkill(g,source.ability==='raider'?'raiderRush':'victoryRush',source,source)}
+  signature(g,target,'fall');
   if(skill==='lastBlast')heroSkill(g,skill,target,target);
   if(skill==='lastBlast')for(const foe of g.units.filter(v=>mobile(v)&&v.side!==target.side&&distance(v,target)<=1.5))strike(g,target,foe,'bolt',80*target.factor,point(target),0,'爆裂');
+  if(refill)target.hp=target.max;
  }
  return damage;
 
@@ -354,8 +429,130 @@ function summon(g,c,side,x,z,bridge,factor,playIndex){
  if(g.horde&&side===1)unit.structuresOnly=false;
  g.units.push(unit);return unit;
 }
+function signature(g,u,trigger,target=u){
+ const order=orders[u.id];
+ if(!u.hero||!order||order[1]!==trigger||u.orderReady>g.elapsed||controlled(g,u))return;
+ if(orderCooldown[u.id])u.orderReady=g.elapsed+orderCooldown[u.id];
+ const effect=order[2],ally=v=>mobile(v)&&v.side===u.side&&v!==u;
+ const enemies=g.units.filter(v=>mobile(v)&&v.side!==u.side);
+ const allies=g.units.filter(ally).sort((a,b)=>distance(u,a)-distance(u,b));
+ const flash=v=>g.events.push({kind:'orderEffect',effect,caster:u,recipient:v});
+ const troops={guard:59,infantry:1,pikes:85,archer:74,drum:22,turret:20,ambush:1};
+ if(effect in troops){
+  if(u.orderSummon?.hp>0)return;
+  const center=effect==='ambush'?target:u,card=cards[troops[effect]];
+  const spots=[[.85,0],[-.85,0],[0,-u.side],[0,u.side]];
+  for(const [dx,dz] of spots){
+   const p={x:center.x+dx,z:center.z+dz};
+   if(!walkable(g,p)||g.units.some(v=>v.hp&&distance(v,p)<.45))continue;
+   const summoned=summon(g,card,u.side,p.x,p.z,u.lane,u.factor,u.playIndex);
+   u.orderSummon=summoned;
+   if(card.stationary)summoned.life=8;
+   flash(summoned);break;
+  }
+  return;
+ }
+ switch(effect){
+ case 'ward':case 'rally':
+  for(const v of allies.filter(v=>distance(v,u)<=2.5).slice(0,2)){
+   if(effect==='ward')v.shield=true;else v.orderHaste=Math.max(v.orderHaste||0,2);
+   flash(v);
+  }break;
+ case 'rescue':{
+  const v=allies.filter(v=>distance(u,v)<=3).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+  if(v){restore(g,v,45*u.factor,u);v.shield=true;flash(v)}break;
+ }
+ case 'cleanse':
+  target.slow=target.slow20=target.slow25=target.slow30=target.burnTicks=0;target.poisonUntil=target.frozenUntil=target.stunnedUntil=target.silencedUntil=0;flash(target);break;
+ case 'retreat':
+  for(let i=0;i<5&&slide(g,u,0,.2*u.side);i++){}
+  restore(g,u,30*u.factor);flash(u);break;
+ case 'repel':case 'pull':{
+  const victims=effect==='pull'?(mobile(target)?[target]:[]):enemies.filter(v=>distance(v,u)<=2);
+  for(const v of victims){
+   const d=distance(u,v)||1,sign=effect==='pull'?-1:1;
+   v.push={x:sign*(v.x-u.x)/d,z:sign*(v.z-u.z)/d,left:sign<0?Math.min(1,d):.9};flash(v);
+  }break;
+ }
+ case 'poison':case 'frozen':case 'silenced':
+  if(mobile(target)){applyStatus(g,target,effect,{poison:3,frozen:1,silenced:2}[effect],u);flash(target)}break;
+ case 'disarm':case 'pin':
+  if(mobile(target)){if(effect==='pin')target.stunnedUntil=Math.max(target.stunnedUntil||0,g.elapsed+.9);
+   else{target.shield=false;target.cd=Math.max(0,target.cd)+.8}flash(target)}break;
+ case 'blaze':flash(u);g.groundSkills.push({kind:'fire',source:u,...point(u),next:g.elapsed+.8,ticks:3});break;
+ case 'spread':for(const v of enemies.filter(v=>v!==target&&distance(v,target)<=1.5).slice(0,2)){
+  v.burnSource=u;v.burnTicks=2;v.burnNext=g.elapsed+1;flash(v)
+ }break;
+ case 'flank':{
+  const archer=nearest(u,enemies.filter(v=>v.range>2&&distance(u,v)<=3&&v.z*u.z>0&&Math.abs(v.z)>1.55));
+  if(!archer)break;
+  for(const sign of [-1,1]){
+   const dest={x:archer.x+sign*.8,z:archer.z};
+   if(!clearRoute(g,u,dest)||g.units.some(v=>v!==u&&v.hp&&distance(v,dest)<.58))continue;
+   flash(point(u));u.x=dest.x;u.z=dest.z;u.lock=archer;u.attackTarget=archer;break;
+  }
+  break;
+ }
+ case 'crossSpear':{
+  const d=distance(u,target)||1,dx=(target.x-u.x)/d,dz=(target.z-u.z)/d;
+  const origin=point(u);u.spearLine={...origin,dx,dz,at:g.elapsed+.35};
+  flash(point(target));
+  for(const v of enemies){
+   const x=v.x-target.x,z=v.z-target.z;
+   if(Math.abs(x*dx+z*dz)<.5&&Math.abs(x*dz-z*dx)<1.25)strike(g,u,v,'hit',u.dmg*.45,origin,0,'横扫');
+  }
+  break;
+ }
+ case 'fireCart':
+  flash(u);g.groundSkills.push({kind:'cart',source:u,...point(u),left:5});break;
+ case 'breach':case 'pursuit':
+  flash(target);
+  strike(g,u,target,effect==='breach'?'hit':'shot',effect==='breach'?(target.building||target.stationary?36:12)*u.factor:u.dmg*.6,point(u),0,effect==='breach'?'破垒':'副箭');break;
+ case 'gather':{
+  const aim=distance(u,target);
+  const dx=aim>.001?(target.x-u.x)/aim:u.facing.x,dz=aim>.001?(target.z-u.z)/aim:u.facing.z;
+  u.facing={x:dx,z:dz};
+  let center;
+  for(const offset of [2.2,1.8,1.4,1]){
+   const p={x:u.x+dx*offset,z:u.z+dz*offset};
+   if(walkable(g,p)){center=p;break}
+  }
+  if(!center)break;
+  const radius=3.4,duration=2.2;
+  g.events.push({kind:'orderEffect',effect,caster:u,recipient:center,radius,duration});
+  const victims=enemies.filter(v=>distance(v,center)<=radius&&clearRoute(g,v,center))
+   .sort((a,b)=>distance(b,center)-distance(a,center)).slice(0,4);
+  for(const v of victims)v.gather={center,until:g.elapsed+duration,side:u.side};
+  break;
+ }
+ case 'pierceDash':{
+  if(target.building||target.stationary)break;
+  const rear=lineVictims(u,target,enemies,2,1)[0];
+  const dest=rear||target;
+  u.spearRun={target:dest,x:dest.x,z:dest.z,advance:!!rear,left:.32};
+  flash(dest);break;
+ }
+ case 'parry':{
+  const d=distance(target,u)||1;
+  u.guardFacing={x:(target.x-u.x)/d,z:(target.z-u.z)/d};
+  u.facing={...u.guardFacing};u.parryUntil=g.elapsed+1.2;flash(u);break;
+ }
+ case 'storm':flash(u);for(const v of enemies.filter(v=>distance(v,u)<=1.6))strike(g,u,v,'bolt',24*u.factor,point(u),0,order[0]);break;
+ case 'snipe':case 'execute':{
+  const v=effect==='snipe'?enemies.filter(v=>v!==target&&distance(u,v)<=u.range+1).sort((a,b)=>distance(u,b)-distance(u,a))[0]:
+   enemies.filter(v=>distance(target,v)<=2).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
+  if(v){flash(v);strike(g,u,v,effect==='snipe'?'shot':'bolt',(effect==='snipe'?24:32)*u.factor,point(u),0,order[0])}break;
+ }
+ }
+}
 function enter(g,c){
- const skill=c.ability;
+ signature(g,c,'enter');
+ const skill=activeSkill(g,c);
+ if(skill==='woodGuard'){
+  const positions=[{x:c.x,z:c.z-c.side*.85},{x:c.x+.8,z:c.z},{x:c.x-.8,z:c.z}];
+  const p=positions.find(q=>walkable(g,q))||c;
+  summon(g,{id:c.id,name:'木甲傀儡',puppet:true,role:'melee',hp:120,dmg:16,interval:1.4,range:1,speed:1.05},c.side,p.x,p.z,c.lane,c.factor,c.playIndex);
+ }
  c.shield||=['shield','fortress','veteran','benevolence'].includes(skill);
  c.homeReady=skill==='homeGuard'&&c.z*c.side>0;
  if(!['edict','inspire','command','benevolence'].includes(skill))return;
@@ -372,6 +569,7 @@ function enter(g,c){
 }
 export function downwind(g,u){return (u.id===2||u.id===7)&&g.winds.some(w=>w.side===u.side&&distance(u,w)<=3)}
 function slide(g,u,dx,dz){
+ if(u.practiceStandby)return false;
  for(const [x,z] of [[dx,dz],[dx,0],[0,dz]])if((x||z)&&walkable(g,{x:u.x+x,z:u.z+z})){u.x+=x;u.z+=z;return true}return false;
 }
 function lineVictims(source,target,enemies,length,limit){
@@ -388,11 +586,17 @@ function slowTarget(g,target,rate,duration){
  target[key]=Math.max(target[key]||0,g.elapsed+duration);
 }
 function attack(g,u,target,enemies){
- const skill=u.ability;
+ const skill=activeSkill(g,u);
  const count=u.attackCount=(u.attackCount||0)+1,third=count%3===0;
  const beacon=mobile(u)&&nearbyBeacon(g,u);
  const speedBonus=Math.max(beacon?.2:0,u.inspireUntil>g.elapsed?.12:0,u.rushUntil>g.elapsed?(skill==='raider'?.15:.2):0);
  u.cd=(u.interval||1)*(1-Math.min(.35,speedBonus));
+ if(skill==='runeTrap'&&!(u.runeReady>g.elapsed)&&mobile(target)){
+  u.runeReady=g.elapsed+7;
+  const p={x:target.x+target.facing.x,z:target.z+target.facing.z};
+  g.groundSkills.push({kind:'rune',source:u,...(walkable(g,p)?p:point(target)),until:g.elapsed+5});
+ }
+ if(skill==='fireLine'&&third)g.groundSkills.push({kind:'fire',source:u,...point(target),next:g.elapsed+.8,ticks:3});
  const ranged=mobile(target)&&target.range>2;
  const kind=u.role==='focus'?'beam':u.range>2?'shot':'hit';
  let mult=1,feedback='';
@@ -411,6 +615,8 @@ function attack(g,u,target,enemies){
  if(perks)mult*=1+.15*(perks.forge||0);
  const hit=strike(g,u,target,kind,u.dmg*mult,point(u),0,feedback);
  if(!u.hp)return;
+ if(orders[u.id]?.[1]==='first'&&target.hp>0)signature(g,u,'first',target)
+ if(third)signature(g,u,'third',target);
  if((first&&['scoutCharge','shockCharge','spearCharge','westCharge','raider'].includes(skill))||(skill==='hunter'&&ranged)||['singleLine','doubleLine','sweep'].includes(skill)||(skill==='frostBurst'&&third))heroSkill(g,skill,u,target);
  if(u.id===92&&first)heroSkill(g,'ironCharge',u,target);
  if(skill==='desperate'&&u.rushUntil>g.elapsed)heroSkill(g,'ringSlash',u,target);
@@ -467,9 +673,35 @@ function siegeRoute(g,u,target){
  return routes.reduce((best,r)=>r.length<best.length?r:best);
 }
 function reach(u,v){return u.range+(v.building?(v.core?1.45:.66):0)}
+function clearRoute(g,from,to){
+ const steps=Math.max(1,Math.ceil(distance(from,to)/.2));
+ for(let i=1;i<=steps;i++)if(!walkable(g,{x:from.x+(to.x-from.x)*i/steps,z:from.z+(to.z-from.z)*i/steps}))return false;
+ return true;
+}
+function controlled(g,u){return u.stunnedUntil>g.elapsed||u.frozenUntil>g.elapsed||u.silencedUntil>g.elapsed}
+function recruitable(g,u,v){return mobile(v)&&v.side!==u.side&&v.troop&&!v.elite&&!v.puppet&&v.hp<=v.max/2&&distance(u,v)<=3}
 function act(g,u,dt){
+ while(u.poisonNext&&u.poisonNext<=u.poisonUntil&&u.poisonNext<=g.elapsed+1e-9){
+  u.poisonNext++;
+  strike(g,u.poisonSource,u,'bolt',12*u.poisonSource.factor,point(u),0,'中毒');
+  if(!u.hp)return;
+ }
  if(u.burnTicks&&g.elapsed>=u.burnNext){u.burnTicks--;u.burnNext+=1;strike(g,u.burnSource,u,'bolt',15*u.burnSource.factor,point(u),0,'灼烧');if(!u.hp)return}
  if(u.homeReady&&u.z*u.side<=0)u.homeReady=false;
+ if(controlled(g,u)){u.parley=null;u.spearLine=null}
+ if(u.gather){
+  const {center,until,side}=u.gather;
+  if(until>g.elapsed&&side!==u.side&&!u.practiceStandby){
+   const d=distance(u,center);
+   if(d>.18){
+    const n=Math.min(d-.18,dt*4.8);
+    slide(g,u,(center.x-u.x)*n/d,(center.z-u.z)*n/d);
+   }
+   return;
+  }
+  u.gather=null;
+ }
+ if(u.stunnedUntil>g.elapsed||u.frozenUntil>g.elapsed)return;
  if(u.core&&!u.awake){
   u.awake=u.hp<u.max||g.buildings.some(b=>b.side===u.side&&!b.core&&!b.hp);
   if(!u.awake)return;
@@ -479,6 +711,55 @@ function act(g,u,dt){
   if(u.deployTime>1e-9)return;
   u.deployTime=0;enter(g,u);
  }
+ if(orders[u.id]?.[1]==='enter'&&!(u.orderReady>g.elapsed))signature(g,u,'enter');
+ if(u.spearLine){
+  const line=u.spearLine;
+  if(g.elapsed>=line.at){
+   u.spearLine=null;
+   for(const v of g.units){
+    const x=v.x-line.x,z=v.z-line.z,along=x*line.dx+z*line.dz;
+    if(mobile(v)&&v.side!==u.side&&along>=0&&along<=3&&Math.abs(x*line.dz-z*line.dx)<=.48)
+     strike(g,u,v,'hit',u.dmg*.65,line,0,'直刺');
+   }
+  }
+  return;
+ }
+ if(u.id===107&&!(u.parleyReady>g.elapsed)&&!controlled(g,u)){
+  if(!u.parley){
+   const v=nearest(u,g.units.filter(v=>recruitable(g,u,v)));
+   if(v){u.parley={target:v,until:g.elapsed+1};g.events.push({kind:'orderEffect',effect:'convert',caster:u,recipient:v})}
+  }
+  if(u.parley){
+   const v=u.parley.target;
+   if(!recruitable(g,u,v))u.parley=null;
+   else if(g.elapsed>=u.parley.until){
+    v.side=u.side;v.facing={x:0,z:-u.side};v.lock=v.attackTarget=v.push=null;v.scan=0;
+    for(const ally of g.units)if(ally.lock===v&&ally.side===v.side){ally.lock=ally.attackTarget=null;ally.scan=0}
+    u.parleyReady=g.elapsed+orderCooldown[u.id];u.parley=null;
+   }
+   return;
+  }
+ }
+ if(u.spearRun){
+  const run=u.spearRun,d=distance(u,run);
+  if(run.advance&&d>.65){
+   const n=Math.min(d-.65,dt*10);
+   for(let left=n;left>1e-8;){
+    const stride=Math.min(.12,left),p={x:u.x+(run.x-u.x)/d*stride,z:u.z+(run.z-u.z)/d*stride};
+    if(!walkable(g,p))break;
+    u.x=p.x;u.z=p.z;left-=stride;
+   }
+  }
+  run.left-=dt;
+  if(run.left<=0){
+   u.spearRun=null;
+   if(mobile(run.target)&&distance(u,run.target)<=u.range+.3)
+    strike(g,u,run.target,'hit',u.dmg*.65,point(u),0,'回马枪');
+  }
+  return;
+ }
+ if(u.parryUntil>g.elapsed)return;
+ if(u.practiceStandby)return;
  if(u.ability==='duel')u.duelIdle=(u.duelIdle||0)+dt;
  if(u.stationary){
   u.life-=dt;if(u.life<=0){u.hp=0;return}
@@ -490,14 +771,14 @@ function act(g,u,dt){
  u.haste=Math.max(0,(u.haste||0)-dt);
  for(const key of ['orderHaste','armor','marked','killHaste','rapid','banner'])u[key]=Math.max(0,(u[key]||0)-dt);
  if(u.push){let n=Math.min(u.push.left,dt*5);slide(g,u,u.push.x*n,u.push.z*n);u.push.left-=n;if(u.push.left<.001)u.push=null;return}
- if(u.ability==='roar'&&!u.used){
+ if(activeSkill(g,u)==='roar'&&!u.used){
  const hits=enemies.filter(v=>{let d=distance(u,v);return !v.stationary&&d<=2&&((v.x-u.x)*u.facing.x+(v.z-u.z)*u.facing.z)>=d*.5});
  if(hits.length){u.used=true;heroSkill(g,'roarWave',u,{x:u.x+u.facing.x,z:u.z+u.facing.z});g.events.push({kind:'roar',to:point(u)});for(const v of hits.sort((a,b)=>distance(u,a)-distance(u,b)).slice(0,2)){heroSkill(g,'roarDust',u,v);const d=distance(u,v)||1;v.push={x:(v.x-u.x)/d,z:(v.z-u.z)/d,left:1.2}}}
  }
  }
- if(['heal','twinHeal','fieldHeal'].includes(u.ability)&&u.cd<=0){
+ if(['heal','twinHeal','fieldHeal'].includes(activeSkill(g,u))&&u.cd<=0){
   const allies=g.units.filter(v=>v!==u&&!v.stationary&&v.side===u.side&&v.hp>0&&v.hp<v.max&&distance(u,v)<=2.8).sort((a,b)=>a.hp/a.max-b.hp/b.max||distance(u,a)-distance(u,b)).slice(0,u.ability==='twinHeal'?2:1);
-  if(allies.length){for(const ally of allies){restore(g,ally,(u.ability==='twinHeal'?24:u.ability==='fieldHeal'?30:32)*u.factor,u);if(u.ability==='twinHeal'||u.ability==='fieldHeal')heroSkill(g,u.ability==='fieldHeal'?'fieldHeal':'healLotus',u,ally)}u.cd=u.hero?1.8:u.interval;return}
+  if(allies.length){for(const ally of allies){restore(g,ally,(u.ability==='twinHeal'?24:u.ability==='fieldHeal'?30:32)*u.factor,u);if(u.ability==='twinHeal'||ally===allies[0])signature(g,u,'heal',ally);if(u.ability==='twinHeal'||u.ability==='fieldHeal')heroSkill(g,u.ability==='fieldHeal'?'fieldHeal':'healLotus',u,ally)}u.cd=u.hero?1.8:u.interval;return}
  }
  let targets=(u.building||u.stationary)?enemies:enemies.concat(g.buildings.filter(v=>v.side!==u.side&&v.hp>0));
  if(u.structuresOnly){
@@ -525,6 +806,7 @@ function act(g,u,dt){
   }
  }
  const enemy=ordinary||u.structuresOnly||u.role==='focus'?(u.lock&&inRange(u.lock)?u.lock:null):nearest(u,targets.filter(inRange));
+ const pursuingEngine=ordinary&&u.range<=2&&u.lock?.structuresOnly&&mobile(u.lock);
  if(enemy){
   if(u.building&&!u.core)u.attackTarget=enemy;
   if(u.stationary)u.facing={x:enemy.x-u.x,z:enemy.z-u.z};
@@ -532,20 +814,26 @@ function act(g,u,dt){
    u.attackTarget=enemy;u.attackCount=0;u.cd=Math.max(u.cd,u.structuresOnly?.45:u.range>2?.35:.25);
    if(u.duelTarget!==enemy)u.duelTarget=null;
   }
-  if(u.cd<=1e-9)attack(g,u,enemy,enemies);
-  return;
+  if(u.cd<=1e-9){attack(g,u,enemy,enemies);return}
+  // Close the gap during recovery instead of braking at maximum melee reach.
+  if(!pursuingEngine||distance(u,enemy)<=.6)return;
  }
- u.attackTarget=null;u.attackCount=0;
+ if(!pursuingEngine||u.attackTarget!==u.lock){u.attackTarget=null;u.attackCount=0;}
  if(u.building||u.stationary)return;
  let dest;
  if(ordinary&&u.lock)dest=u.lock;
  else if(g.horde&&u.side===1)dest={x:u.lane,z:2.1};
  else if(u.structuresOnly&&u.lock&&u.lock.z*u.side>1.55&&u.z*u.side>1.55)dest=u.lock;
- else if(u.z*u.side>=-1.6){const aligned=Math.abs(u.x-u.lane)<.12;dest={x:u.lane,z:u.side*(aligned||u.z*u.side<1.58?-1.75:1.7)}}
+ else if(u.z*u.side>=-1.6){
+  const offset=u.x-u.lane;
+  const onApproach=Math.abs(offset)<=bridgeHalfWidth;
+  const crossingX=onApproach?u.x:u.lane;
+  dest={x:crossingX,z:u.side*(onApproach||u.z*u.side<1.58?-1.75:1.7)};
+ }
  else dest=u.structuresOnly?u.lock:nearest(u,targets.filter(v=>v.building));
  if(!dest)return;
  const command=u.commandUntil>g.elapsed;
- const d=distance(u,dest)||1,k=Math.min(d,u.speed*(u.haste>0?1.35:u.orderHaste>0?1.3:command?1.2:1)*(u.slow>0?.65:u.slow30>g.elapsed?.7:u.slow25>g.elapsed?.75:u.slow20>g.elapsed?.8:1)*dt)/d,dx=(dest.x-u.x)*k,dz=(dest.z-u.z)*k;
+ const d=distance(u,dest)||1,k=Math.min(pursuingEngine?Math.max(0,d-.58):d,u.speed*(u.haste>0?1.35:u.orderHaste>0?1.3:command?1.2:1)*(u.slow>0?.65:u.slow30>g.elapsed?.7:u.slow25>g.elapsed?.75:u.slow20>g.elapsed?.8:1)*dt)/d,dx=(dest.x-u.x)*k,dz=(dest.z-u.z)*k;
  const old=u.z,oldX=u.x;
  if(!slide(g,u,dx,dz)){
   u.stuck=(u.stuck||0)+dt;
@@ -605,6 +893,34 @@ export function step(g,dt){
  }
  g.ai-=dt;if(g.ai<=0){enemyTurn(g);g.ai+=g.stage?.interval??1}
  for(const w of g.winds)w.left-=dt;g.winds=g.winds.filter(w=>w.left>0);
+ g.groundSkills=g.groundSkills.filter(zone=>{
+  const caster=zone.source;
+  if(zone.kind==='cart'){
+   const speed=3,dx=caster.lane-zone.x;
+   const next={x:zone.x+Math.sign(dx)*Math.min(Math.abs(dx),dt*speed),z:zone.z-caster.side*dt*speed};
+   const clear=clearRoute(g,zone,next);
+   if(clear){zone.x=next.x;zone.z=next.z}
+   zone.left-=dt*speed;
+   const impact=nearest(zone,g.units.filter(v=>mobile(v)&&v.side!==caster.side&&distance(zone,v)<.75));
+   if(clear&&zone.left>0&&!impact)return true;
+   if(impact){zone.x=impact.x;zone.z=impact.z}
+   zone.kind='fire';zone.next=g.elapsed;zone.ticks=3;
+  }
+  if(zone.kind==='rune'){
+   if(g.elapsed>=zone.until)return false;
+   const victim=g.units.find(v=>mobile(v)&&v.side!==caster.side&&distance(v,zone)<=.48);
+   if(!victim)return true;
+   strike(g,caster,victim,'bolt',36*caster.factor,zone,0,'伏雷');
+   victim.stunnedUntil=g.elapsed+.7;
+   return false;
+  }
+  while(zone.ticks&&g.elapsed>=zone.next){
+   for(const v of g.units)if(v.hp>0&&v.side!==caster.side&&Math.abs(v.x-zone.x)<=1.5&&Math.abs(v.z-zone.z)<=.55)
+    strike(g,caster,v,'bolt',20*caster.factor,zone,0,'火线');
+   zone.next++;zone.ticks--;
+  }
+  return zone.ticks>0;
+ });
  for(const rain of g.pendingRain){
   rain.left-=dt;
   if(rain.left>1e-9)continue;
@@ -621,6 +937,7 @@ export function step(g,dt){
  g.units=g.units.filter(u=>u.hp>0);
  if(g.horde){finishHordeTick(g);return}
  finishExchanges(g);
+ if(g.practiceLife)return;
  const dead=g.buildings.filter(b=>b.core&&!b.hp);
  if(!dead.length&&!g.overtime&&g.time>1e-8)return;
  const standing=side=>g.buildings.filter(b=>b.side===side&&b.hp>0).length;

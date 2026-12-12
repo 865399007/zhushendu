@@ -2,7 +2,7 @@ import {createServer} from 'node:http';
 import {spawn} from 'node:child_process';
 import {readdirSync,readFileSync,existsSync,mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {activeCards,civilizations,arenas} from '../battle.js';
+import {activeCards,civilizations,arenas,cardTypeName,rarityName} from '../battle.js';
 import {campaign} from './campaign.mjs';import {replay} from './tasks.mjs';
 import {compare} from './optimize.mjs';
 const port=Number(process.argv[2]||8361),origin='http://127.0.0.1:'+port;
@@ -24,14 +24,14 @@ createServer(async(req,res)=>{
    const rows=readFileSync(join(dir,'matches.jsonl'),'utf8').trim().split('\n').map(s=>JSON.parse(s));
    return json(rows.filter(r=>r.config.seed===seed).map(r=>({id:r.id,result:r.result,error:r.error})));
   }
-  if(url.pathname==='/catalog')return json({cards:activeCards,civilizations,arenas,stages:campaign()});
+  if(url.pathname==='/catalog')return json({cards:activeCards.map(c=>({...c,type:cardTypeName(c),rarityLabel:rarityName[c.rarity]})),civilizations,arenas,stages:campaign()});
   if(url.pathname==='/runs')return json({status,runs:readdirSync(root,{withFileTypes:true}).filter(d=>d.isDirectory()).map(d=>d.name),files:name?allowed.filter(f=>existsSync(join(dir,f))):[]});
   if(req.method==='POST'&&url.pathname==='/cancel'){if(job)job.kill();return json({ok:true})}
   if(req.method==='POST'&&url.pathname==='/start'){
    if(job)throw Error('Experiment already running');
    const cmd=q.get('cmd');if(!['matrix','counter','scenario','synergy','sim','optimize','campaign'].includes(cmd))throw Error('Unknown mode');
    const id='run-'+Date.now(),args=['balance-lab/cli.mjs',cmd,'dir='+join(root,id)];
-   for(const key of ['pairs','workers','ai','seed','map','a','b','c','civ','mode','key','policy','style','level'])if(q.get(key))args.push(key+'='+q.get(key));
+   for(const key of ['pairs','workers','ai','seed','map','a','b','c','civ','mode','key','policy','style','level','heroes'])if(q.get(key))args.push(key+'='+q.get(key));
    job=spawn(process.execPath,args,{stdio:['ignore','ignore','pipe']});status=id+' 运行中';
    job.stderr.on('data',s=>status=id+' '+String(s).slice(-500));job.on('exit',(code,signal)=>{status=id+' '+(signal?'已取消':code?status+' 失败':'已完成');job=null});
    return json({id});
