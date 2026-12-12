@@ -25,7 +25,7 @@ function giveCard(p,id,count){
 }
 function view(db,p){
  const {day,round,offers,bought}=p.market;
- return {...publicPlayer(p),campaignCleared:p.campaignCleared||[],coins:p.coins,jade:p.jade,deck:p.deck,activePreset:p.activePreset,decks:p.decks,levels:p.levels,copies:p.copies,wins:p.wins,chests:p.chests,offers,bought,day,round,prices:{...prices,refresh:refreshCost(round)},refreshLimit:maxDailyRefresh,refreshRemaining:Math.max(0,maxDailyRefresh-round),guild:p.guild,
+ return {...publicPlayer(p),campaignCleared:p.campaignCleared||[],coins:p.coins,jade:p.jade,deck:p.deck,selectedFaction:p.factions[p.activePreset],activePreset:p.activePreset,decks:p.decks,levels:p.levels,copies:p.copies,wins:p.wins,chests:p.chests,offers,bought,day,round,prices:{...prices,refresh:refreshCost(round)},refreshLimit:maxDailyRefresh,refreshRemaining:Math.max(0,maxDailyRefresh-round),guild:p.guild,
  guilds:Object.values(db.guilds).map(g=>({...g,members:Object.values(db.players).filter(a=>a.guild===g.id).map(publicPlayer)})),
  friends:p.friends.map(id=>Object.values(db.players).find(a=>a.id===id)).filter(Boolean).map(publicPlayer),
  ranking:Object.values(db.players).sort((a,b)=>b.trophies-a.trophies).slice(0,30).map(publicPlayer)};
@@ -34,6 +34,7 @@ function act(db,p,a,token){
  const id=a.id;
  switch(a.action){
  case 'state':break;
+ case 'nation':if(!['','魏','蜀','吴'].includes(a.choice))fail('无效阵营');p.factions[p.activePreset]=a.choice;break;
  case 'name':{const name=String(a.name||'').trim().slice(0,12);if(!name)fail('请输入名字');p.name=name;break}
  case 'deck':
  case 'selectPreset':{
@@ -110,7 +111,7 @@ export function transact(db,key,a,token){
  let p=db.players[key],secret;
  if(!p||!Object.hasOwn(db.players,key)){if(key||a.action!=='state')fail('身份无效');secret=token();const id=token().slice(0,8);
  p=db.players[secret]={id,name:'守将'+id.slice(-4),coins:90,jade:15,trophies:0,wins:0,chests:1,deck:[...starterDeck],levels:Array.from({length:cards.length},(_,i)=>startsUnlocked(i)?1:0),copies:Array.from({length:cards.length},(_,i)=>i===0?2:0),bought:[],friends:[],guild:null}}
- p.copies??=[];
+ p.factions??=Array(5).fill('');p.copies??=[];
  for(const {id} of activeCards){p.levels[id]??=0;p.copies[id]??=0}
  p.deck=repairDeck(p.deck,p.levels);
  if(!validPreset(p.activePreset))p.activePreset=0;

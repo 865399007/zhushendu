@@ -1,3 +1,4 @@
+import {teamState,members,trigger,record,national,advance,partnerWindow,firstHit,shieldAllies} from './synergy.js';
 import {activeCards} from './cards.js';
 import {mobile,mounted,flying,byDistance,reach,status,strongest,selectTarget,mitigate,levelScale} from './combat-rules.js';
 export {activeCards};
@@ -41,7 +42,9 @@ export function battle(profile,arena=arenas[0]){
  const core=x===0,hp=core?1450:620;
  buildings.push({side,x,z:side*(core?8:arena.depth),uid:buildings.length,attackCount:0,canTargetAir:true,attackType:"Projectile",interval:1,core,building:true,hp,max:hp,range:4.1,dmg:core?35:26,cd:0});
  }
- return {flags:{dash:true,airdrop:true,burrow:true,...profile?.flags},nextId:6,drops:[],arena,buildings,units:[],groundSkills:[],pendingRain:[],plays:[],exchanges:[],engagements:new Map(),winds:[],events:[],teams:{1:deck(repairDeck(profile?.deck||starterDeck),profile?.pve?profile.levels:[]),'-1':deck(rival)},time:120,elapsed:0,overtime:false,ai:1,result:null};
+ const flags={dash:true,airdrop:true,burrow:true,enableFactionBonus:true,enableHeroBonds:true,...profile?.flags};
+ const synergy={1:teamState(repairDeck(profile?.deck||starterDeck),profile?.selectedFaction,flags),'-1':teamState(profile?.enemyDeck||rival,profile?.enemyFaction,flags)};
+ return {flags,synergy,triggers:[],crossings:[],nextId:6,drops:[],arena,buildings,units:[],groundSkills:[],pendingRain:[],plays:[],exchanges:[],engagements:new Map(),winds:[],events:[],teams:{1:deck(repairDeck(profile?.deck||starterDeck),profile?.pve?profile.levels:[]),'-1':deck(profile?.enemyDeck||rival)},time:120,elapsed:0,overtime:false,ai:1,result:null};
 }
 export const hordeUpgrades={
  pierce:['贯穿箭','远程普攻穿透至后方一名敌军；再次选择提升贯穿伤害。'],
@@ -95,7 +98,7 @@ function finishHordeTick(g){
 }
 
 export function stageBattle(profile,stage){
- const game=battle(stage.loan?{deck:stage.loan}:{...profile,pve:true},arenas[stage.map]);
+ const game=battle({...(stage.loan?{deck:stage.loan}:{...profile,pve:true}),enemyDeck:stage.enemy},arenas[stage.map]);
  game.teams[-1]=deck(stage.enemy);
  game.stage=stage;
  game.openingIndex=0;
@@ -211,7 +214,10 @@ function strike(g,source,target,kind,power,from,delay=0,feedback='',basic=false)
  const normal=basic&&source&&!source.building&&!source.stationary;
  const projectile=normal&&source.attackType==='Projectile';
  const before=target.hp;
- const {blocked,amount:incoming}=mitigate(g,target,power,normal,projectile);
+ if(normal&&source.hero&&mobile(target)&&!(projectile&&target.shield))power+=firstHit(g,source,target);
+ const wei=target.z*target.side>0&&national(g,target,'魏');
+ const {blocked,amount:incoming}=mitigate(g,target,power,normal,projectile,wei?.08:0);
+ if(wei&&incoming)record(g,target,'魏');
  const damage=Math.min(incoming,before);
  const playIndex=source?.playIndex??g.spellPlay;
  g.observeStrike?.({source,target,playIndex,kind,damage,overflow:incoming-damage,absorbed:blocked?Math.round(power):0});
@@ -226,12 +232,18 @@ function strike(g,source,target,kind,power,from,delay=0,feedback='',basic=false)
  if(g.practiceLife&&!target.hp&&!target.building&&!target.stationary)target.hp=target.max;
  g.events.push({kind,source,target,from,to:point(target),side:-target.side,stage:source?.role==='focus'?(source.focusHits<=2?0:source.focusHits<=4?1:2):0,delay,damage,hp:target.hp,blocked,feedback});
  if(!target.hp){
+  if(target.id===100||target.id===102){
+   if(!members(g,target,target.id).length)for(const v of members(g,target,202-target.id))v.windowEnd=0;
+  }
   if(g.horde&&target.side===-1){g.horde.kills++;g.horde.xp+=target.elite?4:1}
   if(target.id===104&&!target.exploded){
-   target.exploded=true;
+   target.exploded=true;target.partners=members(g,target,98).map(v=>v.uid);
    zone(g,target,'blast',target,.5);
   }
  }else if(damage){
+  if([65,69,70].includes(target.id)&&before>=target.max/2&&target.hp<target.max/2&&!target.crossed){
+   target.crossed=true;g.crossings.push(target);
+  }
   const limit=target.max*({56:.35,83:.4}[target.id]??.5);
   if(before>=limit&&target.hp<limit&&!target.lowTriggered){
    target.lowTriggered=true;
@@ -270,6 +282,10 @@ function resolveZones(g){
    else if(g.elapsed<z.next+4)g.groundSkills.push(z);
   }else if(z.kind==='blast'){
    for(const v of [...foes,...g.buildings])if(v.side!==u.side&&distance(z,v)<=1.3)strike(g,u,v,'bolt',(mobile(v)?65:15)*u.factor,z);
+   if(trigger(g,u,'B05'))zone(g,u,'embers',z,.5).ticks=2;
+  }else if(z.kind==='embers'){
+   for(const v of foes)if(mobile(v)&&!flying(v)&&distance(z,v)<=1.3)strike(g,u,v,'bolt',8,z);
+   if(--z.ticks){z.next+=.5;g.groundSkills.push(z)}
   }else if(z.kind==='fire'){
    for(const v of foes){
     const x=v.x-z.x,y=v.z-z.z;
@@ -284,7 +300,7 @@ function resolveZones(g){
  }
 }
 function enter(g,u){
- u.ready=true;
+ u.ready=true;advance(g,u);if(u.id===102)partnerWindow(g,u);
  u.homeReady=u.id===91&&u.z*u.side>0;
  if([51,59].includes(u.id)||u.id===109&&u.z*u.side>0)shield(u);
  if(u.id===92)u.charging=true;
@@ -306,8 +322,8 @@ function collaborate(g,u,v){
   if(list.length){u.granted=true;for(const a of list)status(g,a,'rapid',.15,4)}
  }
  if(v.building||v.stationary)for(const cao of friends(g,u).filter(a=>a.id===0&&!a.granted)){
-  cao.granted=true;
-  for(const a of friends(g,cao).filter(a=>a.hero).slice(0,3))status(g,a,'tower',.15,3);
+  cao.granted=true;const duration=trigger(g,cao,'B01')?3.5:3;
+  for(const a of friends(g,cao).filter(a=>a.hero).slice(0,3))status(g,a,'tower',.15,duration);
  }
 }
 function path(g,u,dx,dz){
@@ -341,6 +357,7 @@ function startMotion(g,u,kind){
 function land(g,u,success){
  const {kind,target}=u.motion;
  u.motion=null;u.stealth=u.charging=false;u.cd=u.interval;
+ if(success&&kind==='burrow')partnerWindow(g,u);
  if(success&&kind!=='charge'&&mobile(target||{})&&distance(u,target)<=.9)strike(g,u,target,'hit',u.dmg*(kind==='jump'?1.2:.9),point(u));
 }
 function travel(g,u,dt){
@@ -398,7 +415,7 @@ export function play(g,side,slot,p,landing=false){
   const u=g.units.at(-1);u.deployTime=0;enter(g,u);u.cd=u.interval;
   for(const v of g.units)if(v.side!==side&&mobile(v)&&!flying(v)&&distance(p,v)<=1)strike(g,u,v,'hit',20*factor,p);
  }
- g.spellPlay=null;g.interrupting=false;
+ shieldAllies(g,shield);g.spellPlay=null;g.interrupting=false;
  return true;
 }
 function summon(g,c,side,x,z,bridge,factor,playIndex){
@@ -468,7 +485,8 @@ function attack(g,u,v,enemies){
  }
  if(id===76&&third){
   const victims=enemies.filter(a=>mobile(a)&&distance(v,a)<=1.2);
-  for(const a of victims)status(g,a,'slow',.2,1.2);
+  const duration=victims.length&&trigger(g,u,'B04')?1.5:1.2;
+  for(const a of victims)status(g,a,'slow',.2,duration);
  }
  if(id===106)retreat(g,u,.25);
  if(perks&&kind==='shot'&&hit){
@@ -632,7 +650,8 @@ export function step(g,dt){
  }
  g.spellPlay=null;
  g.pendingRain=g.pendingRain.filter(r=>r.left>1e-9);
- for(const u of [...g.buildings,...g.units])if(u.hp>0)act(g,u,dt);
+ for(const u of [...g.buildings,...g.units])if(u.hp>0){shieldAllies(g,shield);act(g,u,dt);advance(g,u)}
+ shieldAllies(g,shield);
  separateUnits(g,dt);
  g.units=g.units.filter(u=>u.hp>0);
  if(g.horde){finishHordeTick(g);return}

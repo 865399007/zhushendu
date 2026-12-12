@@ -1,3 +1,4 @@
+import {nations,bonds} from './synergy.js';
 import {chapters,canEnterStage,stageById} from './campaign-stages.js';
 import {arenas,cards,activeCards,isActiveCard,cardCivilizationName,cardType,cardTypeName,cardArtStyle,rarityName,civilizations} from './battle.js';
 const $=s=>document.querySelector(s);
@@ -43,24 +44,13 @@ function prepareOpening(){
  opening=profile.deck.slice();libraryY=0;picked=null;
 }
 function bondPanel(deck){
- const heroes=new Set(deck.filter(id=>cards[id]?.hero));
- const countries=[
-  ['魏','严阵','魏将入场获8%生命护盾，持续4秒','护盾升至12%，破盾后下次普攻提前0.4秒'],
-  ['蜀','协战','两名蜀将2秒内集火同一敌兵，追加后手攻击力25%的伤害，每目标冷却3秒','追加伤害提升至40%'],
-  ['吴','乘势','吴将首次普攻命中，附近3格的一名友军获得20%移速，持续2秒','可带动两名友军']
- ].map(([country,name,base,advanced])=>{
-  const n=[...heroes].filter(id=>cards[id].civilization===country).length;
-  return '<li><b>'+country+' · '+name+'</b><small>'+n+'将 · '+(n>=5?'已达5将':n>=3?'已达3将':'差'+(3-n)+'将')+'</small><p>3将　'+base+'<br>5将　'+advanced+'</p></li>';
+ const choice=profile.selectedFaction;
+ const countries=Object.entries(nations).map(([country,desc])=>{
+  const heroes=deck.map(i=>cards[i]).filter(c=>c.hero&&c.civilization===country);
+  return '<li>'+button(country+(choice===country?' · 已选':''),'nation-'+country,choice===country)+' '+heroes.length+'/3 '+(choice===country&&heroes.length>=3?'已激活':'未激活')+'<p>'+desc+'<br>'+heroes.map(c=>c.name).join('、')+'</p></li>';
  }).join('');
- const pairs=[
-  ['虎卫护主',0,10,'许褚拉走近战袭击曹操的敌兵'],
-  ['遗计伏雷',58,6,'张辽击中伏符旁的敌兵时提前引爆伏符'],
-  ['八阵龙胆',76,75,'八阵聚起至少两名敌兵后，附近赵云沿阵心穿刺'],
-  ['桃园并肩',69,70,'张飞吼中关羽面前的敌兵时，关羽消耗架势反斩'],
-  ['赤壁东风',98,104,'黄盖的火车穿过周瑜火线后，撞击火区向后排延伸1格'],
-  ['锦帆截江',102,106,'甘宁拉动敌兵时，孙尚香可提前消耗下一次普攻追射']
- ].map(([name,a,b,desc])=>({name,a,b,desc,n:Number(heroes.has(a))+Number(heroes.has(b))})).sort((x,y)=>y.n-x.n);
- return '<section id="bond-panel" popover role="dialog" aria-labelledby="bond-title"><header><h2 id="bond-title">卡组羁绊</h2><button type="button" popovertarget="bond-panel" popovertargetaction="hide" aria-label="关闭">×</button></header><p>编组预览 · 战斗效果待实装</p><h3>国家增益</h3><ul>'+countries+'</ul><h3>双将羁绊</h3><ul>'+pairs.map(({name,a,b,desc,n})=>'<li><b>'+name+'</b><small>'+n+'/2 · '+(n===2?'已配齐':n===1?'缺'+cards[heroes.has(a)?b:a].name:'未配齐')+'</small><p>'+cards[a].name+' ＋ '+cards[b].name+'<br>'+desc+'</p></li>').join('')+'</ul></section>';
+ const pairs=bonds.map(([,name,ids,n,desc])=>'<li><b>'+name+'</b> '+ids.filter(i=>deck.includes(i)).length+'/'+n+'<p>'+ids.map(i=>cards[i].name).join('、')+'<br>'+desc+'</p></li>').join('');
+ return '<section id="bond-panel" popover role="dialog" aria-labelledby="bond-title"><header><h2 id="bond-title">主阵营</h2>'+button('无主阵营','nation-',!choice)+'<button popovertarget="bond-panel" popovertargetaction="hide">关闭</button></header><ul>'+countries+'</ul><h3>战场羁绊 · 同时在场 · 每组冷却12秒</h3><ul>'+pairs+'</ul></section>';
 }
 function collection(){
  if(!opening)prepareOpening();
@@ -337,6 +327,7 @@ export function initLobby(start,art){
  else if(type==='horde'){editingStage=null;$('#lobby').hidden=true;launch(null,'horde');return}
  else if(type==='begin'){const r=await request('begin');match=r.match;battleMode='training';campaignView='select';chapterId=null;selectedStage=null;$('#lobby').hidden=true;launch();return}
  else if(type==='closecard'){$('#card-dialog').close();return}
+ else if(type==='nation'){await request('nation',{choice:arg});draw();$('#bond-panel').showPopover();return}
  else if(type==='faction'){
   civilizationFilter=arg;libraryY=0;picked=null;draw();
   $('.faction-trigger').focus({preventScroll:true});return;

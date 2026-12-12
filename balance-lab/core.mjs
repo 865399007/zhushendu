@@ -61,7 +61,7 @@ export function decision(g,side,type,r){
 export function run(config,replay,onFrame){
  const {seed,map,decks,ai,level}=config;
  if(!Number.isInteger(seed)||!Number.isInteger(level)||level<1||level>10||!ai.every(v=>['random','strategic','tactical'].includes(v))||!arenas[map]||decks.length!==2||!decks.every(d=>d.length===8&&new Set(d).size===8&&d.every(isActiveCard)))throw Error('Illegal fixture');
- const g=battle({pve:true,flags:config.flags,deck:decks[0],levels:Array.from({length:cards.length},()=>level)},arenas[map]);
+ const g=battle({pve:true,enemyDeck:decks[1],selectedFaction:config.factions?.[0],enemyFaction:config.factions?.[1],flags:config.flags,deck:decks[0],levels:Array.from({length:cards.length},()=>level)},arenas[map]);
  g.ai=Infinity;
  const enemy=g.teams[-1];Object.assign(enemy,{order:decks[1].slice(),hand:decks[1].slice(0,4),queue:decks[1].slice(4),levels:Array.from({length:cards.length},()=>level)});
  const random=[rng(seed),rng(seed^0x54b31)],commands=[],events={},eventDigest=createHash('sha256');

@@ -1,3 +1,4 @@
+import {nations,members} from './synergy.js';
 import {heroModel,isNeutralModel,paintMaterial} from './hero-models.js';
 import {stages} from './campaign-stages.js';
 import {initLobby,roster,reward,openLobby,startStage,editStageDeck} from './lobby.js?v=balance12';
@@ -1376,6 +1377,18 @@ function showEnergy(value){
  });
 }
 function ui(){
+ const badge=$('#synergy-hud');
+ const text=[1,-1].map(side=>{
+  const {nation,groups,cool}=game.synergy[side];
+  const info=groups.map(([key,name,ids,n])=>{
+   const left=Math.ceil((cool[key]||0)-game.elapsed);
+   const count=ids.filter(i=>members(game,{side},i).length).length;
+   return left>0?name+' '+left+'秒':count>=n?name+' 就绪':'';
+  }).filter(Boolean);
+  if(nation)info.unshift(nation+'·'+(game.elapsed<4?nations[nation]:nations[nation].slice(0,2)));
+  return info.length?(side===1?'我 ':'敌 ')+info.join(' '):'';
+ }).filter(Boolean).join('\n');
+ if(badge.textContent!==text)badge.textContent=text;
  const hud=$('#horde-hud'),h=game.horde;hud.hidden=!h;
  if(h){
   const text=(h.boss?'最终攻城车 '+Math.ceil(100*h.boss.hp/h.boss.max)+'%':'第 '+Math.max(1,h.wave)+' 波')+'　等级 '+h.level+'　经验 '+h.xp+'/'+h.need+'　击破 '+h.kills;
