@@ -21,23 +21,17 @@ export async function reward(winner,stage){return (await request(stage?'finishSt
 const button=(text,action,disabled=false)=>'<button data-act="'+action+'" '+(disabled?'disabled':'')+'>'+text+'</button>';
 function msg(s){$('#notice').textContent=s}
 function title(s){return '<h2>'+s+'</h2>'}
-let detailOpen=false,civilizationFilter='全部阵营';
+let rarityFilter='',detailOpen=false,civilizationFilter='全部阵营';
 function cardFace(id,action='tile-'+id,equipped=false,showShards=true){
  const c=cards[id],level=profile.levels[id];
  const position=cardArtStyle(id);
- const shards=profile.copies[id]||0,needed=2*level;
- const full=level>=10||Boolean(level&&shards>=needed);
- const progress=level?Math.min(100,100*shards/needed):0;
- const shardText=level>=10?'满级':level?shards+' / '+needed:'待招募';
  return '<button class="portrait-card'+(level?'':' unowned')+(equipped?' equipped':'')+'" data-rarity="'+c.rarity+'" data-act="'+action+'">'+
   '<span class="card-paint" style="'+position+'"></span>'+
   '<span class="card-cost" aria-label="'+c.cost+' 星能">'+c.cost+'</span>'+
   (equipped?'<span class="deployed-mark">已上阵</span>':'')+
   '<span class="card-caption"><b>'+c.name+'</b><small>'+cardCivilizationName(c)+' · '+(level?'等级 '+level:'待招募')+'</small></span>'+
-  (showShards?'<span class="shard-count'+(full?' full':'')+'" style="--progress:'+(level>=10?100:progress)+'%">'+
-   (level?'<span class="shard-level" aria-label="等级 '+level+'">'+level+'</span>':'')+
-   '<span class="shard-track"><span class="shard-value">'+shardText+'</span></span>'+
-   (full&&level<10?'<span class="shard-arrow" role="img" aria-label="碎片已集齐"></span>':'')+'</span>':'')+'</button>';
+  (showShards?'<span class="shard-count">'+rarityName[c.rarity]+' · '+(c.duty||cardTypeName(c))+'</span>':'')+'</button>';
+
 }
 let opening=null,libraryY=0,picked=null;
 function prepareOpening(){
@@ -54,7 +48,7 @@ function bondPanel(deck){
 }
 function collection(){
  if(!opening)prepareOpening();
- const shown=activeCards.filter(c=>civilizationFilter==='全部阵营'||cardCivilizationName(c)===civilizationFilter);
+ const shown=activeCards.filter(c=>(!rarityFilter||rarityFilter===c.rarity)&&(civilizationFilter==='全部阵营'||cardCivilizationName(c)===civilizationFilter));
  const filled=opening.filter(id=>id!==null);
  const average=filled.length?(filled.reduce((sum,id)=>sum+cards[id].cost,0)/filled.length).toFixed(1):'—';
  const slots=opening.map((id,i)=>{
@@ -67,7 +61,7 @@ function collection(){
  '<div class="opening-slots">'+slots+'</div></div>'+
  '<div class="formation-command"><span>'+counts+'</span></div>'+
  '<div class="formation-metric">'+(editingStage?button('返回关卡','backstage',changed):'')+'平均星能 <b>'+average+'</b></div>'+
- '<div class="library-banner catalog-heading"><h2>卡牌图鉴</h2><button type="button" class="faction-trigger" popovertarget="faction-menu" aria-label="筛选阵营：'+civilizationFilter+'">'+civilizationFilter+'</button>'+
+ '<div class="library-banner catalog-heading"><h2>卡牌图鉴</h2><select aria-label="品质" id="quality">'+['',...Object.keys(rarityName)].map(k=>'<option value="'+k+'" '+(rarityFilter===k?'selected':'')+'>'+(rarityName[k]||'全部品质')+'</option>').join('')+'</select><button type="button" class="faction-trigger" popovertarget="faction-menu" aria-label="筛选阵营：'+civilizationFilter+'">'+civilizationFilter+'</button>'+
  '<div id="faction-menu" popover role="group" aria-label="筛选阵营">'+['全部阵营',...civilizations,'中立'].map(v=>'<button type="button" data-act="faction-'+v+'" aria-pressed="'+(v===civilizationFilter)+'">'+v+'</button>').join('')+'</div></div>'+
  '<div class="owned-rail" aria-label="卡牌图鉴">'+shown.map(c=>'<div class="reserve-card">'+cardFace(c.id,'owned-'+c.id,opening.includes(c.id))+'</div>').join('')+'</div></section>';
 }
@@ -162,8 +156,8 @@ function showCardDialog(){
   if(c.lifetime)fields.push('寿命 '+c.lifetime+' 秒');
  }
  box.innerHTML='<header><b>'+c.name+' · '+c.title+'</b>'+button('关闭','closecard')+'</header><p class="card-civilization-detail"><b>所属阵营：</b>'+(c.civilization||'无（中立）')+'</p><p class="card-kind-detail"><span class="card-type '+cardType(c)+'">'+cardTypeName(c)+'</span> · '+rarityName[c.rarity]+' · '+(c.stationary?'部署固定建筑':c.hp?'召唤战场单位':'直接释放效果，不召唤单位')+'</p><p>一级 · '+fields.join('　')+'</p><p>'+c.desc+'</p><small>'+
- (lv?'等级 '+lv+'　碎片 '+profile.copies[focus]+' / '+(2*lv):'花费 10 玉璧招募')+'</small>'+
- '<div class="row">'+(lv?button('升级 · '+(lv*20)+' 钱','upgrade',lv>=10||profile.copies[focus]<lv*2||profile.coins<lv*20):button('招募','recruit',profile.jade<10))+'</div>';
+ (c.duty||cardTypeName(c))+' · '+(c.canTargetAir||c.canHitAir?'可对空':'地面目标')+(c.hp?' · 建筑倍率 '+c.towerMultiplier:'')+'<br>'+c.advantage+'<br>反制 · '+c.counterReason+'<br>'+c.counterCards.map(i=>cards[i].name).join('、')+'</small>'+
+ '<p>自由对战固定 1 级 · 战役测试 '+lv+' 级</p>'+['单卡','卡组'].map((label,i)=>'<div class="row">'+label+[1,5,10].map(v=>button(v+'级',(i?'decklevel':'level')+'-'+v)).join('')+'</div>').join('');
  if(!box.open)box.showModal();
 }
 let mapIndex=Math.max(0,arenas.findIndex(a=>a.name===localStorage.getItem('crossing.arena')));
@@ -293,6 +287,7 @@ export function editStageDeck(stage){
 export function openLobby(){page='对战';$('#lobby').hidden=false;draw()}
 export function initLobby(start,art){
  launch=start;
+ $('#lobby').addEventListener('change',e=>{if(e.target.id==='quality'){rarityFilter=e.target.value;libraryY=0;draw()}});
  const dialog=document.createElement('dialog');dialog.id='card-dialog';dialog.setAttribute('aria-label','兵符详情');$('#lobby').append(dialog);
  dialog.onclose=()=>{detailOpen=false;$('.owned-rail [data-act="owned-'+focus+'"]')?.focus({preventScroll:true})};
  dialog.onclick=e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()}};
@@ -360,6 +355,7 @@ export function initLobby(start,art){
  else if(type==='remove'){opening[n]=null;picked=null}
  else if(type==='equip'){picked=n;msg('请选择上方卡槽，让'+cards[n].name+'上阵')}
  else if(type==='fill'){if(picked!==null)await placeOpening(picked,n);else msg('从下方牌库选择或拖入一张牌');return}
+ else if(type==='level'||type==='decklevel'){await request('devLevel',{id:type==='level'?focus:'deck',level:n});msg('战役测试等级已更新')}
  else if(type==='upgrade'||type==='recruit'){await request(type,{id:focus});msg(type==='upgrade'?'升级成功':'新兵符已入册')}
  else if(type==='chest')msg((await request('chest')).message);
  else if(type==='buy'||type==='refresh'){

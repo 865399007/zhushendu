@@ -25,7 +25,7 @@ function giveCard(p,id,count){
 }
 function view(db,p){
  const {day,round,offers,bought}=p.market;
- return {...publicPlayer(p),campaignCleared:p.campaignCleared||[],coins:p.coins,jade:p.jade,deck:p.deck,selectedFaction:p.factions[p.activePreset],activePreset:p.activePreset,decks:p.decks,levels:p.levels,copies:p.copies,wins:p.wins,chests:p.chests,offers,bought,day,round,prices:{...prices,refresh:refreshCost(round)},refreshLimit:maxDailyRefresh,refreshRemaining:Math.max(0,maxDailyRefresh-round),guild:p.guild,
+ return {...publicPlayer(p),campaignCleared:p.campaignCleared||[],coins:p.coins,jade:p.jade,deck:p.deck,selectedFaction:p.factions[p.activePreset]||'',activePreset:p.activePreset,decks:p.decks,levels:p.levels,copies:p.copies,wins:p.wins,chests:p.chests,offers,bought,day,round,prices:{...prices,refresh:refreshCost(round)},refreshLimit:maxDailyRefresh,refreshRemaining:Math.max(0,maxDailyRefresh-round),guild:p.guild,
  guilds:Object.values(db.guilds).map(g=>({...g,members:Object.values(db.players).filter(a=>a.guild===g.id).map(publicPlayer)})),
  friends:p.friends.map(id=>Object.values(db.players).find(a=>a.id===id)).filter(Boolean).map(publicPlayer),
  ranking:Object.values(db.players).sort((a,b)=>b.trophies-a.trophies).slice(0,30).map(publicPlayer)};
@@ -75,7 +75,12 @@ function act(db,p,a,token){
   }
   return [...rewards].map(([id,count])=>cards[id].name+' ×'+count).join('、');
  }
- case 'upgrade':{const lv=p.levels[id];if(!isActiveCard(id)||!lv||lv>=10||p.coins<20*lv||p.copies[id]<lv*2)fail('升级材料不足或已满级');p.coins-=20*lv;p.copies[id]-=lv*2;p.levels[id]++;break}
+ case 'devLevel':{
+  if(![1,5,10].includes(a.level)||!(id==='deck'||isActiveCard(id)))fail('无效测试等级');
+  for(const i of id==='deck'?p.deck:[id])p.levels[i]=a.level;
+  break;
+ }
+
  case 'chest':{if(p.chests<1)fail('暂无战利箱');p.chests--;p.coins+=25;p.jade+=2;const card=p.deck[p.wins%8];p.copies[card]+=2;return '铜钱 +25，玉璧 +2，'+cards[card].name+' 碎片 +2'}
  case 'recruit':{if(!isActiveCard(id)||p.levels[id]||p.jade<10)fail('无法招募');p.jade-=10;p.levels[id]=1;break}
  case 'begin':{
@@ -111,8 +116,12 @@ export function transact(db,key,a,token){
  let p=db.players[key],secret;
  if(!p||!Object.hasOwn(db.players,key)){if(key||a.action!=='state')fail('身份无效');secret=token();const id=token().slice(0,8);
  p=db.players[secret]={id,name:'守将'+id.slice(-4),coins:90,jade:15,trophies:0,wins:0,chests:1,deck:[...starterDeck],levels:Array.from({length:cards.length},(_,i)=>startsUnlocked(i)?1:0),copies:Array.from({length:cards.length},(_,i)=>i===0?2:0),bought:[],friends:[],guild:null}}
+ if(p.storageVersion!=='zsd_dev_v25'){
+  p.storageVersion='zsd_dev_v25';p.levels=cards.map(()=>1);p.copies=cards.map(()=>0);
+  p.deck=starterDeck.slice();p.decks=[];p.activePreset=0;p.factions=[];p.market=null;
+ }
  p.factions??=Array(5).fill('');p.copies??=[];
- for(const {id} of activeCards){p.levels[id]??=0;p.copies[id]??=0}
+ for(const {id} of activeCards){if(![1,5,10].includes(p.levels[id]))p.levels[id]=1;p.copies[id]??=0}
  p.deck=repairDeck(p.deck,p.levels);
  if(!validPreset(p.activePreset))p.activePreset=0;
  p.decks=Array.from({length:5},(_,i)=>i===p.activePreset?p.deck:repairDeck(p.decks?.[i]??p.deck,p.levels));

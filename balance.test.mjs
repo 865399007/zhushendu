@@ -58,14 +58,14 @@ console.log('62-card roster, siege routes on all maps, delayed rain and focus re
  assert.ok(activeCards.every(c=>save.levels[c.id]===1));
  save.levels[74]=0;save.copies[74]=4;
  save.levels.length=110;save.copies.length=110;
- save.levels[1]=3;save.copies[1]=7;save.jade=40;
+ save.levels[1]=5;save.copies[1]=7;save.jade=40;
  delete save.starterDeckRevision;delete save.activePreset;delete save.decks;
  save.deck=[0,2,3,4,6,10,20,22];
  const before=[...save.deck];
  const {profile}=transact(db,key,{action:'state'});
- assert.equal(profile.levels[1],3);assert.equal(profile.copies[1],7);
+ assert.equal(profile.levels[1],5);assert.equal(profile.copies[1],7);
  assert.deepEqual(profile.deck,before);assert.equal(profile.jade,40);
- assert.ok(activeCards.every(c=>profile.levels[c.id]===(c.id===1?3:c.id===74||c.id>=110?0:1)));
+ assert.ok(activeCards.every(c=>profile.levels[c.id]===(c.id===1?5:1)));
  assert.equal(save.copies[74],4);
  assert.equal(save.jade,40);
  const custom=[0,2,3,4,69,70,75,81];
