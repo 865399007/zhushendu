@@ -20,7 +20,7 @@ export function decision(g,side,type,r){
  if(type==='tactical'){decide(g,side);return}
  const t=g.teams[side],foes=g.units.filter(u=>u.side!==side),friends=g.units.filter(u=>u.side===side);
  const points=[...foes,...friends];
- for(const x of [-g.arena.bridge,g.arena.bridge])for(const z of [0,2.2,4.2,6.4])points.push({x,z:z*side});
+ for(const x of [-g.arena.bridge,g.arena.bridge])for(const z of [-2.6,0,2.2,4.2,6.4])points.push({x,z:z*side});
  const actions=[];
  for(const [slot,id] of t.hand.entries()){
   const c=cards[id];if(t.energy<c.cost)continue;
@@ -61,7 +61,7 @@ export function decision(g,side,type,r){
 export function run(config,replay,onFrame){
  const {seed,map,decks,ai,level}=config;
  if(!Number.isInteger(seed)||!Number.isInteger(level)||level<1||level>10||!ai.every(v=>['random','strategic','tactical'].includes(v))||!arenas[map]||decks.length!==2||!decks.every(d=>d.length===8&&new Set(d).size===8&&d.every(isActiveCard)))throw Error('Illegal fixture');
- const g=battle({deck:decks[0],levels:Array.from({length:cards.length},()=>level)},arenas[map]);
+ const g=battle({pve:true,flags:config.flags,deck:decks[0],levels:Array.from({length:cards.length},()=>level)},arenas[map]);
  g.ai=Infinity;
  const enemy=g.teams[-1];Object.assign(enemy,{order:decks[1].slice(),hand:decks[1].slice(0,4),queue:decks[1].slice(4),levels:Array.from({length:cards.length},()=>level)});
  const random=[rng(seed),rng(seed^0x54b31)],commands=[],events={},eventDigest=createHash('sha256');
@@ -93,9 +93,9 @@ export function run(config,replay,onFrame){
    }
   }else if(ticks%30===0){
    for(const [i,side] of [1,-1].entries()){
-    const start=g.plays.length;
+    g.onCommand=cmd=>commands.push({tick:ticks,...cmd});
     decision(g,side,ai[i],random[config.flipped?1-i:i]);
-    for(const p of g.plays.slice(start))commands.push({tick:ticks,side,id:p.id,x:p.x,z:p.z});
+    g.onCommand=null;
    }
   }
   step(g,1/30);
@@ -107,8 +107,8 @@ export function run(config,replay,onFrame){
   if(g.events.length>4096||g.units.length>1024||g.units.some(u=>!Number.isFinite(u.hp+u.x+u.z)))throw Error('INVALID_STATE tick '+ticks);
   for(const [i,side] of [1,-1].entries()){
    let expected=beforeEnergy[i];
-   for(let j=firstPlay;j<g.plays.length;j++)if(g.plays[j].side===side)expected-=g.plays[j].cost;
-   expected=Math.min(10,expected+regen);
+   for(let j=firstPlay;j<g.plays.length;j++)if(g.plays[j].side===side)if(g.plays[j].id!==102||!g.flags.airdrop)expected-=g.plays[j].cost;
+   expected=Math.min(10,expected+regen)-g.plays.slice(firstPlay).filter(p=>p.side===side&&p.id===102&&g.flags.airdrop).length*5;
    const energy=g.teams[side].energy;
    if(!(energy>=0&&energy<=10)||Math.abs(energy-expected)>1e-8)throw Error('ENERGY_ACCOUNTING tick '+ticks);
   }

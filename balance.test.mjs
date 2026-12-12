@@ -110,9 +110,9 @@ for(const arena of arenas){
 }
 console.log('Legacy save, all-card ownership, deck, tower damage, anti-cavalry and full-match simulations passed.');
 
-assert.equal(activeCards.reduce((sum,c)=>sum+c.cost,0),237);
+assert.equal(activeCards.reduce((sum,c)=>sum+c.cost,0),225);
 assert.equal(activeCards.filter(c=>c.cost===2).length,5);
-for(const [spell,id,expected] of [[35,1,7],[34,81,30],[113,74,20]]){
+for(const [spell,id,expected] of [[35,1,7],[34,81,20],[113,74,20]]){
  const g=battle();g.ai=Infinity;
  const target=deploy(g,-1,id,3,-3);deploy(g,1,spell,3,-3);
  tick(g,18);assert.equal(target.hp,expected);
@@ -129,8 +129,9 @@ for(const [i,a] of activeCards.entries())for(const [j,b] of activeCards.entries(
   g.teams[side].levels[c.id]=level;
   const ally=[36,37,38].includes(c.id);
   const z=c.hp?side*4.65:(ally?side:-side)*3;
-  const unit=deploy(g,side,c.id,c.hp?0:x,z);
-  if(c.hp)assert.equal(unit.max,Math.round(c.hp*(1+(level-1)*.08)));
+  const unit=deploy(g,side,c.id,c.id===102?x:c.hp?0:x,c.id===102?-side*2.3:z);
+  if(c.id===102){assert.equal(g.teams[side].reserved,5);continue}
+  if(c.hp)assert.equal(unit.max,Math.round(c.hp*(1+(level-1)*.05)));
  }
  tick(g,45);
  assert.ok(g.units.every(u=>Number.isFinite(u.hp)&&Number.isFinite(u.x)&&Number.isFinite(u.z)));
@@ -140,16 +141,16 @@ console.log('V1.2 spell thresholds and all 3,844 ordered deployment pairs passed
 // Entry protection starts after deployment. Shields ignore spells and stack to one charge.
 {
  const g=battle();g.ai=Infinity;
- const ally=deploy(g,1,8,-3,3);deploy(g,1,0,-3,3);
- tick(g,14);assert.ok(!ally.edictUntil);
- tick(g,2);assert.ok(ally.edictUntil>g.elapsed+2.9);
+ const ally=deploy(g,1,8,-3,3);deploy(g,1,65,-3,3);
+ tick(g,14);assert.ok(!ally.shield);
+ tick(g,2);assert.ok(ally.shield);
  const squad=deploy(g,1,1,-3,3);
  deploy(g,1,38,-3,3);
  assert.equal(g.units.filter(u=>u.shield).length,4);
  deploy(g,-1,35,-3,3);
  assert.equal(squad.hp,7);
 }
-// A fully charged beam needs exactly 8 hits to defeat a stationary test cavalry target.
+// A fully charged beam needs exactly 6 hits to defeat a stationary test cavalry target.
 {
  const g=battle();g.ai=Infinity;
  for(const tower of g.buildings)tower.cd=999;
@@ -157,7 +158,7 @@ console.log('V1.2 spell thresholds and all 3,844 ordered deployment pairs passed
  const atlas=deploy(g,-1,6,0,-1.9);atlas.z=.7;atlas.speed=0;
  tick(g,320);
  const hits=g.events.filter(e=>e.source===focus);
- assert.equal(hits.length,8);assert.equal(atlas.hp,0);
+ assert.equal(hits.length,6);assert.equal(atlas.hp,0);
 }
 
 // Both troop auras and a spell may be active, but the fastest movement bonus wins.
@@ -172,14 +173,14 @@ console.log('V1.2 spell thresholds and all 3,844 ordered deployment pairs passed
  assert.ok(Math.abs(Math.hypot(rider.x-before.x,rider.z-before.z)-2.3*1.3/30)<1e-6);
  assert.ok(khan.hp>0);
 }
-// Periodic hits start a fresh sequence against a new target.
+// Periodic hits use the deployment-wide attack sequence.
 {
  const g=battle();g.ai=Infinity;
  for(const t of g.buildings)t.cd=999;
  const fighter=deploy(g,1,105,3,2),tank=deploy(g,-1,6,3,-2);
  fighter.z=.3;tank.z=-.3;tank.dmg=0;
  tick(g,140);
- assert.deepEqual(g.events.filter(e=>e.source===fighter&&e.kind==='hit').slice(0,4).map(e=>e.damage),[27,36,27,36]);
+ assert.deepEqual(g.events.filter(e=>e.source===fighter&&e.kind==='hit').slice(0,4).map(e=>e.damage),[27,34,27,34]);
 }
 
 // Regulation tower ties carry the live field into a single double-energy overtime.

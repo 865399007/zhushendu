@@ -389,7 +389,7 @@ function emplacement(u,parent){
  }
  return body;
 }
-const flightHeight=()=>0;
+const flightHeight=u=>u?.moveType==="Flying"?.95:0;
 
 function wings(body,y,span,color,tip){
  const hinges=[];
@@ -592,12 +592,12 @@ function preview(){
  $('#stage-hint').hidden=!tutorial;
  const showZones=landmarks.visible;
  zoneMap.visible=showZones;
- if(showZones)updateZones(id,game.teams[1].energy>=cards[id].cost);
+ if(showZones)updateZones(id,(game.teams[1].energy-(game.teams[1].reserved||0))>=cards[id].cost);
  else zoneCard=null;
  marker.visible=false;jumpMarkers.forEach(o=>o.visible=false);
  const legal=showZones&&aim&&valid(game,1,id,aim);
  if(drag?.ghost&&aim){
-  const index=legal&&game.teams[1].energy>=cards[id].cost?0:1;
+  const index=legal&&(game.teams[1].energy-(game.teams[1].reserved||0))>=cards[id].cost?0:1;
   if(drag.ghostIndex!==index){
    drag.ghost.traverse(o=>{if(o.isMesh)o.material=o.userData.previewMaterials[index]});
    drag.ghostIndex=index;
@@ -1158,7 +1158,7 @@ function pose(v,u,dt){
    part.rotation.z=assembly*rest.x;
   }
  }
- if(u.id===10&&v.body)for(let i=0;i<3;i++)v.body.getObjectByName('tigerScale'+i).visible=i>=(u.ironHits||0);
+ if(u.id===10&&v.body)for(let i=0;i<3;i++)v.body.getObjectByName('tigerScale'+i).visible=i>=(u.guarded||0);
  if(v.neutralTurret)aimBallista(v.neutralTurret,u,u.attackTarget?.hp>0?u.attackTarget:null,dt);
  if(v.launcher&&u.hp>0)aimBallista(v.launcher,u,u.attackTarget?.hp>0?u.attackTarget:null,dt);
  let x=0,z=0,squash=0;
@@ -1176,7 +1176,9 @@ function pose(v,u,dt){
  if(t>=.045&&v.surfaces[0][0].material===flashMaterial)for(const [o,m] of v.surfaces)o.material=m;
  if(t>.3)v.reaction=null;
  }
- let height=0;
+ let height=flightHeight(u);
+ if(u.motion?.kind==='jump')height=Math.sin(Math.max(0,game.elapsed-u.motion.start)*Math.PI/.3)*1.1;
+ if(u.stealth)height=-.65;
  if(v.body?.userData.wings){
   const phase=game.elapsed*8+u.playIndex*1.7;
   const lift=Math.min(1,Math.max(0,1-u.deployTime/.5));
@@ -1235,24 +1237,31 @@ function syncGroundSkills(){
     mesh('box',0xf2cc89,.16,.78,0,.4,.48,.05,v);
     mesh('cone',0xff8132,0,.41,.3,.32,.62,.32,v);
    }else if(zone.kind==='rune')skillLayer(v,runeInk,1.16,1.16);
-   else{skillLayer(v,fireBed,3,1.1);skillLayer(v,fireTongues,3,1.15,true)}
+   else if(zone.kind==='fire'){v.rotation.y=-Math.atan2(zone.dz,zone.dx);skillLayer(v,fireBed,2.5,.8);skillLayer(v,fireTongues,2.5,1,true)}
+   else ring(1.3,zone.kind==='blast'?0xff5533:gold,v);
   }
   if(zone.kind==='cart'){v.position.set(zone.x,.14,zone.z);continue}
   const age=game.elapsed-v.userData.born;
   for(const layer of v.children){
+   if(!layer.material.uniforms)continue;
    layer.material.uniforms.age.value=reducedMotion.matches?0:age;
    layer.material.uniforms.lit.value=zone.ticks<3?1:0;
   }
  }
 }
 function syncRain(){
- for(const [rain,view] of rainViews)if(!game.pendingRain.includes(rain)){
+ const warnings=[...game.pendingRain,...game.drops];
+ for(const u of game.units)if(u.motion&&u.motion.kind!=='charge'&&(u.motion.kind==='jump'||game.elapsed>=u.motion.start+.6))warnings.push(u.motion.end);
+ for(const [rain,view] of rainViews)if(!warnings.includes(rain)){
   scene.remove(view);rainViews.delete(rain);
  }
- for(const rain of game.pendingRain){
+ for(const rain of warnings){
   let view=rainViews.get(rain);
   if(!view){
    view=group(scene);view.position.set(rain.x,.15,rain.z);
+   if(rain.playIndex==null){
+    ring(rain.slot==null?.5:1,0xff7935,view);rainViews.set(rain,view);continue;
+   }
    ring(spellRadii[game.plays[rain.playIndex].id],gold,view);
    const arrows=group(view);view.userData.arrows=arrows;
    for(let i=0;i<12;i++){
@@ -1261,7 +1270,7 @@ function syncRain(){
    }
    rainViews.set(rain,view);
   }
-  view.userData.arrows.position.y=.35+rain.left*7;
+  if(view.userData.arrows)view.userData.arrows.position.y=.35+rain.left*7;
  }
 }
 function showStatusEffects(v,u,time){
@@ -1286,6 +1295,8 @@ function showStatusEffects(v,u,time){
 }
 function sync(dt){
  if(inspected&&inspected.hp<=0)inspectRange(null);
+ const team=game.teams[1];
+ if(game.handKey!==undefined&&game.handKey!==team.hand.join(',')+'/'+team.reservedSlot)hand(false);
  syncRain();syncGroundSkills();
  for(const e of game.events)displayEvent(e);game.events.length=0;
  animateEffects(dt);
@@ -1327,31 +1338,13 @@ function sync(dt){
 }
 
 // Compact tactical descriptions for the battle tray. Full rules stay in card details.
-const handTips={
- 0:'部署保护最近三名友军，减伤3秒。',1:'四人近战小队，适合围攻单体。',2:'两名连弩兵持续射击。',3:'首次半血后减伤20%，持续3秒。',
- 4:'雷霆连击最多三个目标，可打断聚能。',6:'首击造成1.7倍伤害并减速。',8:'突袭远程敌兵，造成额外伤害。',10:'前三次非技能受击减伤20%。',
- 11:'每受三次近战普攻，反击攻击者。',12:'攻击贯穿目标后方一名敌军。',17:'对远程移动单位造成135%伤害。',20:'固定弩台，每0.65秒射击一次。',
- 21:'炮弹溅射，适合防守密集敌群。',22:'提高附近友军的攻击速度。',28:'击败敌兵后短暂加快攻击。',33:'命中后减速敌人1.2秒。',
- 34:'轰击区域内的敌兵和建筑。',35:'范围减速，可打断聚能塔。',36:'治疗区域内的友方移动单位。',37:'范围内友军移速提高30%，持续4秒。',
- 38:'为最多四名友军抵挡一次远程攻击。',51:'抵挡一次远程普攻，高血量时抗近战。',56:'首击增伤，命中远程敌兵时减速。',57:'部署使最近三名友军攻速提高。',
- 58:'首次接敌布伏符，踩中受雷击并短暂停步。',59:'两名盾兵，各可格挡一次远程攻击。',63:'第三击溅射并减速附近敌兵。',64:'优先治疗两名生命比例最低的友军。',
- 65:'为自己和最近两名友军加盾。',69:'普攻对周围敌人造成65%溅射。',70:'首次接敌击退前方最多两名敌兵。',73:'每1.5秒治疗最近的受伤友军。',
- 74:'两名弓手远程齐射。',75:'首次攻击造成1.8倍伤害。',76:'第三击减速目标附近的敌兵。',81:'相距至少3.5格时伤害提高50%。',
- 82:'首击增伤，突袭远程敌兵时减速。',83:'首次低于四成生命时短暂加快攻击。',85:'双人枪阵，对骑兵增伤并减速。',88:'攻击贯穿目标后方最多两名敌军。',
- 89:'部署时组装木甲傀儡，先行承伤。',90:'第三击削弱目标的减伤效果。',91:'在己方半场减免首次敌兵普攻。',92:'重甲冲锋，首击造成1.8倍伤害。',
- 96:'首次命中半血以下敌兵时增伤。',97:'部署使最近三名友军加速3秒。',98:'第三击横铺火线，预警后灼烧三次。',99:'第三击附加持续2秒的灼烧。',
- 100:'首次命中远程敌兵造成1.6倍伤害。',101:'每第三击追加一支半伤副箭。',102:'首击增伤，击杀敌兵后加快攻击。',103:'半血以下受到的伤害降低20%。',
- 104:'阵亡时对附近敌兵造成范围伤害。',105:'每第二击造成135%伤害。',106:'每次攻击后向己方后撤0.35格。',107:'优先治疗生命比例最低的一名友军。',
- 108:'对骑兵造成160%伤害并减速。',109:'自带一层远程格挡，在己岸减伤。',110:'快速接近建筑，专攻城防。',111:'远程投石，专攻建筑。',
- 112:'持续攻击同一目标，伤害逐段提高。',113:'箭雨延迟0.6秒落下，造成范围伤害。'
-};
 function hand(clearError=true){
- const team=game.teams[1];$('#cards').replaceChildren();team.hand.forEach((id,i)=>{
+ const team=game.teams[1];game.handKey=team.hand.join(',')+'/'+team.reservedSlot;$('#cards').replaceChildren();team.hand.forEach((id,i)=>{
  const c=cards[id],b=document.createElement('button');b.className=(c.civilization?(isHan(id)?'han':'greek'):'neutral-hand')+(i===slot?' active':'');
- b.dataset.rarity=c.rarity;
+ b.disabled=team.reservedSlot===i;b.dataset.rarity=c.rarity;
  const artPosition=cardArtStyle(id);
  b.innerHTML='<span class="card-paint hand-art" aria-hidden="true" style="'+artPosition+'"></span><em>'+c.cost+'</em><span class="hand-caption"><b>'+c.name+'</b></span>';b.title=cardCivilizationName(c)+' · '+cardTypeName(c)+' · '+c.desc;b.onclick=e=>{if(!e.detail&&state==='play'&&!drag){inspectRange(null);slot=slot===i?null:i;aim=null;hand()}};$('#cards').append(b)});
- const c=cards[team.hand[slot]];$('#detail').textContent=c?c.title+' · '+(c.orderTip??handTips[c.id]??c.desc):'';
+ const c=cards[team.hand[slot]];$('#detail').textContent=c?c.title+' · '+c.desc:'';
  energyMeter.classList.toggle('show-cost',Boolean(c));
  if(c)energyMeter.style.setProperty('--card-cost',c.cost);
  const nextId=team.queue[0];
@@ -1388,7 +1381,7 @@ function ui(){
   const text=(h.boss?'最终攻城车 '+Math.ceil(100*h.boss.hp/h.boss.max)+'%':'第 '+Math.max(1,h.wave)+' 波')+'　等级 '+h.level+'　经验 '+h.xp+'/'+h.need+'　击破 '+h.kills;
   if(hud.textContent!==text)hud.textContent=text;
  }
- const n=game.practiceLife?Math.floor(game.elapsed):duelDamage?Math.max(0,Math.ceil(35-game.elapsed)):Math.ceil(game.time);$('#extra-time').hidden=!game.overtime;$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy(game.teams[1].energy)}
+ const n=game.practiceLife?Math.floor(game.elapsed):duelDamage?Math.max(0,Math.ceil(35-game.elapsed)):Math.ceil(game.time);$('#extra-time').hidden=!game.overtime;$('#clock').textContent=Math.floor(n/60)+':'+String(n%60).padStart(2,'0');showEnergy((game.teams[1].energy-(game.teams[1].reserved||0)))}
 let chosenArena=arenas[0],activeStage=null,hordeMode=false;
 function reset(){ $('#horde-choices').hidden=true;$('#start').hidden=false;$('.clock-caption').textContent=hordeMode?'尸潮倒计时':'对战剩余时间';inspectRange(null);shownEnergy=-1;$('#overlay').classList.remove('victory');cancelDrag();for(const v of pieces.values())scene.remove(v.root);pieces.clear();healthLayer.replaceChildren();numberLayer.replaceChildren();numbers.length=0;freeze=shake=accentCooldown=0;for(const f of fx)scene.remove(f.p);fx.length=0;if(game)scene.remove(terrain(game.arena));game=hordeMode?hordeBattle(roster()):activeStage?stageBattle(roster(),activeStage):battle(roster(),chosenArena);scene.add(terrain(game.arena));slot=null;aim=null;sync(0);hand();ui()}
 function overlay(title,text,button){$('#horde-choices').hidden=true;$('#start').hidden=false;$('#home').textContent='返回军营';$('#start').disabled=false;$('#overlay').classList.remove('victory');cancelDrag();$('#overlay').hidden=false;$('h2').textContent=title;$('#home').hidden=false;$('#desc').textContent=text;$('#start').textContent=button}
@@ -1462,7 +1455,7 @@ let deployErrorTimer;
 function deploy(p){const c=cards[game.teams[1].hand[slot]];
  if(!c)return false;
  if(p&&play(game,1,slot,p)){slot=null;aim=null;hand();ui();sync(0);return true}
- else {clearTimeout(deployErrorTimer);$('#deploy-error').textContent=game.teams[1].energy<c.cost?'星能不足 · 等待恢复':c.id===4?'请选择敌方士兵':c.id===5?'请选择左桥或右桥':spellRadii[c.id]?'请选择有有效目标的技能区域':'请选择可部署区域内的空地';
+ else {clearTimeout(deployErrorTimer);$('#deploy-error').textContent=(game.teams[1].energy-(game.teams[1].reserved||0))<c.cost?'星能不足 · 等待恢复':c.id===4?'请选择敌方士兵':c.id===5?'请选择左桥或右桥':spellRadii[c.id]?'请选择有有效目标的技能区域':'请选择可部署区域内的空地';
   deployErrorTimer=setTimeout(()=>{$('#deploy-error').textContent=''},1500);
  }}
 const tray=$('#cards'),ghosts=new Map(),ghostMaterials=new Map();
@@ -1581,7 +1574,9 @@ function beginExercise(){
  function place(side,card,x,z){
   const team=game.teams[side],start=game.units.length;
   team.hand[0]=card;team.energy=10;
+  if(card===102)z=-side*2.7;
   if(!play(game,side,0,{x,z}))throw Error('Invalid exercise position');
+  if(card===102)for(let i=0;i<24;i++)step(game,1/30);
   return game.units.slice(start);
  }
  if(duel){
@@ -1602,7 +1597,7 @@ function beginExercise(){
   u.hp=Math.ceil(u.max*.45);
  }
  const [front]=place(-1,92,3,-2.1);if(id===107)front.hp=Math.floor(front.max*.45);place(-1,74,3.8,-3.4);place(-1,1,2.2,-3.2);
- if(hero.orderTip?.includes('半血')||id===104)hero.hp=Math.ceil(hero.max*.42);
+ if(id===104)hero.hp=1;
  $('#lab-desc').textContent=cards[id].desc;
  $('#lab-result').textContent='演练中 · 角色无限生命';
  }
