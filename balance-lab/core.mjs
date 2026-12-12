@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {cards,activeCards,arenas,battle,play,valid,step,decide,starterDeck,isActiveCard} from '../battle.js';
 export const digest=x=>createHash('sha256').update(JSON.stringify(x)).digest('hex');
-export const engine=digest(readFileSync(new URL('../battle.js',import.meta.url),'utf8'));
+export const engine=digest(['battle','combat-rules','cards','synergy'].map(name=>readFileSync(new URL('../'+name+'.js',import.meta.url),'utf8').replaceAll('\r','')));
 export function rng(seed){
  let x=seed>>>0;
  return ()=>{x=(Math.imul(1664525,x)+1013904223)>>>0;return x/4294967296};
@@ -122,5 +122,5 @@ export function run(config,replay,onFrame){
  }
  if(replay&&cursor!==replay.length)throw Error('REPLAY_TRAILING_COMMANDS');
  const towers=g.buildings.map(b=>b.hp);
- return {config,engine,openingUnavailable,configHash:digest([activeCards,arenas]),aiVersion:1,ticks,metrics,result:g.result,towers,events,eventHash:eventDigest.digest('hex'),hash:digest([g.result,towers,g.plays,g.units.map(u=>[u.id,u.hp,u.x,u.z]),g.teams]),commands:replay??commands,plays:g.plays,exchanges:g.exchanges};
+ return {config,engine,triggers:g.triggers,openingUnavailable,configHash:digest([activeCards,arenas]),aiVersion:1,ticks,metrics,result:g.result,towers,events,eventHash:eventDigest.digest('hex'),hash:digest([g.result,towers,g.plays,g.units.map(u=>[u.id,u.hp,u.x,u.z]),g.teams]),commands:replay??commands,plays:g.plays,exchanges:g.exchanges};
 }

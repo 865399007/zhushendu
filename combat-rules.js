@@ -27,6 +27,7 @@ export function selectTarget(g,u){
  if(u.id===101){
   const bird=candidates.filter(v=>flying(v)&&inside(v)).sort(byDistance(u))[0];
   if(bird)return bird;
+  for(let i=candidates.length-1;i>=0;i--)if(flying(candidates[i]))candidates.splice(i,1);
  }
  if(!u.structuresOnly){
   const target=pick(candidates.filter(v=>mobile(v)&&local(v)&&(u.targetPriority!=='BuildingFirst'||distance(u,v)<=1.2)));
@@ -41,8 +42,8 @@ export function mitigate(g,u,raw,basic,projectile,nation=0){
  if(projectile&&u.shield){u.shield=false;u.shieldEnd=0;return {blocked:true,amount:0}}
  let dr=Math.max(nation,strongest(g,u,'guard'));
  if(basic&&raw>0){
-  if(u.id===10&&(u.guarded||0)<3){u.guarded=(u.guarded||0)+1;dr=Math.max(dr,.2)}
-  if(u.homeReady&&u.side*u.z>0){u.homeReady=false;dr=Math.max(dr,.3)}
+  if(u.id===10&&(u.guarded||0)<u.skill.params[1]){u.guarded=(u.guarded||0)+1;dr=Math.max(dr,u.skill.params[0])}
+  if(u.homeReady&&u.side*u.z>0){u.homeReady=false;dr=Math.max(dr,u.skill.params[0])}
  }
  dr=Math.max(0,Math.min(.4,dr)-strongest(g,u,'shred'));
  return {blocked:false,amount:Math.round(raw*(1-dr)+1e-9)};

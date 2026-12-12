@@ -21,12 +21,12 @@ export function civDeck(civ,seed,style='random',heroCount=3){
  if(style!=='random'){heroes.sort((a,b)=>weight(b)-weight(a));neutral.sort((a,b)=>weight(b)-weight(a))}
  return sample([...heroes.slice(0,heroCount),...neutral.slice(0,8-heroCount)],r).map(c=>c.id);
 }
-export function paired(c){return [c,{...c,decks:[...c.decks].reverse(),ai:[...c.ai].reverse(),flipped:true}]}
+export function paired(c){return [c,{...c,decks:[...c.decks].reverse(),ai:[...c.ai].reverse(),...(c.factions?{factions:[...c.factions].reverse()}:{}),flipped:true}]}
 export async function matrix(pairs,dir,workers,seed,filter=civilizations,profile='tactical',heroCount=3,map,level=1){
  const configs=[],styles=['random','rush','heavy','swarm','range','defense','building','split'];
  for(let i=0;i<filter.length;i++)for(let j=i;j<filter.length;j++)for(let k=0;k<pairs;k++){
   const s=k+seed,style=styles[k%styles.length],a=filter[i],b=filter[j];
-  const c={...fixture(s,map),level,civs:[a,b],style,ai:[profile,profile],decks:[civDeck(a,s,style,heroCount),civDeck(b,s,style,heroCount)]};
+  const c={...fixture(s,map),level,civs:[a,b],factions:[a,b],style,ai:[profile,profile],decks:[civDeck(a,s,style,heroCount),civDeck(b,s,style,heroCount)]};
   configs.push(...paired(c));
  }
  const {rows,summary}=await batch(dir,configs,workers);
@@ -69,13 +69,13 @@ export function scenario(a,b,map=0,mode='duel'){
  if(mode==='swarm'&&cards[b].count<2)return {status:'N/A',reason:'守方不是多单位卡'};
  if(mode==='siege'&&(!cards[a].hp||!cards[b].stationary))return {status:'N/A',reason:'需要部队对固定建筑'};
  if(mode==='spell'&&cards[a].hp)return {status:'N/A',reason:'攻方不是消耗卡'};
- if(mode==='support'&&![36,37,38].includes(a)&&!['heal','twinHeal','fieldHeal','inspire','command','benevolence','edict'].includes(cards[a].ability))return {status:'N/A',reason:'需要治疗或增益卡'};
+ if(mode==='support'&&![36,37,38].includes(a)&&!['heal','allyBoost','allyTowerHit','protect','march'].includes(cards[a].skill?.key))return {status:'N/A',reason:'需要治疗或增益卡'};
  if(!cards[a].hp&&!cards[b].hp)return {status:'N/A',reason:'没有可供消耗卡交互的部队'};
  const runs=[];
  for(const side of [1,-1])for(const depth of (mode==='distance'?[2.8,4.2]:[3.6]))for(const assisted of (mode==='support'?[false,true]:[false])){
-  const g=battle(null,arenas[map]);g.ai=Infinity;
+  const g=battle({flags:{enableHeroBonds:false}},arenas[map]);g.ai=Infinity;
   const inputs=mode==='support'?[[b,-side],[a,side]]:[[a,side],[b,-side]].sort((x,y)=>Number(!cards[x[0]].hp)-Number(!cards[y[0]].hp));
-  const support=activeCards.filter(c=>c.hp&&!c.stationary&&c.id!==a&&c.id!==b).sort((x,y)=>x.cost-y.cost)[0].id;
+  const support=activeCards.filter(c=>c.hp&&!c.stationary&&c.id!==a&&c.id!==b&&(![0,57].includes(a)||c.hero)).sort((x,y)=>x.cost-y.cost)[0].id;
   const joined=mode==='support'||mode==='split';
   const deployLog=[],combat={};
   function measure(index){
@@ -91,6 +91,7 @@ export function scenario(a,b,map=0,mode='duel'){
 
   for(const [id,s] of inputs){
    const t=g.teams[s],pool=activeCards.filter(c=>c.id!==id&&c.id!==support).slice(0,6).map(c=>c.id);
+   if(joined)t.energy=10;
    t.order=[id,support,...pool];t.hand=t.order.slice(0,4);t.queue=t.order.slice(4);
    if(s===side&&joined){
     if(!play(g,s,1,{x:mode==='split'?-g.arena.bridge:g.arena.bridge,z:s*depth}))return {status:'N/A',reason:'支援单位无法部署'};
@@ -101,11 +102,12 @@ export function scenario(a,b,map=0,mode='duel'){
     }
    }
    const target=g.units.find(u=>mode==='support'?u.side===s:u.side!==s),p=!cards[id].hp&&target?{x:target.x,z:target.z}:{x:g.arena.bridge,z:s*depth};
+   if(id===102)p.z=-s*2.6;
    if(!play(g,s,0,p))return {status:'N/A',reason:'该初始位置或目标不符合正式部署规则'};
    deployLog.push({time:g.elapsed,id,side:s,...p});
   }
   let ticks=0;const firstHit={},damage={},dead={};
-  while(!g.result&&g.units.length&&ticks<1800){
+  while(!g.result&&(g.units.length||g.drops.length||g.groundSkills.length||g.pendingRain.length)&&ticks<1800){
    step(g,1/30);ticks++;
    for(const e of g.events){
     const s=e.source?.side??e.side;
